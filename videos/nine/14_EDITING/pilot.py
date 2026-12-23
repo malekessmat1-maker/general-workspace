@@ -423,7 +423,7 @@ def s16_ask():
     def f(t):
         if c<=t<w1: return walkrun(t-c,WK)
         man=t<c; S=K(t,S_(yaw=-34.,hy=-38.,px=.4,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'),(a-.1,.25,dict(bow=9.,ht=-5.)),(b+.1,.3,dict(bow=0.,ht=2.,eo=(.8,.8)))) if man else S_(yaw=34.,hy=38.,px=-.4,eo=(.7,.7),ht=0.,L=(70,470,120),R=(-70,470,120),hl='flat',hr_='flat'); S=talk(S,t,T); q=t-(b if man else w); P=F_(turn=-.4 if man else .4,px=-.5 if man else .5,smile=.6,up=over_((q-.02)/.3) if q>-.02 else 0.,side=1 if man else -1,wag=math.sin(t*14)*.6 if q>.1 else 0,mouth='X'); P=talk(P,t,[(b,'m',0)] if man else [(w,'w',0)])
-        im=near2() if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; im=person(im,lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)),(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
+        im=near2() if man else elsewhere(0); e_=1-out(t/.95) if man else 0.; sm=lay(t,at(560-620*e_ if man else 1370,1080+430-26*abs(math.sin(t*9.5))*(e_>.02),1.40,draw,S)); im=person(im,rim(sm,2,al=.8) if man else sm,(0,0),SUN['am'],sh=False,px=44); return person(im,lay(t,at(1330 if man else 600,640,1.42,C.passer,0 if man else 3,P)),(0,0),SUN['am'],sh=False,px=50)
     return dict(d=d,f=f,say=[(n0,'c',8)]+T+[(b,'m',0),(w,'w',0)],sfx=wsteps(c,WK)+[(b,'pop',.5),(w,'pop',.5)],amb='street',cuts=(c,w1))
 @shot
 def s17_hour():

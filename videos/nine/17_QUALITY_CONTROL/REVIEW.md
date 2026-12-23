@@ -79,7 +79,7 @@ Nothing found that would stop the film going out. What was still worth fixing, a
 | 0:44 | The hat came down through his face | He lifts it clear of his head first, then brings it down in front |
 | 0:53 | A third of a second with no head in the picture | He leaves the picture on the cut |
 | 0:48 to 1:05 | A loose scrap of white at the shoulder whenever an arm was raised, and the telephone lines started at his elbow | Shoulder corrected in `sami.py` for every later episode. The lines start at the phone |
-| 1:33 | The seated neighbour looked taller than the man standing in front of him | A closer view, his chair is outside it |
+| 1:33 | The seated neighbour looked taller than the man standing in front of him, and the black hat was lost against the gate | A closer view, his chair is outside it. The same hairline of paper round the Samurai as at the door |
 | 1:54 | From above, Ragab's place was empty | He is in his chair |
 | 2:31 to 2:48 | The boy's sleeve covered his cheek. He vanished for one shot and came back | Arm redrawn from the shoulder. He drops out of the picture before the cut and has gone in with his aunt |
 | 2:48 | The Samurai jumped to the far left | He stands where the last shot left him |
