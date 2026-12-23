@@ -69,21 +69,30 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   );
 }
 
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?؟]["”]?$/.test(s) ? "" : ".");
+
 function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
-  const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? "" : ".");
   if (t.outcome === "undone") return <li className="text-center text-xs text-muted">{sentence(t.done[0] ?? "")}</li>;
   return (
     <li className="flex flex-col gap-2">
       <p dir="auto" className="ms-auto max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{t.request}</p>
       <div className="max-w-[92%] text-sm">
-        {t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
-        {t.refused.map((d) => <p key={d} className="text-ink-2">{sentence(d)}</p>)}
+        {t.told ? <p dir="auto" data-testid="told">{t.told}</p> : t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
+        {(t.answer ?? []).map((a) => <p key={a} dir="auto" data-testid="answer" className="whitespace-pre-line">{sentence(a)}</p>)}
+        {t.style?.profile_id ? <p><Link href={`/genesis/style/${t.style.profile_id}`} className="underline underline-offset-4">See the style <bdi>{t.style.name}</bdi></Link></p> : null}
+        {t.refused.map((d) => <p key={d} dir="auto" className="text-ink-2">{sentence(d)}</p>)}
         {(t.look_at ?? []).map((l) => (
           <p key={`${l.code}${l.t}`} data-testid="look-at" className="mt-1 text-ink-2">
             Have a look at <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. Tell me if you want it changed.
           </p>
         ))}
-        {t.outcome === "changed" && t.kept.length ? (
+        {t.outcome !== "changed" ? null : t.told ? (
+          <details className="mt-1 text-xs text-muted" data-testid="exactly">
+            <summary className="cursor-pointer" dir="auto">{t.stayed || "What changed exactly"}</summary>
+            <p className="mt-1">{t.done.map(sentence).join(" ")}</p>
+            {t.kept.length ? <p className="mt-1">Same as before: {t.kept.join(", ")}.</p> : null}
+          </details>
+        ) : t.kept.length ? (
           <details className="mt-1 text-xs text-muted">
             <summary className="cursor-pointer">Checked: everything else is unchanged</summary>
             <p className="mt-1">Same as before: {t.kept.join(", ")}.</p>
@@ -98,6 +107,7 @@ function StyleNote({ view }: { view: ProjectView }) {
   const s = view.project.brief.style;
   if (!s) return null;
   const own = Object.values(s.use).filter((u) => u.from === "style").map((u) => u.why);
+  if (!s.profile_id) return <p className="text-sm text-muted">What you asked for in every film was done here too{own.length ? `: ${own.join(", ")}` : ""}.</p>;
   const words = Object.values(s.use).filter((u) => u.from === "words").length;
   return (
     <details className="text-sm text-muted">
@@ -117,6 +127,7 @@ export function EditRoom({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
+  const [reply, setReply] = useState<{ to: string; text: string } | null>(null); // an answer that is not kept: it goes with the next request
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
@@ -174,11 +185,12 @@ export function EditRoom({ id }: { id: string }) {
     if (box) box.scrollTop = box.scrollHeight;
   }, [turns, working]);
 
-  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string } | null>> {
+  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string; say?: string } | null>> {
     setActing(name);
     setError(null);
     setNote(null);
-    const r = await engine<{ status?: string } | null>(path, method, method === "POST" ? body : undefined);
+    setReply(null);
+    const r = await engine<{ status?: string; say?: string } | null>(path, method, method === "POST" ? body : undefined);
     if (!r.ok) setError(r.error);
     else setWatching(null);
     await load();
@@ -202,7 +214,10 @@ export function EditRoom({ id }: { id: string }) {
     setText("");
     const r = await act("ask", `projects/${id}/revise`, { request });
     if (!r.ok) setText(request);
-    else if (r.data?.status === "angles") setAngles(true); // "try another angle", typed
+    else if (r.data?.status === "angles") {
+      setAngles(true); // "try another angle", typed
+      if (r.data.say) setReply({ to: request, text: r.data.say });
+    }
     setSent(null);
   }
 
@@ -329,7 +344,7 @@ export function EditRoom({ id }: { id: string }) {
                 {(view.not_done ?? []).map((d) => <li key={d} data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
                 {turns === 0 && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
                 {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
-                {pending ? <li><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending}</p></li> : null}
+                {pending || reply ? <li className="flex flex-col gap-2"><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending ?? reply?.to}</p>{reply && !pending ? <p dir="auto" data-testid="answer" className="max-w-[92%] text-sm">{sentence(reply.text)}</p> : null}</li> : null}
                 <div ref={end} />
               </ul>
               <form onSubmit={ask} className="border-t border-line p-3">

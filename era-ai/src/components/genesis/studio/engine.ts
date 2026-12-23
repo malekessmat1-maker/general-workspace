@@ -126,10 +126,16 @@ export type Project = {
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
 export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
 export type Progress = { step: string; label: string; since: number; done: number | null; total: number | null } | null;
+/**
+ * One request and what came of it. `told` says it in a few short sentences, read from the finished film, and `stayed`
+ * what was compared and found the same; `done` and `kept` are the record behind them. `answer` replies to a question or
+ * to "keep this as my style", which needs no new film.
+ */
 export type Turn = {
-  at: number; request: string; outcome: "changed" | "unchanged" | "undone"; done: string[]; refused: string[]; kept: string[];
+  at: number; request: string; outcome: "changed" | "unchanged" | "undone" | "answered"; done: string[]; refused: string[]; kept: string[];
   version_from: number; version_to: number; seconds: number | null;
   look_at?: { t: number; code: string; text: string }[];
+  told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
 };
 /** Was the film looked at after it was made, and what was found? */
 export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: number | null; text: string }[] };
