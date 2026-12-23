@@ -52,7 +52,7 @@ def draw(t):
         sw=lerp(-.7,.42,sm((t-17.2)/3.4)); bd=((xx-W/2)*.86+(yy-H/2)*.5)/W-sw; w=np.exp(-(bd/.30)**2)*.42*(1-.75*sm((t-21)/2)); x=x*(1+(np.array([.24,.10,-.10],np.float32))*sun)+w[...,None]*np.array([1.,.78,.46],np.float32)*sun*(.35+.9*lum)
     if near>.2: x=x*(1-ED*near)+cv2.GaussianBlur(x,(0,0),9)*ED*near
     v=yy[...,None]/H; x=x*(1-.75*np.clip((v-.80)/.2,0,1)*(1-near*.4))*(1-.6*np.clip((.10-v)/.1,0,1))
-    x=x*(1-.38*win(t,17.8,20.6,.4,.4)*np.exp(-((v-.13)/.07)**2)); k2=max([win(t,a_,b_+.25,.2,.25) for a_,b_,*_ in CAP]+[win(t,25.05,27.5,.3,.2)]); x=x*(1-.40*k2*np.exp(-((v-.80)/.075)**2))
+    x0=x; x=x*(1-.38*win(t,17.8,20.6,.4,.4)*np.exp(-((v-.13)/.07)**2)); k2=max([win(t,a_,b_+.25,.2,.25) for a_,b_,*_ in CAP]+[win(t,25.05,27.5,.3,.2)]); x=x0 if os.environ.get('CLEAN') else x*(1-.40*k2*np.exp(-((v-.80)/.075)**2))
     if not os.environ.get('CLEAN'):
         x=spoken(x,t,CAP,cy=H*.79 if V else H*.84,size=78,sh=.75); x=put(x,txt('بعد شوية شمس',AR,46),INK,W/2,H*.12,win(t,17.8,20.6,.4,.4),.7); x=put(x,txt('After a little sun',IM,27),INK*.85,W/2,H*.12+48,win(t,17.9,20.6,.4,.4),.7)
         x=put(x,txt('ماكانتش وساخة',ARB,104),INK,W/2,H*.785 if V else H*.8,win(t,25.05,27.6,.25,.2),.8); x=put(x,txt('It wasn’t dirt',IM,32),INK*.88,W/2,(H*.785 if V else H*.8)+96,win(t,25.3,27.6,.25,.2),.8)

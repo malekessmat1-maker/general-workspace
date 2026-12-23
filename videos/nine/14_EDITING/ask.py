@@ -74,7 +74,7 @@ def draw(t):
     if t>=E0+.6: return sk_end(t-E0-.6,'العربية علينا. كلّم أبوك.','We’ll look after the car. Call your dad.')
     x,i=scene(t); z=1.0+.075*(t/E0); M=np.float32([[z,0,W/2-W*.50*z],[0,z,H*.62-H*.62*z]]); x=cv2.warpAffine(x,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     if 'g' not in _s: v=np.linspace(0,1,H,dtype=np.float32)[:,None,None]; _s['g']=np.exp(-((v-CY-.01)/(.075 if V else .09))**2); _s['t']=np.clip((.2-v)/.2,0,1)
-    k=max([win(t,a,b+.25,.2,.25) for a,b,_,_ in CAP]+[win(t,40.4,44.3,.4,.3)]); x=x*(1-.42*k*_s['g'])*(1-.45*_s['t'])
+    k=max([win(t,a,b+.25,.2,.25) for a,b,_,_ in CAP]+[win(t,40.4,44.3,.4,.3)]); x=x if os.environ.get('CLEAN') else x*(1-.42*k*_s['g'])*(1-.45*_s['t'])
     if not os.environ.get('CLEAN'):
         a,b,_,d=SC[i]; x=put(x,txt(d,AR,38),INK*.92,W/2,H*.085 if V else H*.10,win(t,a+.35,min(b,a+3.6),.4,.4),.7)
         x=spoken(x,t,CAP,cy=H*CY,size=74,sh=.75)
