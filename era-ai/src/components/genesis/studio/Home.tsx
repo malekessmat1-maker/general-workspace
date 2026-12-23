@@ -170,6 +170,7 @@ export function GenesisHome() {
         <StatusPanel status={status} />
         <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
           {live?.features.own_media?.available ? <Link href="/genesis/library" className="underline underline-offset-4 hover:text-ink">Your photos and clips</Link> : null}
+          {live?.features.names?.available ? <Link href="/genesis/words" className="underline underline-offset-4 hover:text-ink">Your names and words</Link> : null}
           <Link href="/genesis/voice" className="underline underline-offset-4 hover:text-ink">Voices and permissions</Link>
         </p>
       </section>

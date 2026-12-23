@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, Check, Download, Loader2, Redo2, Undo2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { AnglesPanel } from "./AnglesPanel";
+import { CheckedLine } from "./CheckedLine";
 import { ConfirmButton } from "./ConfirmButton";
+import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
-import { busy as isBusy, clock, engine, mediaUrl, WORKING, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { busy as isBusy, clock, engine, mediaUrl, WORKING, type Answer, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -40,7 +43,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
       <div className="flex items-start justify-between gap-3">
         <p className="flex items-center gap-2 font-medium" role="status">
           <Loader2 aria-hidden className="size-4 animate-spin text-accent-ink motion-reduce:animate-none" />
-          {waiting ? (view.ahead ? `Waiting: ${view.ahead} ${view.ahead === 1 ? "job" : "jobs"} before yours` : "Starting") : KIND[view.job?.kind ?? "run"]}
+          {waiting ? (view.ahead ? `Waiting: ${view.ahead} ${view.ahead === 1 ? "job" : "jobs"} before yours` : "Starting") : view.job?.angle ? "Making this film" : KIND[view.job?.kind ?? "run"]}
         </p>
         <Button variant="ghost" className="-me-3 -mt-2 text-muted" onClick={onCancel} disabled={stopping}>{stopping ? "Stopping" : "Stop"}</Button>
       </div>
@@ -119,6 +122,7 @@ export function EditRoom({ id }: { id: string }) {
   const [lost, setLost] = useState(false);
   const [gone, setGone] = useState(false);
   const [at, setAt] = useState(0);
+  const [angles, setAngles] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
   const seek = (s: number) => {
     if (!player.current) return;
@@ -170,16 +174,24 @@ export function EditRoom({ id }: { id: string }) {
     if (box) box.scrollTop = box.scrollHeight;
   }, [turns, working]);
 
-  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST") {
+  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string } | null>> {
     setActing(name);
     setError(null);
     setNote(null);
-    const r = await engine(path, method, method === "POST" ? body : undefined);
+    const r = await engine<{ status?: string } | null>(path, method, method === "POST" ? body : undefined);
     if (!r.ok) setError(r.error);
     else setWatching(null);
     await load();
     setActing(null);
-    return r.ok;
+    return r;
+  }
+
+  /** Another film of the same recording: it opens from its beginning, not where the last one was watched. */
+  async function take(path: string, body?: unknown) {
+    player.current?.pause();
+    if (!(await act("angle", `projects/${id}/angles/${path}`, body)).ok) return;
+    setAt(0);
+    setAngles(false);
   }
 
   async function ask(e: FormEvent) {
@@ -188,9 +200,19 @@ export function EditRoom({ id }: { id: string }) {
     if (!request || working || acting) return;
     setSent(request);
     setText("");
-    if (!(await act("ask", `projects/${id}/revise`, { request }))) {
-      setText(request);
-    }
+    const r = await act("ask", `projects/${id}/revise`, { request });
+    if (!r.ok) setText(request);
+    else if (r.data?.status === "angles") setAngles(true); // "try another angle", typed
+    setSent(null);
+  }
+
+  /** Names were put right. A film that is still being drawn is corrected by the engine when it is finished; one that is already there, now. */
+  async function namesSaved(film: string) {
+    const now = await load();
+    if (film !== "needs_new_version" || !now || isBusy(now)) return;
+    const words = /[\u0600-\u06ff]/.test(now.project.instruction) ? "صحح الأسماء" : "Correct the names";
+    setSent(words);
+    await act("ask", `projects/${id}/revise`, { request: words });
     setSent(null);
   }
 
@@ -264,6 +286,15 @@ export function EditRoom({ id }: { id: string }) {
               </span>
             </div>
           ) : null}
+          {ready && view.checked && (watching === null || watching === p.version) ? (
+            <CheckedLine checked={view.checked} last={view.conversation.findLast((t) => t.version_to === view.shows)} seek={seek} />
+          ) : null}
+          {ready || (working && angles) ? (
+            <AnglesPanel
+              id={id} version={p.version} aspect={p.aspect_ratio} idle={idle && ready} open={angles} onOpen={setAngles} onPlay={() => player.current?.pause()}
+              onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
+            />
+          ) : null}
           {timeline && ready ? (
             <div className="mt-6">
               <TimelineView
@@ -276,6 +307,9 @@ export function EditRoom({ id }: { id: string }) {
 
         <aside className="flex min-w-0 flex-col gap-4">
           {working ? <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} /> : null}
+          {(working && view.job?.kind === "run") || (ready && !working) ? (
+            <NamesPanel id={id} step={working ? (view.progress?.step ?? "") : `v${p.version}`} making={working} disabled={acting !== null} onSaved={namesSaved} />
+          ) : null}
           {!working && stoppedShort ? (
             <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem">
               <p className="font-medium">{p.state === "cancelled" ? "You stopped this edit" : (view.problem?.title ?? "This edit did not finish")}</p>
@@ -347,7 +381,7 @@ export function EditRoom({ id }: { id: string }) {
             {ready ? <Button variant="ghost" className="text-muted" disabled={!idle} onClick={() => void saveStyle()}>Save this look as a style</Button> : null}
             <ConfirmButton
               ask="Yes, delete it" disabled={acting !== null}
-              onConfirm={() => void act("delete", `projects/${id}`, undefined, "DELETE").then((ok) => ok && router.push("/genesis"))}
+              onConfirm={() => void act("delete", `projects/${id}`, undefined, "DELETE").then((r) => r.ok && router.push("/genesis"))}
             >
               Delete
             </ConfirmButton>

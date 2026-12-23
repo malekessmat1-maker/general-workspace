@@ -23,6 +23,16 @@ export const RULES: readonly Rule[] = [
   rule("GET", "projects/:id/media/(preview|export)_v\\d{1,4}\\.mp4", "read", 600, { download: /^1$/ }),
   rule("POST", "projects/:id/(run|cancel|revise|approve|restore)", "change", 60),
   rule("POST", "projects/:id/versions/\\d{1,4}/use", "change", 60),
+  rule("GET", "projects/:id/angles", "read", 600),
+  rule("POST", "projects/:id/angles", "change", 60),
+  rule("GET", "projects/:id/angles/[1-9]/opening", "read", 600, { v: /^[\w-]{1,24}$/ }),
+  rule("POST", "projects/:id/angles/([1-9]/use|mix)", "change", 60),
+  rule("GET", "projects/:id/names", "read", 600),
+  rule("POST", "projects/:id/names", "change", 60),
+  rule("GET", "words", "read", 600),
+  rule("POST", "words", "change", 60),
+  rule("PUT", "words/w[0-9a-f]{10}", "change", 60),
+  rule("DELETE", "words/w[0-9a-f]{10}", "change", 60),
   rule("GET", "styles", "read", 600),
   rule("POST", "styles", "start", 10),
   rule("POST", "styles/from-edit", "change", 60),
@@ -65,7 +75,7 @@ export function allow(method: string, segments: readonly string[], query: URLSea
   const kept = new URLSearchParams();
   for (const [k, v] of query) {
     if (!found.query?.[k]?.test(v)) return null;
-    if (k !== "download") kept.set(k, v);
+    if (k !== "download" && k !== "v") kept.set(k, v); // these two are for the browser: a file name, a fresh copy
   }
   return { rule: found, path, search: kept.size ? `?${kept}` : "" };
 }
@@ -100,7 +110,7 @@ function trim(body: unknown): unknown {
   if (b.project && typeof b.project === "object") b.project = publicProject(b.project as Doc);
   if (b.job && typeof b.job === "object") {
     const j = b.job as Doc;
-    b.job = { kind: j.kind, status: j.status };
+    b.job = { kind: j.kind, status: j.status, ...(j.angle ? { angle: true } : {}) };
   }
   return b;
 }
@@ -112,7 +122,7 @@ export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, acc
   const headers: Record<string, string> = { Authorization: `Bearer ${signServiceToken(cfg.key, genesisOwnerId(accountId))}` };
   const files = ok.rule.method === "POST" ? FILES[ok.path] : undefined;
   const uploading = Boolean(files);
-  const file = ok.rule.method === "GET" && (/\/(media|clips)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || ok.path.endsWith("/poster"));
+  const file = ok.rule.method === "GET" && (/\/(media|clips)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || /\/(poster|opening)$/.test(ok.path));
   const init: RequestInit & { duplex?: "half" } = { method: ok.rule.method, headers, cache: "no-store" };
   if (files) {
     const type = (req.headers.get("content-type") ?? "").split(";")[0].trim();
@@ -123,7 +133,7 @@ export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, acc
     if (length) headers["Content-Length"] = length;
     init.body = req.body;
     init.duplex = "half";
-  } else if (ok.rule.method === "POST" || ok.rule.method === "PATCH") {
+  } else if (["POST", "PUT", "PATCH"].includes(ok.rule.method)) {
     const text = await req.text();
     if (text.length > MAX_JSON) return refuse(413, "That is too long.");
     headers["Content-Type"] = "application/json";

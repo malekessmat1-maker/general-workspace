@@ -102,6 +102,34 @@ test("own photos and clips: photos pass, footage rules stay, files and words are
   assert.equal(allow("GET", ["media", "p00000-abcdef12", "path"], none), null);
 });
 
+test("angles and names: only their own addresses, an opening is a file, a label for the browser stays here", async () => {
+  const seen: { url: string; method: string | undefined; body: unknown; range: string | undefined }[] = [];
+  const fetcher = (async (url: string, init: RequestInit) => {
+    seen.push({ url, method: init.method, body: init.body, range: (init.headers as Record<string, string>).Range });
+    if (url.endsWith("/opening")) return new Response("0123", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-3/9" } });
+    return Response.json({ project: { project_id: "p", owner_id: "o" }, job: { kind: "revise", status: "queued", angle: true, trace: "/root/x" } }, { status: 202 });
+  }) as unknown as typeof fetch;
+  const go = (method: string, path: string, body?: string, query = none, headers: Record<string, string> = {}) =>
+    forward(new Request(`http://localhost/x?${query}`, { method, body, headers }), allow(method, path.split("/"), query)!, cfg, "account-1", fetcher);
+  const opening = await go("GET", "projects/p/angles/2/opening", undefined, new URLSearchParams("v=9-2"), { range: "bytes=0-3" });
+  assert.equal(seen[0].url, "http://127.0.0.1:8123/v1/projects/p/angles/2/opening");
+  assert.equal(seen[0].range, "bytes=0-3");
+  assert.equal(opening.status, 206);
+  assert.match(opening.headers.get("cache-control")!, /no-store/);
+  const taken = (await (await go("POST", "projects/p/angles/2/use")).json()) as { project: object; job: object };
+  assert.deepEqual(taken.job, { kind: "revise", status: "queued", angle: true });
+  assert.ok(!("owner_id" in taken.project));
+  await go("POST", "projects/p/angles/mix", '{"opening":2,"rest":1}');
+  assert.equal(seen.at(-1)!.body, '{"opening":2,"rest":1}');
+  await go("PUT", "words/w0123456789", '{"text":"Supabase"}');
+  assert.deepEqual([seen.at(-1)!.method, seen.at(-1)!.body], ["PUT", '{"text":"Supabase"}']);
+  for (const [m, p] of [
+    ["GET", "projects/p/angles/0/opening"], ["GET", "projects/p/angles/12/opening"], ["POST", "projects/p/angles/2/opening"], ["POST", "projects/p/angles/2"],
+    ["DELETE", "projects/p/angles"], ["PUT", "projects/p/names"], ["PUT", "words"], ["PUT", "words/../account"], ["DELETE", "words/x"], ["PUT", "styles/s"],
+  ] as const) assert.equal(allow(m, p.split("/"), none), null, `${m} ${p}`);
+  assert.equal(allow("GET", ["projects", "p", "angles", "2", "opening"], new URLSearchParams("v=../x")), null);
+});
+
 test("a photo's file name counts as words only when a person wrote it", () => {
   for (const [name, words] of [
     ["our_first_oven_2019.jpg", "our first oven 2019"], ["IMG_4821.JPG", ""], ["DSC00012.png", ""], ["WhatsApp Image 2026-01-02 at 10.11.12.jpeg", ""],

@@ -4,7 +4,7 @@ export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; err
 
 const OFFLINE = "Could not reach Era. Check your connection and try again.";
 
-export async function engine<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE" = "GET", body?: unknown): Promise<Answer<T>> {
+export async function engine<T>(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET", body?: unknown): Promise<Answer<T>> {
   try {
     const r = await fetch(`/api/genesis/engine/${path}`, {
       method,
@@ -124,19 +124,36 @@ export type Project = {
   sources: { seconds: number | null; width: number | null; height: number | null }[];
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
-export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled" } | null;
+export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
 export type Progress = { step: string; label: string; since: number; done: number | null; total: number | null } | null;
 export type Turn = {
   at: number; request: string; outcome: "changed" | "unchanged" | "undone"; done: string[]; refused: string[]; kept: string[];
   version_from: number; version_to: number; seconds: number | null;
   look_at?: { t: number; code: string; text: string }[];
 };
+/** Was the film looked at after it was made, and what was found? */
+export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: number | null; text: string }[] };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: { title: string; todo: string } | null;
-  conversation: Turn[]; not_done?: string[]; undo_to: number | null; redo_to: number | null; shows: number;
+  conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
 };
+/** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
+export type NameAsked = { id: string; text: string; times: number; at: number; sentence: string; suggest: string[] };
+export type Names = { state: "wait" | "ask" | "none" | "done"; ask: NameAsked[]; known: { text: string; times: number }[] };
+export type NamesAnswered = Names & { changed: number; film: "not_made" | "needs_new_version" | "up_to_date" };
+/** A word of the customer's own list: how it is written, how a voice says it, what it was once taken for. */
+export type OwnWord = { id: string; text: string; say: string; heard: string[] };
 export type Version = { version: number; current: boolean; made_by: string; restored_from: number | null; preview: string | null; export: string | null; at: number | null };
 export type Timeline = { seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[] };
+/** One film the recording supports. Its opening can be watched before the film is made. */
+export type Angle = {
+  n: number; title: string; sentence: string; mood: string; seconds: number; current: boolean; ready: boolean; problem: string | null;
+  mixed: boolean; recommended: boolean;
+};
+export type Angles = {
+  status: "none" | "drawing" | "done" | "failed"; films: Angle[]; why: string | null; because: string; by: "director" | "rules" | null;
+  left_seconds: number | null;
+};
 export type Summary = { project_id: string; state: Project["state"]; version: number; updated_at: number; instruction: string };
 export type Deleted = { project_id: string; instruction: string; deleted_at: number; restorable_until: number };
 
