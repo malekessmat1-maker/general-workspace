@@ -124,6 +124,10 @@ safe to repeat. Files keep their keys, so existing projects, records and renders
 
 ## Rolling back
 `npx wrangler rollback` (or Worker → Deployments → Rollback). Vercel still builds with `next build` if it comes back.
+Era Box on the owner's Mac: once Era states its requests' body hashes (`x-era-box-content-sha256`, since ee15ccdf),
+the Mac's box refuses any job start without one, for good. Rolling back to a version before ee15ccdf therefore makes
+every transcription and render fail ("Era Box refused the job (401: unauthorised: no body hash)") until the Mac's
+`~/EpochLocal/era-box/.body-hashes` is deleted; delete it as part of such a rollback (the box picks that up at once).
 
 ## Live
 
