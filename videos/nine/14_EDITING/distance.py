@@ -90,6 +90,13 @@ def fall(t):
     sh=np.exp(-(((XX/W-tx-.10*h)/(.085+.10*h))**2+((YY/H-ty)/(.012+.03*h))**2))[...,None]*m; o=o*(1-sh*(.62-.50*h))
     S_=lay(p,z,x,y); S_=S_ if h<.25 else cv2.GaussianBlur(S_,(0,0),max(.3,(h-.25)*4.5*U)); o=o*(1-S_[...,3:])+S_[...,:3]*np.array([1.10,1.04,.96],np.float32)
     return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),borderMode=cv2.BORDER_REPLICATE),0,1).astype(np.float32)
+def near(t):
+    """3 cm to nothing: rendered paint, sharp only where the stone will land"""
+    P=C('np',lambda:big(png('near_08','near_01'))); u=(t-20.5)/2.9; h=1-.975*u**1.12; z0=lerp(1.08,1.26,sm(u)); tx,ty=.50,.612; ss=lerp(395,470,u) if V else lerp(300,360,u); r=ss*U*.40/H; k=16+t*1.1
+    x=tx+.20*h; y=ty-r*.77-.200*h; yr=ty+r*.77+.215*h; p,z=spr(k,ss); f,_=spr(k,ss,flip=True)
+    R=cv2.GaussianBlur(lay(f,z*.96,x+.006,yr),(0,0),(3.5+15*h)*U); o=P*(1-R[...,3:]*(.80-.35*h))+R[...,:3]*(.34-.16*h)
+    sh=np.exp(-(((XX/W-tx-.05*h)/(.11+.08*h))**2+((YY/H-ty)/(.010+.022*h))**2))[...,None]; o=o*(1-sh*(.70-.48*h)); S_=lay(p,z,x,y); o=o*(1-S_[...,3:])+S_[...,:3]*np.array([.92,.94,.98],np.float32)
+    return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*1.28,0,1).astype(np.float32)
 def big(a):
     h,w=a.shape[:2]; z=max(W/w,H/h); a=cv2.resize(a,(int(round(w*z)),int(round(h*z))),interpolation=cv2.INTER_CUBIC); y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
 def tyre(t):
@@ -129,7 +136,7 @@ def draw(t):
             for j in range(6): z=1+k*j/5; y=y+cv2.warpAffine(x,np.float32([[z,0,W/2*(1-z)],[0,z,H*.5*(1-z)]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
             x=y/6
     elif t<20.5: x=fall(t)
-    elif t<23.4: x=seq('near',t); z=lerp(1.10,1.34,sm((t-20.5)/2.9)); x=np.clip(cv2.warpAffine(x,np.float32([[z,0,W*(.5-.485*z)],[0,z,H*(.53-.575*z)]]),(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)*1.28,0,1)
+    elif t<23.4: x=near(t)
     elif t<28.5: x=seq('micro',t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
     else: x=after(t-28.5); o=sm((t-28.5)/.42); lid=np.clip((o*.62*H-np.abs(YY-H*.5)+30*U)/(60*U),0,1)[...,None]; x=x*lid
     if 3.55<=t<28.5: x=x*(1-.30*np.clip(1-YY/(H*.34),0,1)[...,None]**.8*(t<23.4))

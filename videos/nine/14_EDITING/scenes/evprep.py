@@ -39,3 +39,24 @@ L=np.zeros((680,1080,4),np.float32); L[8:-8,8:-8]=(.90,.955,.965,1); g=nz(680,10
 for tx_,sz,y,c in(('ماء زمزم',300,300,(.33,.30,.05)),('للحاجة · ٥ لتر',110,560,(.15,.14,.13))):
     t=np.asarray(txt(tx_,ARB if sz>200 else AR,sz)).astype(np.float32); t=t[...,-1] if t.ndim==3 else t; t/=t.max(); h,w=t.shape; k=min(1,980/w); t=cv2.resize(t,None,fx=k,fy=k); h,w=t.shape; y0,x0=max(0,y-h//2),(1080-w)//2; h=min(h,680-y0); t=t[:h]; L[y0:y0+h,x0:x0+w,:3]=L[y0:y0+h,x0:x0+w,:3]*(1-t[...,None])+np.array(c)*t[...,None]
 s('zam.png',np.clip(L*255,0,255).astype(np.uint8)); print('ok')
+
+def doily(out='/home/user/nine/ev/doily.png'):
+    """a crochet doily, the one every cabinet has (used by covered3d.py). evprep.py doily"""
+    import numpy as np,cv2,math
+    n=1400; a=np.zeros((n,n),np.float32); c=n/2; L=lambda p,q,w=7: cv2.line(a,tuple(int(v*8) for v in p),tuple(int(v*8) for v in q),1.,w,cv2.LINE_AA,3); P=lambda r,t:(c+r*math.cos(t),c+r*math.sin(t))
+    for r in(40,90,150,235,330,430,540): cv2.circle(a,(int(c),int(c)),r,1.,8 if r!=540 else 11,cv2.LINE_AA)
+    for r0,r1,k,w in((0,40,8,7),(40,90,16,6),(90,150,32,6),(330,430,96,5)):
+        for i in range(k): t=2*math.pi*i/k; L(P(r0,t),P(r1,t),w)
+    for i in range(32):
+        t=2*math.pi*i/32; d=math.pi/32
+        for r0,r1 in((150,235),(430,540)): L(P(r0,t),P(r1,t+d),6); L(P(r0,t+2*d),P(r1,t+d),6)
+    for i in range(16):
+        t=2*math.pi*i/16
+        for s in(-1,1):
+            q=[P(235+95*u,t+s*.10*math.sin(math.pi*u)) for u in np.linspace(0,1,16)]
+            for x,y in zip(q,q[1:]): L(x,y,7)
+        L(P(235,t),P(330,t),5)
+    for i in range(48):
+        t=2*math.pi*i/48; x,y=P(576,t); cv2.circle(a,(int(x),int(y)),36,1.,8,cv2.LINE_AA); x,y=P(616,t); cv2.circle(a,(int(x),int(y)),9,1.,-1,cv2.LINE_AA)
+    r=np.random.default_rng(1); m=cv2.GaussianBlur(r.normal(0,1,(n,n)).astype(np.float32),(0,0),14); m/=np.abs(m).max(); yy,xx=np.mgrid[0:n,0:n].astype(np.float32); m2=np.roll(m,300,0); a=cv2.remap(a,xx+m*9,yy+m2*9,cv2.INTER_LINEAR); im=np.zeros((n,n,4),np.uint8); im[...,:3]=(214,228,234); im[...,3]=np.clip(a*255,0,255); cv2.imwrite(out,im)
+if __name__=='__main__' and 'doily' in __import__('sys').argv: doily()

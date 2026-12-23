@@ -12,9 +12,12 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | Sound | First second nearly black. A scroller is gone | Scroller | Line and question on the first frame: ٣ الفجر. إنت صاحي ليه؟ |
 | Find it | A technician's face and a yellow seat cover behind the glass: false clues, and a person who was never asked | Owner, brand manager | Glass darkened |
 | The distance | Falling shot had a carmaker's badge, a visible seam and a stone the size of a dot | Editor | Rebuilt on the real photograph |
+| The distance | In the 3 cm shot the stone appeared twice for a few frames, a side effect of making in-between frames | Editor | The stone and its reflection now move as one object over a clean plate |
+| The people you love, wide | Cropping the tall film to 16:9 cut the suitcase and the board in half | Editor | Rebuilt as a case file: photo on the left, the report typing itself on the right |
 
 ## Rules added for every later film
 1. The first frame must already contain the idea.
 2. If a mark disappears, the viewer must be able to say why, and the reason must be true.
 3. No recognisable person who has not agreed to appear.
 4. Measure the finished MP4, not only the sound master.
+5. A wide version is a new layout, never a crop.
