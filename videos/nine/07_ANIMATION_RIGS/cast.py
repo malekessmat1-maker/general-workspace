@@ -101,6 +101,7 @@ def ragab(I,P):
     I.fill([(-22,-572,'c'),(0,-470,'c'),(22,-572,'c')],PAPER,7)
     kind=P.get('rh','pinch'); s2=lambda a,b,c,k,an=None,**q:(I.part('ra').lines([([a,((a[0]+b[0])/2,(a[1]+b[1])/2),b],58),([b,((b[0]+c[0])/2,(b[1]+c[1])/2),c],46)],PAPER,9),I.stroke([(b[0]-14,b[1]-8),(b[0]+4,b[1]-22),(b[0]+20,b[1]-14)],8,a=.1,b=.1),hand(I,k,c,math.degrees(math.atan2(c[1]-b[1],c[0]-b[0])) if an is None else an,1.05,**q))
     s2((-108,-506),P.get('Le',(-164,-380)),P.get('Lh',(-92,-276)),P.get('lh','flat'),*([P['La']] if P.get('La') is not None else []))
+    if P.get('La') is not None: I.dot(-108,-506,37,PAPER); I.part('sh').stroke([(-118,-540),(-134,-536),(-146,-548)],8,a=.6,b=.2)
     with I.push(0,-582): ragab_head(I,P,P.get('glasses',True))
     if P.get('tea',True):
         c=P.get('Rh',(70,-430+g)); s2((108,-506),(170,-384),c,'pinch')
@@ -161,7 +162,7 @@ def passer(I,k,P):
         if k==4: I.fill([(-60,-h*.74),(-58,-h*.98),(-20,-h*1.08),(40,-h*1.06),(62,-h*.9),(60,-h*.74),(30,-h*.92),(-30,-h*.94)],INK)
         if k==5: I.fill([(-66,-h*.88),(-84,-h*1.24),(-40,-h*1.46),(0,-h*1.38),(44,-h*1.48),(86,-h*1.24),(66,-h*.88),(0,-h*.98)],PAPER,8); I.stroke([(-64,-h*.98),(0,-h*1.06),(64,-h*.98)],7,a=.6,b=.6,peak=.5)                                    # cook
         if k==7: I.fill([(-60,-h*.70),(-50,-h*1.02),(0,-h*1.12),(54,-h*1.0),(60,-h*.72),(20,-h*.96)],INK); I.fill([(40,-h*1.16),(62,-h*1.24),(60,-h*1.02),(80,-h*1.10),(58,-h*.96)],RED,5)
-    u=P.get('up',1.); I.part('hand'); x=130*(1 if P.get('side',1)>0 else -1); w_=(x*1.35,60-100*u); I.lines([([(x*.9,90),(x*1.32,170-40*u),(w_[0],w_[1]+30)],50)],body,8); hand(I,'5',w_,-90+P.get('wag',0)*12,1.45,1 if x>0 else -1)
+    u=P.get('up',1.); I.part('hand'); x=130*(1 if P.get('side',1)>0 else -1); w_=(x*1.35,60-100*u); I.lines([([(x*.80,104),(x*1.20,176-40*u),(w_[0],w_[1]+30)],50)],body,8); I.dot(x*.80,104,33,body); hand(I,'5',w_,-90+P.get('wag',0)*12,1.45,1 if x>0 else -1)
 # ------------------------------------------------------------------ the cat and the fly
 def cat_sit(I,P):
     """black, straight as he is; origin on the ground; about 250 tall. turn -1..1"""

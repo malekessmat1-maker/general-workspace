@@ -31,8 +31,13 @@ Plates are blank or hidden in every shot. Logos and captions printed on the gall
 
 Before paid media: download each track's licence certificate from Pixabay under the client's account, in case a platform's automatic check queries it.
 
+## Pilot music
+Original. Written and played in code for this episode (`14_EDITING/band.py`). No samples, no library track.
+
 ## Sound effects
-Mixkit free sound effects (commercial use allowed), IDs: 337, 400, 490, 871, 1061, 1125, 1133, 1262, 1357, 1558, 1564, 1604, 1607, 1627, 1787, 1898, 199, 2077, 2183, 2236, 2263, 2389, 2401, 2464, 2585, 2604, 2607, 2658, 2678, 2732, 2932, 3087, 3129. Low hits, air and tones are synthesised in `14_EDITING/eng.py`.
+Pilot, Mixkit free sound effects (commercial use allowed), IDs: 39, 93, 121, 162, 177, 191, 531, 717, 1357, 1490, 1492, 1536, 1538, 1566, 1861, 2383, 2389, 2695, 2836, 2930.
+
+Ads: Mixkit free sound effects (commercial use allowed), IDs: 337, 400, 490, 871, 1061, 1125, 1133, 1262, 1357, 1558, 1564, 1604, 1607, 1627, 1787, 1898, 199, 2077, 2183, 2236, 2263, 2389, 2401, 2464, 2585, 2604, 2607, 2658, 2678, 2732, 2932, 3087, 3129. Low hits, air and tones are synthesised in `14_EDITING/eng.py`.
 
 ## Voices (ElevenLabs library voices, model eleven_v4)
 | Role | Voice | ID |
@@ -43,6 +48,10 @@ Mixkit free sound effects (commercial use allowed), IDs: 337, 400, 490, 871, 106
 | Narrator, Hidden | Mohamed Refaey | Ux0xRkSKGf0cL4OB2Hds |
 | Presenter, Find it | Anas | sGrGObAE8lZI283Df4vK |
 | Samurai audition A, B, C | Walid, Hesham, Essam | TGYKmwHXOb9GvkZOKPC9, 6mFLA8Z8vpQjsM8aPZsu, cwk0e0IGFo69H1sqwwfE |
+| Hamada | Khaled | vH0eogIcZsW3TIhM0JK6 |
+| Ragab | Sherif | hfpCeKWZn3l0bSFGJMvI |
+| A man in the street | Mawardy | PmRaqkJ2uk3Y9jrp9UjJ |
+| A woman in the street, and the boy (the same voice, pitched up) | Nesma | 7tYlydnhbYm2mbNNKJYT |
 
 No voice was cloned, and none imitates the reference channel's narrator.
 

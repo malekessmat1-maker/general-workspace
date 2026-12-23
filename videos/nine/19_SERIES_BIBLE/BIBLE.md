@@ -57,7 +57,8 @@ He introduces himself properly, once: "ساموراي". The doorman hears "سا�
 - **Cars and streets:** three-dimensional and as realistic as we can light them. A drawn man standing next to a real-looking car is the look of the series, and its first joke: the car is the only thing in his life that is exactly what it says it is.
 - **One strong colour per scene.** Morning is apricot, bureaucracy is mint green, mothers' kitchens are red.
 - **Camera:** locked for comedy. It moves only when he loses control.
-- **Sound:** his armour has its own voice. It creaks when he lies. One instrument plays for him, one for the street, and they only play together at the end.
+- **What he wears:** the straw hat, white robes, black trousers and sash, one long sword, and a white scarf wound over his mouth. Under the hat there is only shade and two eyes. He speaks through the scarf, so the cloth moves and the eyes do the acting. He wears this at the bakery too.
+- **Sound:** a small wooden block for each second he counts. A shamisen plays for him, an oud for the street, and they only play together at the end.
 
 ## TAKAI's place
 | Rule | Why |
@@ -72,6 +73,6 @@ He introduces himself properly, once: "ساموراي". The doorman hears "سا�
 Egyptians of 16 to 45 who are not looking for car products. YouTube is the home; the vertical cut leads with the crack, not the law. Best measured by completion and by whether people repeat a law in the comments. No numbers are promised here.
 
 ## What the first series still needs
-1. The client's Samurai artwork: this decides the rig, the face and how he shows feeling.
+1. The client's yes to the design as rigged. It was traced from the Samurai on SUPAKOTO's workshop glass. The scarf is our addition, so that he can be seen to speak.
 2. A chosen voice.
 3. A native Egyptian comedy writer or performer to read each script aloud before recording. No such review has happened yet.

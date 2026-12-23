@@ -77,4 +77,7 @@ def over(bg,a,x=0,y=0,tint=(1,1,1),al=1.):
     """lay a drawn layer over a float or byte picture, with the light of the place on it"""
     h,w=a.shape[:2]; H,W=bg.shape[:2]; x0,y0,x1,y1=max(0,x),max(0,y),min(W,x+w),min(H,y+h)
     if x1<=x0 or y1<=y0: return bg
+    m=a[y0-y:y1-y,x0-x:x1-x,3]; r_=np.flatnonzero(m.max(1)); c_=np.flatnonzero(m.max(0))
+    if not len(r_): return bg
+    x0,x1,y0,y1=x0+c_[0],x0+c_[-1]+1,y0+r_[0],y0+r_[-1]+1
     q=a[y0-y:y1-y,x0-x:x1-x].astype(np.float32); k=q[...,3:]/255*al; r=bg[y0:y1,x0:x1]; v=r.astype(np.float32)*(1-k)+q[...,:3]*np.array(tint,np.float32)*al; bg[y0:y1,x0:x1]=np.clip(v+.5,0,255).astype(np.uint8) if bg.dtype==np.uint8 else v; return bg

@@ -1,11 +1,11 @@
 # سامي راي · الحلقة الأولى: خمس دقايق
 Series title: **سامي راي** ("Sami Ray"). Say it aloud and it is "samurai". It is also a perfectly ordinary Egyptian man's name, which is the whole joke.
-Pilot title: **خمس دقايق** (Five Minutes). Length about 2:45. Status: script finished. Not yet read by a native speaker other than the client.
+Pilot title: **خمس دقايق** (Five Minutes). Length 3:08 to 3:11, depending on the voice. Status: recorded and animated. Not yet read by a native speaker other than the client.
 
 **Logline.** A samurai in Cairo lends his car to a friend for "five minutes". To him a word is a vow. He starts counting.
 **Truth underneath.** "Five minutes" was never a time. It is a pat on the shoulder: don't leave, don't be upset, I'm coming.
 **Engine.** He is right by logic and wrong about people, until he says it himself.
-**TAKAI.** One word, once, at 2:05. He put armour on the car before he trusted anyone with it.
+**TAKAI.** One word, once, near 2:42, and the mark once on the scroll. He put armour on the car before he trusted anyone with it.
 
 | Mark | Meaning |
 |---|---|
@@ -92,7 +92,7 @@ TITLE: سامي راي
 
 ### 2:22 The turn
 **حمادة:** طب يلا بينا، الفول هيخلص!
-**سامي:** هجيب الخوذة. خمس دقايق ونازل.
+**سامي:** هجيب الشاحن. خمس دقايق ونازل.
 *(Everything stops. The aunt. The children. The cat. He has heard it too. He turns to us, very slowly. Three seconds of nothing.)*
 **عم رجب:** بقى مننا.
 *(He unrolls the scroll. Writes. We read it.)*
@@ -115,3 +115,6 @@ TITLE: سامي راي
 
 ## Muted test
 Each beat must read with the sound off: the count (light crossing the wall), the search for himself (lifts the cat), the pan, the shadow turning round him, the fridge, the fading mark, the freeze.
+
+## What changed in production
+The times above are the plan. The finished times come from the voice: `VOICE=A python3 14_EDITING/pilot.py list`. He wears robes, a straw hat and a scarf, as in the client's artwork, not a helmet, so his excuse to go upstairs is a phone charger, and what he holds to his chest is the hat. A few lines were shortened for the recording. The subtitle files are the exact words.
