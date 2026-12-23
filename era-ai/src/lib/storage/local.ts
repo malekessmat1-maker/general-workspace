@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import path from "node:path";
 import type { StorageDriver } from "./types";
@@ -79,5 +79,9 @@ export const localDriver: StorageDriver = {
   },
   async remove(keys) {
     await Promise.all(keys.map((k) => rm(resolveKey(k), { force: true }).catch(() => undefined)));
+  },
+  async list(prefix) {
+    const found = await readdir(resolveKey(prefix), { recursive: true, withFileTypes: true }).catch(() => []);
+    return found.filter((f) => f.isFile()).map((f) => path.relative(ROOT, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
   },
 };

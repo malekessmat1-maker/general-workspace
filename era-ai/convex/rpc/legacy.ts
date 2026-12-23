@@ -324,7 +324,7 @@ export const server_resolve_api_key = internalMutation({
     if (!k || k.revoked_at !== null) return null;
     await ctx.db.patch("api_keys", k._id, { last_used_at: nowIso() });
     const owner = await ctx.db.get(k.user_id);
-    return owner ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
+    return owner && !owner.deleted_at ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
   },
 });
 

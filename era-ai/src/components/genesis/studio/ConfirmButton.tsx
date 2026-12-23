@@ -13,9 +13,9 @@ export function ConfirmButton({ children, ask, onConfirm, disabled }: { children
   }, [asking]);
   return (
     <Button
-      variant={asking ? "outline" : "ghost"}
+      variant={asking ? "danger" : "ghost"}
       disabled={disabled}
-      className={asking ? "border-danger text-danger" : "text-muted"}
+      className={asking ? undefined : "text-muted"}
       onClick={() => {
         if (asking) onConfirm();
         setAsking(!asking);
