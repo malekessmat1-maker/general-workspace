@@ -15,6 +15,7 @@
  *   CONVEX_BACKEND    path of the convex-local-backend program        (required; from Convex's GitHub releases)
  *   GENESIS_MODELS    speech models folder                            (required for transcription)
  *   GENESIS_FLAGS     engine flags                                    (default: the current development set)
+ *   GENESIS_LLM_GPU_LAYERS (-1: the language model on Metal or CUDA), GENESIS_LLM_FREE_MB (how much memory must be free for it)
  *   ERA_PORT / GENESIS_PORT / CONVEX_PORT                             (3100 / 8123 / 3210)
  */
 import { spawn, spawnSync } from "node:child_process";
@@ -73,11 +74,15 @@ const portOpen = (port) =>
   });
 
 const pidFile = (name) => path.join(HOME, `${name}.pid`);
+/** When a process began (ms), read the same way whatever the computer's language and time zone are now. */
+const began = (pid) => Date.parse(`${spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], { encoding: "utf8", env: { PATH: process.env.PATH, TZ: "UTC", LC_ALL: "C" } }).stdout?.trim()} UTC`);
+/** The file holds the number and when that process began: after a restart of the computer the same number can belong to
+ * somebody else's program, and that one must never be stopped. */
 function pidOf(name) {
   try {
-    const pid = Number(fs.readFileSync(pidFile(name), "utf8"));
+    const [pid, since] = fs.readFileSync(pidFile(name), "utf8").split("\n").map(Number);
     process.kill(pid, 0);
-    return pid;
+    return since && Math.abs(began(pid) - since) > 5000 ? null : pid;
   } catch {
     return null;
   }
@@ -93,7 +98,7 @@ function start(name, cmd, args, cwd, env) {
   const child = spawn(cmd, args, { cwd, env: { ...base, ...env }, stdio: ["ignore", out, out], detached: true });
   child.on("error", () => {});
   fs.closeSync(out);
-  fs.writeFileSync(pidFile(name), String(child.pid));
+  fs.writeFileSync(pidFile(name), `${child.pid}\n${began(child.pid)}`);
   child.unref();
   return log;
 }
@@ -165,7 +170,8 @@ async function startEngine(s) {
   if (!fs.existsSync(py)) fail(`the engine's Python packages are missing (${py})`);
   if (await portOpen(GENESIS_PORT)) fail(`port ${GENESIS_PORT} is already used by another program`);
   const env = { PYTHONPATH: path.join(dir, "src"), GENESIS_ROOT: path.join(HOME, "genesis"), GENESIS_SERVICE_KEY: s.genesisKey, GENESIS_FLAGS: FLAGS };
-  for (const k of ["GENESIS_MODELS", "GENESIS_DNA_SAMPLES", "GENESIS_WORKERS", "GENESIS_TEST_USERS", "EPOCH_X264_PRESET", "GENESIS_MIN_FREE_MB", "GENESIS_MIN_MEM_MB"]) if (process.env[k]) env[k] = process.env[k];
+  for (const k of ["GENESIS_MODELS", "GENESIS_DNA_SAMPLES", "GENESIS_WORKERS", "GENESIS_TEST_USERS", "EPOCH_X264_PRESET", "GENESIS_MIN_FREE_MB", "GENESIS_MIN_MEM_MB",
+    "GENESIS_MAX_UPLOAD_MB", "GENESIS_LLM_DIR", "GENESIS_LLM_FILE", "GENESIS_LLM_GPU_LAYERS", "GENESIS_LLM_FREE_MB"]) if (process.env[k]) env[k] = process.env[k];
   const log = start("engine", py, ["-m", "uvicorn", "genesis.api:app", "--host", "127.0.0.1", "--port", String(GENESIS_PORT)], dir, env);
   await waitFor("The engine", async () => (await fetch(`http://127.0.0.1:${GENESIS_PORT}/healthz`)).ok, 90, log);
   say(`  engine     http://127.0.0.1:${GENESIS_PORT}`);
