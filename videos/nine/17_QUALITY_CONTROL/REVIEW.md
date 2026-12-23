@@ -14,6 +14,21 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 | The distance | Falling shot had a carmaker's badge, a visible seam and a stone the size of a dot | Editor | Rebuilt on the real photograph |
 | The distance | In the 3 cm shot the stone appeared twice for a few frames, a side effect of making in-between frames | Editor | The stone and its reflection now move as one object over a clean plate |
 | The people you love, wide | Cropping the tall film to 16:9 cut the suitcase and the board in half | Editor | Rebuilt as a case file: photo on the left, the report typing itself on the right |
+| Find it | The narrator sat 3.6 dB *under* the music and effects. The first version sent had this fault | Editor, with separate tracks | Every take is now brought to one loudness. The voice is 10.3 dB above everything else |
+| The people you love, Hidden, He asks about the car | Voice only 3 to 6 dB above the rest | Editor | Raised to 7.5, 9.6 and about 10 dB |
+| The distance | In the cross-section the stone smeared between rendered frames | Editor | Stone lifted off its background and moved as one solid object |
+| The Samurai's car | Solid black windows, lamps like white cards, showroom paint: it looked like a 3D model | Client, twice | See-through glass with the cabin behind it, fluted lamp glass over chrome, sun-faded clear coat, street dust |
+
+## Scores
+| Film | Originality /20 | Emotion /20 | Picture /15 | Story /15 | Brand /10 | Sound /10 | Technical /10 | Total |
+|---|---|---|---|---|---|---|---|---|
+| SUPAKOTO 3, The people you love | 18 | 18 | 13 | 14 | 9 | 7 | 9 | **88** |
+| TAKAI 4, Fabrika | 18 | 16 | 12 | 15 | 9 | 7 | 9 | **86** |
+| SUPAKOTO 2, It wasn't dirt | 17 | 17 | 12 | 14 | 8 | 7 | 9 | **84** |
+| TAKAI 2, [Sound] | 17 | 15 | 12 | 14 | 9 | 7 | 9 | **83** |
+| SUPAKOTO 4, Find it | 16 | 15 | 13 | 12 | 9 | 7 | 9 | **81** |
+
+None of these reaches 90, and it would be dishonest to write that it does. What would move them most: an Egyptian ear on the voices and lines (up to 3 points each), and one day of real filming at the shop for Find it and It wasn't dirt (picture and brand).
 
 ## Rules added for every later film
 1. The first frame must already contain the idea.
@@ -21,3 +36,5 @@ Scores are out of 100 with the weights in the brief: originality 20, emotion or 
 3. No recognisable person who has not agreed to appear.
 4. Measure the finished MP4, not only the sound master.
 5. A wide version is a new layout, never a crop.
+6. Export voice, effects and music separately and measure the voice against the other two. At least 7 dB above.
+7. Anything that travels between two rendered frames is cut out and moved whole, never blended.

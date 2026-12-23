@@ -9,6 +9,14 @@ b3d.OUT='/home/user/nine/raw/'
 GLB='/home/user/nine/car/ae86/ae86.glb'
 
 
+def glass(name,tint,flute=0.,dust=0.):
+    """thin real glass: you see through it, it mirrors the street at a slant, and it carries a little dust"""
+    m=bpy.data.materials.new(name); m.use_nodes=True; q=N(m); q.n.clear(); out=q.n.new('ShaderNodeOutputMaterial'); tr=q.n.new('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=(*tint,1); gl=q.n.new('ShaderNodeBsdfGlossy'); gl.inputs['Color'].default_value=(1,1,1,1); gl.inputs['Roughness'].default_value=.012
+    fr=q.n.new('ShaderNodeFresnel'); fr.inputs[0].default_value=1.52; mx=q.n.new('ShaderNodeMixShader'); tc=q.n.new('ShaderNodeTexCoord').outputs['Object']
+    if flute:
+        p=q.xyz(tc); h=q.m('ADD',q.m('ABSOLUTE',q.m('SINE',q.m('MULTIPLY',p[0],flute))),q.m('MULTIPLY',q.m('ABSOLUTE',q.m('SINE',q.m('MULTIPLY',p[2],flute*.22))),.6)); b=q.n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=.55; b.inputs['Distance'].default_value=.0016; q.l.new(h,b.inputs['Height']); q.l.new(b.outputs[0],gl.inputs['Normal']); q.l.new(b.outputs[0],fr.inputs['Normal']); q.l.new(q.mix(q.ss(h,.1,1.5),(.70,.73,.74),(1.,1.,1.)),tr.inputs[0])
+    bk=q.m('SUBTRACT',1.,q.n.new('ShaderNodeNewGeometry').outputs['Backfacing']); q.l.new(q.m('MULTIPLY',bk,q.m('ADD',q.m('MULTIPLY',fr.outputs[0],1.25),.012,clamp=True)),mx.inputs[0]); q.l.new(tr.outputs[0],mx.inputs[1]); q.l.new(gl.outputs[0],mx.inputs[2]); df=q.n.new('ShaderNodeBsdfDiffuse'); df.inputs[0].default_value=(.42,.37,.30,1); m2=q.n.new('ShaderNodeMixShader')
+    q.l.new(q.ss(q.noise(tc,7.,6.),.36,.74,dust*.25,dust*1.3),m2.inputs[0]); q.l.new(mx.outputs[0],m2.inputs[1]); q.l.new(df.outputs[0],m2.inputs[2]); q.l.new(m2.outputs[0],out.inputs[0]); return m
 class Coupe:
     """nose towards -Y, metres, wheels on z=0. lids(l,r): 0 closed .. 1 open. roll(metres), steer(radians), sit(front,rear) in metres"""
     def __init__(s,paint=(.012,.085,.095),length=4.2):
@@ -47,9 +55,9 @@ class Coupe:
         for h in s.lid.values():
             for o in h.children:
                 if 'LampCovers' not in o.name: continue
-                m=mat('lens',(.80,.83,.84),.10,0.,Coat_Weight=1.,Coat_Roughness=.01); q=N(m); c=[v.co for v in o.data.vertices]; mid=[(max(p[i] for p in c)+min(p[i] for p in c))/2 for i in(0,2)]; wd=(max(p.x for p in c)-min(p.x for p in c))/2
-                tc=q.n.new('ShaderNodeTexCoord').outputs['Object']; p=q.xyz(tc); dx=q.m('SUBTRACT',p[0],mid[0]); dz=q.m('SUBTRACT',p[2],mid[1]); d=q.m('SQRT',q.m('ADD',q.m('MULTIPLY',dx,dx),q.m('MULTIPLY',dz,dz)))
-                rib=q.m('ADD',.80,q.m('MULTIPLY',q.m('SINE',q.m('MULTIPLY',p[0],900.)),.20)); core=q.ss(d,wd*.95,wd*.12); g=q.val(.55); s.gl.append(g); q.l.new(q.mix(core,(.42,.46,.48),(.95,.95,.92)),q.b.inputs['Base Color']); q.b.inputs['Emission Color'].default_value=(1,.90,.70,1); q.l.new(q.m('MULTIPLY',g,q.m('MULTIPLY',rib,q.m('ADD',.12,q.m('MULTIPLY',core,1.6)))),q.b.inputs['Emission Strength'])
+                m=glass('lens',(.93,.95,.95),flute=430.,dust=.05); q=N(m); g=q.val(.10); s.gl.append(g); c=[v.co for v in o.data.vertices]; mid=[(max(p[i] for p in c)+min(p[i] for p in c))/2 for i in(0,2)]; wd=(max(p.x for p in c)-min(p.x for p in c))/2
+                p=q.xyz(q.n.new('ShaderNodeTexCoord').outputs['Object']); dx=q.m('SUBTRACT',p[0],mid[0]); dz=q.m('SUBTRACT',p[2],mid[1]); d=q.m('SQRT',q.m('ADD',q.m('MULTIPLY',dx,dx),q.m('MULTIPLY',dz,dz))); core=q.ss(d,wd*1.0,wd*.05)
+                e=q.n.new('ShaderNodeEmission'); e.inputs[0].default_value=(1,.90,.72,1); q.l.new(q.m('MULTIPLY',g,q.m('ADD',.25,q.m('MULTIPLY',core,2.2))),e.inputs[1]); ad=q.n.new('ShaderNodeAddShader'); out=next(x for x in q.n if x.type=='OUTPUT_MATERIAL'); q.l.new(out.inputs[0].links[0].from_socket,ad.inputs[0]); q.l.new(e.outputs[0],ad.inputs[1]); q.l.new(ad.outputs[0],out.inputs[0])
                 o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(m)
     def bonnet(s,y,x=0.):
         """height of the bodywork at (x,y), in body space"""
@@ -74,10 +82,22 @@ class Coupe:
     def _paint(s,c):
         g={m.name.split('.')[0]:m for m in bpy.data.materials}
         def new(n,col,ro,me=0.,**k): m=mat(n,col,ro,me,**k); [setattr(sl,'material',m) for o in bpy.data.objects if o.type=='MESH' for sl in o.material_slots if sl.material and sl.material.name.split('.')[0]==n and sl.material is not m]; return m
-        p=new('Primary',c,.34,.35,Coat_Weight=1.,Coat_Roughness=.02); q=N(p); v=q.n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=2400; tc=q.n.new('ShaderNodeTexCoord'); q.l.new(tc.outputs['Object'],v.inputs['Vector']); f=q.xyz(v.outputs['Color'])[0]; q.l.new(q.ss(f,0.,1.,.26,.48),q.b.inputs['Roughness'])
-        new('Secondary',(.016,.018,.02),.42,0.,Coat_Weight=.4,Coat_Roughness=.12); new('Trim1',(.018,.018,.019),.5); new('Trim2',(.015,.015,.016),.42); new('TireMaterial',(.016,.016,.017),.82)
-        new('RimMaterial',(.62,.63,.65),.22,1.); new('Mirror',(.9,.9,.9),.02,1.); new('Windows',(.03,.045,.045),.02,0.,Transmission_Weight=.75,IOR=1.1,Specular_IOR_Level=.8); new('LicensePlate',(.78,.78,.76),.5); new('Seatbelt',(.03,.03,.03),.8)
-
+        def world_dust(m,amt,rgh=.62,col=(.36,.30,.225)):
+            """street dust: thick on the sills and behind the wheels, thin and streaky above"""
+            q=N(m); P=q.n.new('ShaderNodeTexCoord').outputs['Object']; p=q.xyz(P); low=q.ss(p[2],.50,.10); st=q.noise(q.vm('MULTIPLY',P,(9.,9.,1.6)),1.,5.); fine=q.noise(P,38.,6.); up=q.ss(q.xyz(q.n.new('ShaderNodeNewGeometry').outputs['Normal'])[2],.55,.95)
+            f=q.m('ADD',q.m('MULTIPLY',low,q.ss(st,.36,.68,.10,.85)),q.m('MULTIPLY',up,q.ss(fine,.40,.66,.06,.24)),clamp=True); f=q.m('MULTIPLY',f,amt); q.over(f,col=col,rough=rgh,metal=0.,coat=0.); return q
+        p=new('Primary',c,.32,.30,Coat_Weight=1.,Coat_Roughness=.025,Coat_IOR=1.55); q=N(p); tc=q.n.new('ShaderNodeTexCoord').outputs['Object']; v=q.n.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=2400; q.l.new(tc,v.inputs['Vector']); f=q.xyz(v.outputs['Color'])[0]; q.l.new(q.ss(f,0.,1.,.26,.46),q.b.inputs['Roughness'])
+        fade=q.ss(q.noise(tc,1.7,3.),.35,.70); up=q.ss(q.xyz(q.n.new('ShaderNodeNewGeometry').outputs['Normal'])[2],.35,.95); q.l.new(q.mix(q.m('MULTIPLY',fade,q.m('ADD',.25,q.m('MULTIPLY',up,.55))),c,tuple(x*.75+.035 for x in c)),q.b.inputs['Base Color'])      # thirty summers of sun on the top surfaces
+        q.l.new(q.ss(q.noise(tc,3.1,6.),.42,.74,.02,.13),q.b.inputs['Coat Roughness'])                   # polished by hand, unevenly
+        o=q.n.new('ShaderNodeBump'); o.inputs['Strength'].default_value=.05; o.inputs['Distance'].default_value=.0012; q.l.new(q.noise(tc,210.,1.),o.inputs['Height']); q.l.new(o.outputs[0],q.b.inputs['Coat Normal']); world_dust(p,.55)
+        x=new('Secondary',(.020,.021,.022),.46,0.,Coat_Weight=.25,Coat_Roughness=.2); bump(x,900,.12,.0006); world_dust(x,.50)
+        for n,cc,r in(('Trim1',(.024,.024,.025),.56),('Trim2',(.020,.020,.021),.48)): x=new(n,cc,r); bump(x,1400,.16,.0005); q=N(x); q.l.new(q.mix(q.ss(q.noise(q.n.new('ShaderNodeTexCoord').outputs['Object'],6.,5.),.40,.72),cc,tuple(z*2.6 for z in cc)),q.b.inputs['Base Color']); world_dust(x,.22)
+        x=new('TireMaterial',(.022,.021,.020),.86); q=N(x); q.l.new(q.mix(q.ss(q.noise(q.n.new('ShaderNodeTexCoord').outputs['Object'],14.,6.),.38,.72),(.017,.017,.017),(.085,.074,.060)),q.b.inputs['Base Color'])
+        x=new('RimMaterial',(.66,.67,.69),.17,1.); q=N(x); d=q.ss(q.noise(q.n.new('ShaderNodeTexCoord').outputs['Object'],17.,6.),.46,.76); q.over(q.m('MULTIPLY',d,.42),col=(.10,.085,.07),rough=.6,metal=.2)
+        new('Mirror',(.9,.9,.9),.02,1.); new('Reflector',(.90,.91,.92),.10,1.); new('TailightFrame',(.02,.02,.02),.4); new('Brake_Disc',(.42,.40,.38),.34,1.); new('BrakeCaliper',(.10,.10,.10),.5,.6)
+        new('Interior',(.115,.085,.060),.88); new('InteriorPlastic',(.050,.044,.038),.55); new('InteriorPlastic2',(.028,.026,.024),.5); new('Seatbelt',(.045,.042,.040),.85); new('SteeringWheel',(.020,.018,.017),.45)
+        w=glass('screen',(.82,.89,.85),dust=.035); [setattr(sl,'material',w) for o in bpy.data.objects if o.type=='MESH' for sl in o.material_slots if sl.material and sl.material.name.split('.')[0]=='Windows']
+        lp=mat('plate',(.80,.80,.77),.38,.0,Coat_Weight=.4); [setattr(sl,'material',lp) for o in bpy.data.objects if o.type=='MESH' for sl in o.material_slots if sl.material and sl.material.name.split('.')[0]=='LicensePlate']
 
 def set_():
     """an Egyptian street at breakfast time, borrowed from the street builder, with the acting car in it"""

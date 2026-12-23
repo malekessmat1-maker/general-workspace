@@ -78,14 +78,15 @@ def phone(y,lo=320,hi=3300,k=1.):
     p=norm(np.tanh(bp(y,lo,hi)*3.2),.8); y=norm(y,.8); return p*k+y*(1-k)
 def sound(m):
     n=len(vo.s)
-    for j,(t,a,b) in enumerate(vo.s): 
-        k=.92 if j<12 else (.80,.45,.12)[j-12]           # the phone filter falls away: by the last words he is in the room
-        y=phone(load(VO+'father.mp3',max(0,a-.03),b-a+.14),k=k); m.add(t,y,.62,a=.01,b=.06,peak=False,wet=0 if j<12 else .10)
     m.add(.15,'1357',.20,dur=1.0,hi=3000)
     for a,g in((6.2,1),(11.8,1),(17.4,1),(24.8,1),(30.2,1)): m.add(a-.1,'2607',.10,rate=.7)
     m.add(0,'2464',.24,dur=6.6,a=.3,b=.8); m.add(6.0,'2932',.20,dur=6.0,a=.6,b=.6); m.add(6.2,'39',.16,dur=5.6,lo=2500,a=.4,b=.6); m.add(11.6,'1262',.42,dur=6.2,a=.5,b=.7); m.add(13.4,'2401',.18,dur=4)
     m.add(17.2,'1787',.22,dur=7.8,a=.5,b=.6); m.add(17.4,'2678',.12,dur=7.4,a=.6,b=.6,hi=1500); m.add(24.6,'2658',.45,dur=5.9,a=.5,b=.7); m.add(30.0,'1787',.13,dur=14.8,a=1,b=1.2); m.add(30.0,'2678',.07,dur=14.6,a=1,b=1,hi=1200)
     m.add(39.2,'2585',.40,wet=.25,rate=.9); m.add(E0+.5,sub(66,42,1.4),.25)
+    m.b*=.68                      # the street stays behind him
+    for j,(t,a,b) in enumerate(vo.s): 
+        k=.92 if j<12 else (.80,.45,.12)[j-12]           # the phone filter falls away: by the last words he is in the room
+        y=phone(load(VO+'father.mp3',max(0,a-.03),b-a+.14),k=k); say(m,t,y,.92,wet=0 if j<12 else .10)
     m.music('n504955',0,.42,((0,.0),(2,.35),(17,.55),(24,.6),(30,.45),(34,.3),(39.3,.3),(40.4,1.0),(48,1.0)))
     for t,a,b in vo.s: m.dip(t,t+b-a,.55)
 if __name__=='__main__': mk('ask',draw,DUR,sound,-16)

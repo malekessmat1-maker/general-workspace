@@ -92,13 +92,43 @@ def fall(t):
     return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),borderMode=cv2.BORDER_REPLICATE),0,1).astype(np.float32)
 def near(t):
     """3 cm to nothing: rendered paint, sharp only where the stone will land"""
-    P=C('np',lambda:big(png('near_08','near_01'))); u=(t-20.5)/2.9; h=1-.975*u**1.12; z0=lerp(1.08,1.26,sm(u)); tx,ty=.50,.612; ss=lerp(395,470,u) if V else lerp(300,360,u); r=ss*U*.40/H; k=16+t*1.1
+    P=C('np',lambda:side(png('near_08','near_01'),(.612,.70))); u=(t-20.5)/2.9; h=1-.975*u**1.12; z0=lerp(1.08,1.26,sm(u)); tx,ty=(.50,.612) if V else (.50,.70); ss=lerp(395,470,u) if V else lerp(330,400,u); r=ss*U*.40/H; k=16+t*1.1
     x=tx+.20*h; y=ty-r*.77-.200*h; yr=ty+r*.77+.215*h; p,z=spr(k,ss); f,_=spr(k,ss,flip=True)
     R=cv2.GaussianBlur(lay(f,z*.96,x+.006,yr),(0,0),(3.5+15*h)*U); o=P*(1-R[...,3:]*(.80-.35*h))+R[...,:3]*(.34-.16*h)
     sh=np.exp(-(((XX/W-tx-.05*h)/(.11+.08*h))**2+((YY/H-ty)/(.010+.022*h))**2))[...,None]; o=o*(1-sh*(.70-.48*h)); S_=lay(p,z,x,y); o=o*(1-S_[...,3:])+S_[...,:3]*np.array([.92,.94,.98],np.float32)
     return np.clip(cv2.warpAffine(o,np.float32([[z0,0,tx*W*(1-z0)],[0,z0,ty*H*(1-z0)]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*1.28,0,1).astype(np.float32)
+_K=dict(t=[23.4,24.1,24.7,25.15,25.5,25.75,27.3,27.7,28.0,28.25,28.5],dy=[-247,-132,-60,-20,-3,0,0,-1,-75,-237,-420],dx=[-20,-11,-5,-2,0,0,0,0,9,27,34],f=[0,1,2,3,4,5,5,6,7,8,9])
+XL,XR=70,60
+def rock():
+    """the stone alone, lifted off the frames and stitched wider than the picture, so it can fly in and out; and the paint without it"""
+    F=[png('micro_%02d'%i,'micro_05') for i in range(10)]
+    def cut(a,top):
+        bg=((a[...,2]-a[...,0])>.075)&(a.max(2)>.33); m=(~bg).astype(np.uint8); m[top:]=0; m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7),np.uint8)); n,l,st,_=cv2.connectedComponentsWithStats(m); m=(l==l[3,300]).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(1-m)
+        for i in range(1,n):
+            if st[i,4]<4000: m[l==i]=1
+        return np.clip((cv2.GaussianBlur(m.astype(np.float32),(0,0),.8)-.5)*2.2+.42,0,1)
+    Wd=608+XL+XR; S=np.zeros((1080,Wd,3),np.float32); m=np.zeros((1080,Wd),np.float32); G=np.zeros((1080,Wd),np.float32)
+    for i,dx,dy,top in((0,-41,-247,560),(8,57,-237,560),(1,-21,-132,560),(7,17,-75,560),(2,-9,-60,560),(3,-2,-20,582)):                 # later ones lie on top, feathered at their edges
+        M=np.float32([[1,0,XL-dx],[0,1,-dy]]); e=np.ones((1080,608),np.float32); e*=np.clip((np.minimum(np.arange(608),607-np.arange(608))+1)/14,0,1)[None]*np.clip((np.arange(1080)+1)/14,0,1)[:,None]
+        c=cv2.warpAffine(F[i],M,(Wd,1080),borderMode=cv2.BORDER_REPLICATE); q=cv2.warpAffine(cut(F[i],top),M,(Wd,1080),borderMode=cv2.BORDER_REPLICATE); w=cv2.warpAffine(e,M,(Wd,1080)); w=np.where(G>0,w,(w>0)*1.); S=S*(1-w[...,None])+c*w[...,None]; m=m*(1-w)+q*w; G=np.maximum(G,w)
+    for y in range(300):                                                                            # corners no frame ever saw: carry the nearest rock across
+        k=np.where(G[y]>0)[0]
+        if len(k): S[y,:k[0]]=S[y,k[0]+2]; S[y,k[-1]+1:]=S[y,k[-1]-2]; m[y,:k[0]]=m[y,k[0]+2]; m[y,k[-1]+1:]=m[y,k[-1]-2]
+    t=np.clip((np.arange(1080)-20)/12,0,1)[:,None]; c=np.pad(F[5],((0,0),(XL,XR),(0,0)),mode='reflect'); S=S*t[...,None]+c*(1-t[...,None]); m=np.maximum(m,1-t); return F,S.astype(np.float32),m.astype(np.float32)
+def micro(t):
+    from scipy.interpolate import PchipInterpolator as Pi
+    F,S,m=C('rk',rock); dy=float(Pi(_K['t'],_K['dy'])(t)); dx=float(Pi(_K['t'],_K['dx'])(t)); j=max(i for i,q in enumerate(_K['t'][:-1]) if q<=t); u=sm((t-_K['t'][j])/(_K['t'][j+1]-_K['t'][j])); A,B=F[_K['f'][j]],F[_K['f'][j+1]]
+    y=np.arange(1080)[:,None,None]; k=np.clip((y-578)/6,0,1); pl=F[9]*(1-k)+(A*(1-u)+B*u)*k                          # below the film's face: dent, shadow and flakes as rendered
+    T_=np.float32([[1,0,dx-XL],[0,1,dy]]); s_=cv2.warpAffine(S,T_,(608,1080),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT); q=cv2.warpAffine(m,T_,(608,1080),borderMode=cv2.BORDER_CONSTANT,borderValue=0)[...,None]
+    o=pl*(1-q)+s_*q; v=float(np.clip(1-abs(dy)/3.5,0,1))
+    if v>.01: o=o*(1-v)+F[5]*v                                                                                          # touching: the frame exactly as rendered
+    return big(np.clip(o,0,1).astype(np.float32))
 def big(a):
     h,w=a.shape[:2]; z=max(W/w,H/h); a=cv2.resize(a,(int(round(w*z)),int(round(h*z))),interpolation=cv2.INTER_CUBIC); y=(a.shape[0]-H)//2; x=(a.shape[1]-W)//2; return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
+def side(a,cy):
+    """wide frame from a tall plate at the same sharpness: the surface simply continues left and right"""
+    if V: return big(a)
+    h,w=a.shape[:2]; a=cv2.resize(a,(1080*W//1920,int(round(h*1080*W/1920/w))),interpolation=cv2.INTER_CUBIC); a=np.concatenate([a[:,::-1],a,a[:,::-1]],1); x=(a.shape[1]-W)//2; y=int(np.clip(a.shape[0]*cy[0]-H*cy[1],0,a.shape[0]-H)); return np.clip(a[y:y+H,x:x+W],0,1).astype(np.float32)
 def tyre(t):
     k=min(8.99,t/3.55*9); i=int(k); A=C(('t',i),lambda:big(png('tyre_%02d'%i,'tyre_00'))); Bb=C(('t',i+1),lambda:big(png('tyre_%02d'%(i+1),'tyre_00'))); key=('fl','t',i)
     if key not in _c:
@@ -137,7 +167,7 @@ def draw(t):
             x=y/6
     elif t<20.5: x=fall(t)
     elif t<23.4: x=near(t)
-    elif t<28.5: x=seq('micro',t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
+    elif t<28.5: x=micro(t); x=np.clip(x*1.08,0,1); q=YY/H; x=x*(1-.45*np.clip((q-.64)/.27,0,1)-.52*np.clip((q-.917)/.010,0,1))[...,None]      # under the steel: the dark inside of the door
     else: x=after(t-28.5); o=sm((t-28.5)/.42); lid=np.clip((o*.62*H-np.abs(YY-H*.5)+30*U)/(60*U),0,1)[...,None]; x=x*lid
     if 3.55<=t<28.5: x=x*(1-.30*np.clip(1-YY/(H*.34),0,1)[...,None]**.8*(t<23.4))
     if CLEAN: return x*(1-sm((t-E0+.35)/.35))

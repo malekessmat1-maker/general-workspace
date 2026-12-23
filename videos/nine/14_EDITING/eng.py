@@ -78,14 +78,24 @@ def spoken(x, t, L, font=None, size=66, cy=None, col=INK, sh=.6, hold=.25):
 def words(n): return json.load(open(VO + n + '.json'))['words']
 
 
+_lv = {}
+def level(f, target=-19.5):
+    """gain that brings the spoken parts of a take to one loudness, whatever level the voice was recorded at"""
+    if f not in _lv:
+        y = load(f, 0, None).mean(1); w = int(.05 * SR); r = np.sqrt((y[:len(y) // w * w].reshape(-1, w) ** 2).mean(1)); on = r > r.max() * .12; _lv[f] = 10 ** (target / 20) / np.sqrt((r[on] ** 2).mean())
+    return _lv[f]
+def say(m, t, y, g, **k):
+    """a spoken line: into the mix, and on its own track for the dialogue stem"""
+    m.add(t, y, g, a=.01, b=.06, peak=False, **k); b0 = m.b; m.b = m.__dict__.setdefault('v', np.zeros_like(b0)); m.add(t, y, g, a=.01, b=.06, peak=False, **k); m.b = b0
 class Voice:
     """a recorded take, cut at its silences and laid on the film's own clock: segs = [(film time, take start, take end)]"""
     def __init__(s, name, segs): s.n = name; s.s = segs
-    def lay(s, m, g=.9, post=None):
+    def lay(s, m, g=1., post=None):
+        G = level(VO + s.n + '.mp3')
         for t, a, b in s.s:
-            y = load(VO + s.n + '.mp3', max(0, a - .03), b - a + .14)
+            y = load(VO + s.n + '.mp3', max(0, a - .03), b - a + .14) * G
             if post: y = post(y)
-            m.add(t, y, g, a=.01, b=.06, peak=False)
+            say(m, t, y, g)
 
 
 _dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
@@ -176,7 +186,10 @@ def mk(name, draw, DUR, sound, lufs=-15, fin={}):
                               '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', sys.argv[4]], stdin=subprocess.PIPE)
         for i in range(round(a * 30), round(b * 30)): p.stdin.write((finish(draw(i / 30), i / 30, **fin) * 255 + .5).astype(np.uint8).tobytes())
         p.stdin.close(); sys.exit(p.wait())
-    elif m == 'sound':
-        x = Mix(DUR); sound(x); x.save(sys.argv[2], lufs)
+    elif m in ('sound', 'stems'):
+        x = Mix(DUR); sound(x)
+        if m == 'sound': x.save(sys.argv[2], lufs); return
         import scipy.io.wavfile as wf
-        for n, b in (('voice_and_effects', x.b), ('music', x.m * x.duck[:, None])): wf.write(sys.argv[2][:-4] + f'_{n}.wav', SR, np.clip(b, -1, 1).astype(np.float32))
+        d = sys.argv[2]; os.makedirs(d, exist_ok=True); v = x.__dict__.get('v', np.zeros_like(x.b))      # three tracks that add up to the mix before the final level
+        S = (('dialogue', v), ('effects', x.b - v), ('music', x.m * x.duck[:, None])); g = min(1., .94 / max(np.abs(b).max() for _, b in S))      # one gain for all three, so they still balance
+        for n, b in S: wf.write(f'{d}/{name}_{n}.wav', SR, (b * g * 32767).astype(np.int16)); print(name, n, round(float(np.abs(b * g).max()), 3))
