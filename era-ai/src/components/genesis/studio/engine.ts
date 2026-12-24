@@ -235,7 +235,7 @@ export type Project = {
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
 export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
-export type Progress = { step: string; label: string; since: number; done: number | null; total: number | null } | null;
+export type Progress = { step: string; label: string; since: number; at?: number; done: number | null; total: number | null } | null;
 /** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, too little for a film, or a language the editor cannot write down (`language`: its code). */
 export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" | "other_language"; language?: string };
 /**

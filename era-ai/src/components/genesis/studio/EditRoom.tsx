@@ -14,6 +14,7 @@ import { TimelineView } from "./TimelineView";
 import { VoicePanel } from "./VoicePanel";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 import { isArabic } from "./language";
+import { secondsLeft } from "./left";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -39,6 +40,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   const run = view.job?.kind === "run";
   const here = STEPS.findIndex(([k]) => k === (p?.step === "repairing" ? "checking" : p?.step));
   const waiting = view.job?.status === "queued";
+  const left = waiting ? null : secondsLeft(p, now);
   const share = p?.total ? Math.min(1, (p.done ?? 0) / p.total) : null;
   return (
     <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="working" data-step={waiting ? "queued" : (p?.step ?? "")}>
@@ -67,6 +69,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
           <div className="h-full bg-accent" style={{ width: `${share * 100}%` }} />
         </div>
       ) : null}
+      {left !== null ? <p className="mt-2 text-xs text-muted" data-testid="time-left">About {left < 60 ? `${left} s` : clock(left)} left for drawing, at the speed measured now</p> : null}
     </div>
   );
 }
