@@ -341,7 +341,7 @@ export function EditRoom({ id }: { id: string }) {
           {versions.length && ready ? (
             <div className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-line">
               <ul className="flex max-h-[42vh] min-h-32 flex-col gap-5 overflow-y-auto p-5" aria-label="Your changes" data-testid="conversation">
-                {(view.not_done ?? []).map((d) => <li key={d} data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
+                {(view.not_done ?? []).map((d) => <li key={d} dir="auto" data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
                 {turns === 0 && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
                 {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
                 {pending || reply ? <li className="flex flex-col gap-2"><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending ?? reply?.to}</p>{reply && !pending ? <p dir="auto" data-testid="answer" className="max-w-[92%] text-sm">{sentence(reply.text)}</p> : null}</li> : null}
