@@ -8,12 +8,13 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnglesPanel } from "./AnglesPanel";
 import { CheckedLine } from "./CheckedLine";
+import { WhyLine } from "./WhyLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
 import { VoicePanel } from "./VoicePanel";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
-import { isArabic } from "./language";
+import { isArabic, sentence } from "./language";
 import { secondsLeft } from "./left";
 
 const STEPS = [
@@ -74,7 +75,6 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   );
 }
 
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?؟]["”]?$/.test(s) ? "" : ".");
 
 function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
   const ar = isArabic(t.request);
@@ -428,6 +428,7 @@ export function EditRoom({ id }: { id: string }) {
           ) : null}
 
           <StyleNote view={view} />
+          {ready && timeline?.data.why?.length && (watching === null || watching === p.version) ? <WhyLine why={timeline.data.why} /> : null}
 
           {made.length > 1 ? (
             <details className="text-sm" data-testid="versions">

@@ -266,7 +266,9 @@ export type Version = { version: number; current: boolean; made_by: string; rest
 export type Timeline = {
   seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[];
   voice_over?: VoiceOver; // only where a ready-made voice may speak
+  why?: Reason[]; // why this version is the way it is, one subject each
 };
+export type Reason = { about: string; text: string };
 /** One film the recording supports. Its opening can be watched before the film is made. */
 export type Angle = {
   n: number; title: string; sentence: string; mood: string; seconds: number; current: boolean; ready: boolean; problem: string | null;
