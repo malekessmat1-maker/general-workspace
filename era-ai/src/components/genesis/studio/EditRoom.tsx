@@ -213,12 +213,11 @@ export function EditRoom({ id }: { id: string }) {
     };
   }, [stamp, hasEdit, id]);
 
-  // while a change is made the page gets shorter: on a phone stay with the film and what happens to it, not at the foot of the page
+  // while a change is made the page gets shorter: on a phone it goes to the film with what happens to it right below, so the new
+  // version is on the screen the moment it is ready
   const making = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const box = making.current?.getBoundingClientRect();
-    if (!working || !box || !window.matchMedia("(max-width: 1023px)").matches) return;
-    if (box.top < 80 || box.bottom > window.innerHeight) making.current?.scrollIntoView({ block: "end" });
+    if (working && window.matchMedia("(max-width: 1023px)").matches) making.current?.scrollIntoView({ block: "end" });
   }, [working]);
 
   const turns = view?.conversation.length ?? 0;
