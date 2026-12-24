@@ -1,12 +1,33 @@
 /** The editor pages' calls to the engine (through /api/genesis/engine), and what it answers. */
 
 import type { VoiceOver } from "./voices";
+import { waker } from "./awake.ts";
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
 const OFFLINE = "Could not reach Era. Check your connection and try again.";
 
-export async function engine<T>(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET", body?: unknown): Promise<Answer<T>> {
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export const awake = waker(async () => {
+  const r = await call("status", "GET");
+  return r.ok || (r.status !== 502 && r.status !== 504);
+});
+
+/** A call that only reads is made again once a sleeping editor is awake; one that changes something first makes sure it is. */
+export async function engine<T>(path: string, method: Method = "GET", body?: unknown): Promise<Answer<T>> {
+  const asleep = awake.mayBeAsleep();
+  if (asleep && method !== "GET") await awake.ready();
+  const r = await call<T>(path, method, body);
+  if (r.ok || (r.status !== 502 && r.status !== 504 && r.status !== 0)) {
+    awake.answered();
+    return r;
+  }
+  if (!asleep || method !== "GET" || r.status === 0 || !(await awake.ready())) return r;
+  return call<T>(path, method, body);
+}
+
+async function call<T>(path: string, method: Method, body?: unknown): Promise<Answer<T>> {
   try {
     const r = await fetch(`/api/genesis/engine/${path}`, {
       method,
