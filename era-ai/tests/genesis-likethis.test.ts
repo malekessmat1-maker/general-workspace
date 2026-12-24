@@ -16,11 +16,12 @@ test("words that point at nothing", () => {
     "Make it fire", "Make it look like a movie", "make it feel like a documentary", "I like this video, make it shorter", "I love this. Make it punchy", "like a podcast with big captions",
     "Tell it like a story", "cut the part where he says I did this", "Do whatever you think is best", "people like me need this advice at the start", "make it like those viral podcasts with fast cuts",
     "Keep this part and remove the rest", "Use the best line first", "make this video shorter", "edit this video", "cut this", "خليها نار", "اعمل اللي انت شايفه", "خليه زي الأفلام", "عايز الفيديو ده أقصر", "شيل الجزء ده", "",
+    "Make it like this: fast cuts, big yellow captions", "اعمله زي كده: كابشن كبير ومن غير مزيكا", "make it fire and show www.mybakery.com at the end", "My page is instagram.com/bakery, mention it", "Add https://example.com/menu to the last picture",
   ]) assert.equal(pointsAt(said), null, said);
 });
 
 test("a link is answered as a link", () => {
-  for (const said of ["Edit it like https://www.youtube.com/watch?v=abc", "like this: https://vm.tiktok.com/ZM8abc/", "زي ده https://youtu.be/abc", "same as www.example.com/film", "instagram.com/reel/xyz style"])
+  for (const said of ["Edit it like https://www.youtube.com/watch?v=abc", "like this: https://vm.tiktok.com/ZM8abc/", "زي ده https://youtu.be/abc", "same as www.example.com/film", "instagram.com/reel/xyz style", "https://example.com/clip", "make it fire like that video https://example.com/clip", "Make it like this: https://vimeo.com/12345"])
     assert.equal(pointsAt(said), "link", said);
 });
 

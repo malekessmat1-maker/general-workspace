@@ -13,9 +13,14 @@ const POINTS: RegExp[] = [
   /(?:^|\s)(?:بنفس|نفس|قلد|انسخ) (?:ال)?(?:ستايل|شكل|طريقه|فيديو|فيلم|ريل|مونتاج)(?: ده| دي| دا| بتاع (?:الفيديو|الفيلم) ده)(?=\s*(?:$|[.!?؟،,;:\n]))/,
   /(?:^|\s)(?:زي|مثل|حسب) (?:ال)?(?:مثال|ريفرنس|مرجع)(?:\s|$|[.!?؟،])/,
 ];
-/** What says that "this" is one's own video, or something that is described right after it. */
+/** What says that "this" is one's own video. */
 const OWN = /\b(?:i|we) (?:really )?(?:like|love|hate) (?:this|that|it)\b/;
-const LINK = /\bhttps?:\/\/\S+|\bwww\.\S+\.\S+|\b(?:youtu\.be|youtube\.com|tiktok\.com|instagram\.com|vimeo\.com|drive\.google\.com|x\.com|facebook\.com|fb\.watch)\/\S+/i;
+/** "Make it like this: fast cuts, big captions": what is meant is said right after it. */
+const SAID_NEXT = /^\s*(?:[:\n]|\s[-–—]\s)\s*\S+\s+\S+/;
+const LINK = /(?:\bhttps?:\/\/|\bwww\.)\S+|\b(?:youtu\.be|(?:youtube|tiktok|instagram|vimeo|facebook|drive\.google|x)\.com|fb\.watch)\/\S+/i;
+/** An address that leads to a film, wherever it stands; another one may be an address they want to see on the screen. */
+const A_FILM_THERE = /youtu\.be\/|watch\?v=|\/shorts\/|\/reels?\/|\/videos?\/|\/v\/|\/p\/|v[mt]\.tiktok|vimeo\.com\/\d|fb\.watch|drive\.google|\/status\//i;
+const LIKE_IT = new RegExp(`(?:\\b(?:like|as|copy|match|follow|use)|(?:^|\\s)(?:زي|مثل|ب?نفس))(?: \\S+){0,2}?\\s*[:,(\\-–]?\\s*(?:${LINK.source})`, "i");
 const ARABIC = /[\u0600-\u06ff]/;
 
 /** The way the engine reads words: small letters, Arabic without vowel signs and with one kind of alef. */
@@ -24,9 +29,12 @@ const plain = (text: string) =>
 
 /** Which film is meant: "link" for one behind an address, "film" for one that is not there, null when nothing is pointed at. */
 export function pointsAt(text: string): "link" | "film" | null {
-  if (LINK.test(text)) return "link";
+  if (LINK.test(text) && (A_FILM_THERE.test(text) || LIKE_IT.test(text) || !/[\p{L}\d]/u.test(text.replace(new RegExp(LINK, "gi"), "")))) return "link";
   const said = plain(text).replace(new RegExp(OWN, "g"), "");
-  return POINTS.some((rx) => rx.test(said)) ? "film" : null;
+  return POINTS.some((rx) => {
+    const at = rx.exec(said);
+    return at !== null && !SAID_NEXT.test(said.slice(at.index + at[0].length));
+  }) ? "film" : null;
 }
 
 /** The question to the customer, in the language they write in. ``offered``: an example film can be added here. */
