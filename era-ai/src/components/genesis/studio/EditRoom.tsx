@@ -196,14 +196,15 @@ export function EditRoom({ id }: { id: string }) {
   }, [id]);
 
   const working = view ? isBusy(view) : false;
+  const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => void load(), working || lost ? 1000 : 15_000);
+    const t = setInterval(() => void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
     return () => {
       clearTimeout(first);
       clearInterval(t);
     };
-  }, [load, working, lost]);
+  }, [load, working, lost, looking]);
 
   // versions and the timeline only change when the version, the export or the job does
   const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));

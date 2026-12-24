@@ -251,7 +251,7 @@ export type Turn = {
   told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
 };
 /** Was the film looked at after it was made, and what was found? */
-export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: number | null; code?: string; text: string }[] };
+export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string }[] };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
