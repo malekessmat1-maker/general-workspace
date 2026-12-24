@@ -6,8 +6,9 @@ import { clock, type Checked, type Turn } from "./engine";
  * What the last change already mentioned in the conversation is not said twice.
  */
 export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: Turn; seek: (s: number) => void }) {
-  const said = new Set((last?.look_at ?? []).map((l) => l.text));
-  const found = checked.found.filter((f) => !said.has(f.text));
+  // by its code: the conversation may be in the customer's language, this line is not
+  const said = new Set((last?.look_at ?? []).flatMap((l) => [l.text, `${l.code} ${l.t}`]));
+  const found = checked.found.filter((f) => !said.has(f.text) && !said.has(`${f.code} ${f.t}`));
   if (checked.state === "failed" && checked.found.length && !found.length) return null;
   return (
     <p data-testid="checked" data-state={checked.state} className="mt-3 text-sm text-muted">

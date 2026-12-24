@@ -13,6 +13,7 @@ import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
 import { VoicePanel } from "./VoicePanel";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { isArabic } from "./language";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -73,6 +74,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?؟]["”]?$/.test(s) ? "" : ".");
 
 function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
+  const ar = isArabic(t.request);
   if (t.outcome === "undone") return <li className="text-center text-xs text-muted">{sentence(t.done[0] ?? "")}</li>;
   return (
     <li className="flex flex-col gap-2">
@@ -80,14 +82,16 @@ function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
       <div className="max-w-[92%] text-sm">
         {t.told ? <p dir="auto" data-testid="told">{t.told}</p> : t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
         {(t.answer ?? []).map((a) => <p key={a} dir="auto" data-testid="answer" className="whitespace-pre-line">{sentence(a)}</p>)}
-        {t.style?.profile_id ? <p><Link href={`/genesis/style/${t.style.profile_id}`} className="underline underline-offset-4">See the style <bdi>{t.style.name}</bdi></Link></p> : null}
+        {t.style?.profile_id ? <p dir="auto"><Link href={`/genesis/style/${t.style.profile_id}`} className="underline underline-offset-4">{ar ? "شوف الستايل" : "See the style"} <bdi>{t.style.name}</bdi></Link></p> : null}
         {t.refused.map((d) => <p key={d} dir="auto" className="text-ink-2">{sentence(d)}</p>)}
         {(t.look_at ?? []).map((l) => (
-          <p key={`${l.code}${l.t}`} data-testid="look-at" className="mt-1 text-ink-2">
-            Have a look at <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. Tell me if you want it changed.
+          <p key={`${l.code}${l.t}`} data-testid="look-at" dir={ar ? "rtl" : undefined} className="mt-1 text-ink-2">
+            {ar ? "بص عند" : "Have a look at"} <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. {ar ? "لو عايزها تتغير قولي." : "Tell me if you want it changed."}
           </p>
         ))}
-        {t.outcome !== "changed" ? null : t.told ? (
+        {t.outcome !== "changed" ? null : t.told && ar ? ( // the exact record is kept in English
+          t.stayed ? <p dir="rtl" data-testid="stayed" className="mt-1 text-xs text-muted">{sentence(t.stayed)}</p> : null
+        ) : t.told ? (
           <details className="mt-1 text-xs text-muted" data-testid="exactly">
             <summary className="cursor-pointer" dir="auto">{t.stayed || "What changed exactly"}</summary>
             <p className="mt-1">{t.done.map(sentence).join(" ")}</p>
