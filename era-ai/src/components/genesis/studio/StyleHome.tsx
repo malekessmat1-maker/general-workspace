@@ -74,7 +74,7 @@ export function StyleHome() {
   const every = styles?.find((s) => s.every_film);
   const mine = styles?.filter((s) => !s.every_film) ?? [];
   const liked = edits.filter((p) => p.state === "reviewing" || p.state === "completed");
-  const uploaded = up.items.find((i) => i.state === "ready")?.uploadId;
+  const uploaded = up.items.find((i) => i.state === "ready" && i.sound !== false)?.uploadId;
   const video = from ? { upload_id: from } : uploaded ? { upload_id: uploaded } : source ? { project_id: source } : null;
 
   async function begin() {

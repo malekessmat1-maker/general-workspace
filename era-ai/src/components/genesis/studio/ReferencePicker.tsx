@@ -135,7 +135,7 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
             <span>{list.rights_text}</span>
           </label>
           <div className="mt-4 flex gap-2">
-            <Button variant="outline" type="button" disabled={film?.state !== "ready" || !agreed || sending} aria-busy={sending} onClick={() => void measure()}>Learn from it</Button>
+            <Button variant="outline" type="button" disabled={film?.state !== "ready" || film.sound === false || !agreed || sending} aria-busy={sending} onClick={() => void measure()}>Learn from it</Button>
             <Button variant="ghost" type="button" onClick={() => { up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>Cancel</Button>
           </div>
         </div>

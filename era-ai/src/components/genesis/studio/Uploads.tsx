@@ -11,6 +11,8 @@ export type Item = {
   uploadId?: string; seconds?: number; error?: string;
   /** Filmed upright. */
   tall?: boolean;
+  /** False where nothing can be heard: its picture can still be used beside a clip that has sound. */
+  sound?: boolean;
   /** The file itself is the problem: sending it again would not help. */
   refused?: boolean;
 };
@@ -48,6 +50,26 @@ export async function refusal(file: File, length = lengthOf): Promise<string | n
   return `This video is ${clock(seconds)} long, and the editor takes videos of up to ${MOST_MINUTES} minutes. Upload the part you want to use, or cut it into two videos.`;
 }
 
+/** What is said when nothing can be heard in any of the videos. */
+export const NO_SOUND = {
+  en: "There is no sound in what you uploaded. Era builds a film from what is said: add a video with sound in which somebody speaks.",
+  ar: "مفيش صوت في اللي رفعته. المونتاج بيتعمل من الكلام: ضيف فيديو فيه صوت وحد بيتكلم.",
+};
+/** Whether there are videos, and not one of them can be heard. */
+export const unheard = (items: Pick<Item, "state" | "sound">[]) => {
+  const ready = items.filter((i) => i.state === "ready");
+  return ready.length > 0 && ready.every((i) => i.sound === false);
+};
+
+export function NoSound() {
+  return (
+    <div role="alert" className="field-error mt-3 grid gap-1" data-testid="no-sound">
+      <p>{NO_SOUND.en}</p>
+      <p lang="ar" dir="rtl">{NO_SOUND.ar}</p>
+    </div>
+  );
+}
+
 /** Uploads files one after the other as soon as they are chosen, so they are ready before the words are typed. */
 export function useUploads(initial: Item[] = []) {
   const [items, setItems] = useState<Item[]>(initial);
@@ -65,7 +87,7 @@ export function useUploads(initial: Item[] = []) {
       if (no) return set(key, { state: "failed", error: no, refused: true });
       set(key, { state: "sending", sent: 0, error: undefined });
       const r = await upload(f.file, (sent) => set(key, { sent, state: sent >= f.file.size ? "checking" : "sending" }), f.stop.signal);
-      if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds, tall: (r.data.height ?? 0) > (r.data.width ?? 0) });
+      if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds, tall: (r.data.height ?? 0) > (r.data.width ?? 0), sound: r.data.sound });
       else if (r.status !== -1) set(key, { state: "failed", error: r.error });
     });
   }, [set]);
@@ -165,6 +187,9 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
                   <div className="h-full bg-accent" style={{ width: `${(100 * i.sent) / Math.max(1, i.size)}%` }} />
                 </div>
               ) : null}
+              {i.state === "ready" && i.sound === false && !unheard(items) ? (
+                <p className="mt-1 text-xs text-muted" data-testid="picture-only">No sound in this one: only its picture is used. <span lang="ar" dir="rtl">من غير صوت: هنستخدم الصورة بس.</span></p>
+              ) : null}
               {i.state === "failed" ? (
                 <p role="alert" className="field-error">
                   {i.error}{" "}
@@ -175,6 +200,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
           ))}
         </ul>
       ) : null}
+      {unheard(items) ? <NoSound /> : null}
     </div>
   );
 }
