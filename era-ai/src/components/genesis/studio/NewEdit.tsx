@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { MyMedia, useOwnMedia } from "./MyMedia";
 import { ReferencePicker } from "./ReferencePicker";
-import { Dropzone, useUploads } from "./Uploads";
+import { Dropzone, unheard, useUploads } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 import { whichFilm } from "./likethis";
 import { saysShape, shapeIn } from "./shapes";
@@ -48,7 +48,7 @@ export function NewEdit() {
         setAspect(d.aspect);
         setPressed(![null, d.aspect].includes(shapeIn(d.prompt, upright(d.files)))); // another one than they wrote: chosen by hand
         setStyle(d.style);
-        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall })));
+        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall, sound: f.sound })));
       }
       restored.current = true;
     }, 0);
@@ -78,7 +78,7 @@ export function NewEdit() {
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
     if (!restored.current) return;
-    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall })), prompt, aspect: shape, style: picked });
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect: shape, style: picked });
   }); // cheap, and always the latest
 
   // photos dropped among the videos are pictures to show, not footage to cut
@@ -93,6 +93,7 @@ export function NewEdit() {
     e.preventDefault();
     if (starting) return;
     if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
+    if (unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
     if (which) {
       setRested(words);
       setStopped(true);

@@ -48,7 +48,7 @@ export const fileUrl = (path: string) => `/api/genesis/engine/${path}`;
 export const mediaUrl = (projectId: string, uri: string, download = false) =>
   fileUrl(`projects/${projectId}/${uri}${download ? "?download=1" : ""}`);
 
-export type UploadResult = { upload_id: string; bytes: number; seconds?: number; width?: number; height?: number };
+export type UploadResult = { upload_id: string; bytes: number; seconds?: number; width?: number; height?: number; /** Can anything be heard in it? */ sound?: boolean };
 
 const TYPES: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", wav: "audio/wav", mp3: "audio/mpeg", m4a: "audio/mp4" };
 export function typeOf(file: { name: string; type: string }): string | null {
@@ -344,7 +344,7 @@ export type Reference = {
   style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
 };
 export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };
-export type Draft = { files: { id: string; name: string; size: number; seconds?: number; tall?: boolean }[]; prompt: string; aspect: string; style: string };
+export type Draft = { files: { id: string; name: string; size: number; seconds?: number; tall?: boolean; sound?: boolean }[]; prompt: string; aspect: string; style: string };
 const DRAFT = "era-genesis-draft";
 export function readDraft(): Draft | null {
   try {

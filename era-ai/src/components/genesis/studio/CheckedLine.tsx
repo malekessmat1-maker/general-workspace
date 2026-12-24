@@ -4,13 +4,17 @@ import { clock, type Checked, type Turn } from "./engine";
 /**
  * One quiet line about the finished film: looked at and fine, something found (what, and where), being
  * looked at right now (a changed film is shown before that), or not looked at.
+ * A film without faults can still name sentences to listen to.
  * What the last change already mentioned in the conversation is not said twice.
  */
 export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: Turn; seek: (s: number) => void }) {
   // by its code: the conversation may be in the customer's language, this line is not
   const said = new Set((last?.look_at ?? []).flatMap((l) => [l.text, `${l.code} ${l.t}`]));
-  const found = checked.found.filter((f) => !said.has(f.text) && !said.has(`${f.code} ${f.t}`));
-  if (checked.state === "failed" && checked.found.length && !found.length) return null;
+  const fresh = checked.found.filter((f) => !said.has(f.text) && !said.has(`${f.code} ${f.t}`));
+  const found = fresh.filter((f) => f.code !== "listen_to");
+  const listen = fresh.filter((f) => f.code === "listen_to");
+  const quiet = checked.state === "failed" && checked.found.some((f) => f.code !== "listen_to") && !found.length; // all of it was said already
+  if (quiet && !listen.length) return null;
   return (
     <p data-testid="checked" data-state={checked.state} className="mt-3 text-sm text-muted">
       {checked.state === "passed" ? (
@@ -19,7 +23,7 @@ export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: 
         "Being watched through right now. If something looks wrong, it will say so here."
       ) : checked.state === "unchecked" ? (
         "This version was not watched through automatically. Watch it once yourself before you post it."
-      ) : found.length ? (
+      ) : quiet ? null : found.length ? (
         <>
           Watched through after it was made, and something stays to look at:{" "}
           {found.map((f, n) => (
@@ -31,6 +35,16 @@ export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: 
       ) : (
         "The finished file did not pass its last test. Make it again before you post it."
       )}
+      {listen.length ? ( // no fault, but only a person can say whether it still means what was meant
+        <span data-testid="listen" className="mt-1 block">
+          Please listen to {listen.length === 1 ? "this sentence" : "these sentences"} before you post it:
+          {listen.map((f) => (
+            <span key={`${f.t}${f.text}`} dir="auto" className="mt-1 block">
+              <button type="button" className="font-mono text-ink underline underline-offset-2" onClick={() => seek(f.t ?? 0)}>{clock(f.t ?? 0)}</button> {f.text}
+            </span>
+          ))}
+        </span>
+      ) : null}
     </p>
   );
 }
