@@ -11,6 +11,7 @@ import { CheckedLine } from "./CheckedLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
+import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
@@ -308,7 +309,10 @@ export function EditRoom({ id }: { id: string }) {
           <Button variant="outline" disabled={!idle || view.undo_to === null} onClick={() => void act("undo", `projects/${id}/versions/${view.undo_to}/use`)}><Undo2 aria-hidden className="size-4" /> Undo</Button>
           <Button variant="outline" disabled={!idle || view.redo_to === null} onClick={() => void act("redo", `projects/${id}/versions/${view.redo_to}/use`)}><Redo2 aria-hidden className="size-4" /> Redo</Button>
           {exported ? (
-            <a href={mediaUrl(id, exported, true)} download data-testid="download" className="inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Download aria-hidden className="size-4" /> Download</a>
+            <>
+              <a href={mediaUrl(id, exported, true)} download data-testid="download" className="inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Download aria-hidden className="size-4" /> Download</a>
+              <ToPhone key={exported} src={mediaUrl(id, exported)} name={`era-edit-v${p.version}.mp4`} />
+            </>
           ) : (
             <Button disabled={!idle || p.state !== "reviewing"} onClick={() => void act("export", `projects/${id}/approve`)}>Export</Button>
           )}

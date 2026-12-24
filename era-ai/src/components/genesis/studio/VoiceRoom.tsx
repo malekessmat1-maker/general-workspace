@@ -59,7 +59,7 @@ export function VoiceRoom() {
     if (f && !typeOf(f)) return setMessage("Use a WAV, MP3 or M4A recording.");
     set(f);
   };
-  const field = "mt-2 block w-full rounded-[var(--radius-md)] border border-line-strong bg-raised p-3 text-sm";
+  const field = "mt-2 block w-full rounded-[var(--radius-md)] border border-line-strong bg-raised p-3 text-base sm:text-sm";
 
   return (
     <div className="max-w-3xl">
