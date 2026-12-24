@@ -213,6 +213,14 @@ export function EditRoom({ id }: { id: string }) {
     };
   }, [stamp, hasEdit, id]);
 
+  // while a change is made the page gets shorter: on a phone stay with the film and what happens to it, not at the foot of the page
+  const making = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = making.current?.getBoundingClientRect();
+    if (!working || !box || !window.matchMedia("(max-width: 1023px)").matches) return;
+    if (box.top < 80 || box.bottom > window.innerHeight) making.current?.scrollIntoView({ block: "end" });
+  }, [working]);
+
   const turns = view?.conversation.length ?? 0;
   useEffect(() => {
     const box = end.current?.parentElement;
@@ -355,7 +363,11 @@ export function EditRoom({ id }: { id: string }) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {working ? <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} /> : null}
+          {working ? (
+            <div ref={making} className="scroll-mb-6">
+              <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} />
+            </div>
+          ) : null}
           {(working && view.job?.kind === "run") || (ready && !working) ? (
             <NamesPanel id={id} step={working ? (view.progress?.step ?? "") : `v${p.version}`} making={working} disabled={acting !== null} onSaved={namesSaved} />
           ) : null}
