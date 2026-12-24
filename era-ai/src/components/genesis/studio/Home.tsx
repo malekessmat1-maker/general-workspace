@@ -174,6 +174,7 @@ export function GenesisHome() {
           {live?.features.own_media?.available ? <Link href="/genesis/library" className="underline underline-offset-4 hover:text-ink">Your photos and clips</Link> : null}
           {live?.features.names?.available ? <Link href="/genesis/words" className="underline underline-offset-4 hover:text-ink">Your names and words</Link> : null}
           <Link href="/genesis/voice" className="underline underline-offset-4 hover:text-ink">Voices and permissions</Link>
+          {live?.compare ? <Link href="/genesis/vote" className="underline underline-offset-4 hover:text-ink">Private comparisons: which edit is better?</Link> : null}
         </p>
       </section>
     </div>

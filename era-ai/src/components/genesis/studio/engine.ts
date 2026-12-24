@@ -302,6 +302,7 @@ export type Part = { state: "ready" | "limited" | "unavailable" | "busy"; detail
 export type Status = {
   ready: boolean; parts: Record<string, Part>; models: { name: string; for: string; installed: boolean; required: boolean }[];
   features: Record<string, { available: boolean; why: string | null }>; last_error: { at: number; title?: string; todo?: string } | null;
+  compare?: boolean; // private comparisons wait for this person
 };
 export type Voice = { voice_id: string; status: string; created_at: number; uses: number; consent_script: string | null };
 

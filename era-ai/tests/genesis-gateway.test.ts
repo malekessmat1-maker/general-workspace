@@ -137,6 +137,23 @@ test("a style: copied, used for new edits, a line taken out and brought back, an
   ] as const) assert.equal(allow(m, p.split("/"), none), null, `${m} ${p}`);
 });
 
+test("comparisons: the films of a set and one answer at a time, never the key or a count", async () => {
+  const q = new URLSearchParams();
+  for (const [m, p] of [["GET", "blind"], ["GET", "blind/3f09aa"], ["GET", "blind/3f09aa/films/01-A.mp4"], ["POST", "blind/3f09aa/votes"]]) assert.ok(allow(m, p.split("/"), q), `${m} ${p}`);
+  for (const [m, p] of [
+    ["GET", "blind/3f09aa/votes"], ["GET", "blind/3f09aa/set.json"], ["GET", "blind/3f09aa/films/set.json"], ["GET", "blind/3f09aa/films/KEY.json"], ["GET", "blind/3f09aa/films/01-C.mp4"],
+    ["GET", "blind/3f09aa/films/01-A.mp4/x"], ["GET", "blind/../projects"], ["POST", "blind"], ["DELETE", "blind/3f09aa/votes"], ["PUT", "blind/3f09aa/votes"], ["GET", "blind_votes/3f09aa.jsonl"],
+  ]) assert.equal(allow(m, p.split("/"), q), null, `${m} ${p}`);
+  let asked = "";
+  const engine = (async (_url: string, init: RequestInit) => {
+    asked = new Headers(init.headers).get("range") ?? "";
+    return new Response("part", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-3/10", server: "uvicorn" } });
+  }) as typeof fetch;
+  const film = allow("GET", ["blind", "3f09aa", "films", "02-B.mp4"], q)!;
+  const r = await forward(new Request("https://era.test/x", { headers: { range: "bytes=0-3" } }), film, cfg, "user_1", engine);
+  assert.deepEqual([r.status, asked, r.headers.get("content-range"), r.headers.get("cache-control"), r.headers.get("server")], [206, "bytes=0-3", "bytes 0-3/10", "private, no-store", null]);
+});
+
 test("a photo's file name counts as words only when a person wrote it", () => {
   for (const [name, words] of [
     ["our_first_oven_2019.jpg", "our first oven 2019"], ["IMG_4821.JPG", ""], ["DSC00012.png", ""], ["WhatsApp Image 2026-01-02 at 10.11.12.jpeg", ""],
