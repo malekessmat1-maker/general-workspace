@@ -16,6 +16,7 @@ import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
 import { playing } from "./playing";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
 import { secondsLeft } from "./left";
 
@@ -23,7 +24,6 @@ const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
   ["drawing", "Drawing the video"], ["sound", "Mixing the sound"], ["checking", "Checking the result frame by frame"],
 ] as const;
-const IDEAS = ["Make the captions bigger", "Use fewer zooms", "Keep everything but remove the music", "Remove the background noise", "Make the first five seconds stronger", "Give me another introduction"];
 const KIND: Record<string, string> = { run: "Making your edit", revise: "Changing your edit", export: "Exporting in full quality" };
 
 function useNow(on: boolean) {
@@ -309,6 +309,7 @@ export function EditRoom({ id }: { id: string }) {
   const current = versions.find((v) => v.current);
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
   const ready = p.state === "reviewing" || p.state === "completed";
+  const suggested = ideas(p.instruction ?? "", timeline?.data.layers);
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
   // the export file is there before its last check has passed: it is offered only once the engine says it is finished
   const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;
@@ -408,13 +409,13 @@ export function EditRoom({ id }: { id: string }) {
               <form onSubmit={ask} className="border-t border-line p-3">
                 {turns < 2 ? (
                   <div className="mb-3 flex flex-wrap gap-1.5">
-                    {IDEAS.map((t) => <button key={t} type="button" disabled={!idle} onClick={() => setText(t)} className="min-h-8 rounded-full border border-line px-3 text-xs text-ink-2 hover:bg-surface disabled:opacity-50">{t}</button>)}
+                    {suggested.map((t) => <button key={t} type="button" dir="auto" disabled={!idle} onClick={() => setText(t)} className="min-h-8 rounded-full border border-line px-3 text-xs text-ink-2 hover:bg-surface disabled:opacity-50">{t}</button>)}
                   </div>
                 ) : null}
                 <div className="flex items-end gap-2">
                   <label htmlFor="ask" className="sr-only">What should change?</label>
                   <textarea
-                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={!idle} placeholder="Make the captions bigger"
+                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={!idle} placeholder={suggested[0]}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
