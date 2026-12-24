@@ -11,7 +11,7 @@ export type Item = {
   uploadId?: string; seconds?: number; error?: string;
   /** Filmed upright. */
   tall?: boolean;
-  /** False where nothing can be heard: its picture can still be used beside a clip that has sound. */
+  /** False where nothing can be heard: it may stand beside one that has sound. */
   sound?: boolean;
   /** The file itself is the problem: sending it again would not help. */
   refused?: boolean;
@@ -188,7 +188,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
                 </div>
               ) : null}
               {i.state === "ready" && i.sound === false && !unheard(items) ? (
-                <p className="mt-1 text-xs text-muted" data-testid="picture-only">No sound in this one: only its picture is used. <span lang="ar" dir="rtl">من غير صوت: هنستخدم الصورة بس.</span></p>
+                <p className="mt-1 text-xs text-muted" data-testid="picture-only">No sound in this one, so the story comes from your other videos. To show it while you talk, add it under “Your own pictures”.<span lang="ar" dir="rtl" className="mt-1 block">من غير صوت، فالقصة هتيجي من الفيديوهات التانية. عشان يظهر وإنت بتتكلم، ضيفه تحت في “Your own pictures”.</span></p>
               ) : null}
               {i.state === "failed" ? (
                 <p role="alert" className="field-error">

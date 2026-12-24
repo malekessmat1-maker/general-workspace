@@ -16,12 +16,12 @@ test("only an upload in which nothing can be heard is refused", () => {
   assert.equal(unheard([item("a", false), item("b", undefined, "failed")]), true);
 });
 
-test("a silent clip beside another keeps its picture, and alone it is refused in both languages", () => {
+test("a silent clip beside another is explained, and alone it is refused in both languages", () => {
   const both = shown([item("a", false), item("b", true)]);
-  assert.equal(both.split("only its picture is used").length, 2);
+  assert.equal(both.split("the story comes from your other videos").length, 2);
   assert.doesNotMatch(both, /no-sound/);
   const alone = shown([item("a", false)]);
   assert.match(alone, /There is no sound in what you uploaded/);
   assert.match(alone, /مفيش صوت في اللي رفعته/);
-  assert.doesNotMatch(alone, /only its picture/);
+  assert.doesNotMatch(alone, /your other videos/);
 });
