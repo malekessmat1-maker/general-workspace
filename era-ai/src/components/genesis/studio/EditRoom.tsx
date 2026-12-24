@@ -11,7 +11,9 @@ import { CheckedLine } from "./CheckedLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
+import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
+import { playing } from "./playing";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
 const STEPS = [
@@ -168,6 +170,8 @@ export function EditRoom({ id }: { id: string }) {
   const [at, setAt] = useState(0);
   const [angles, setAngles] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
+  const plays = useRef(false);
+  const [held, setHeld] = useState<string | null>(null); // a first look somebody is watching: nothing takes its place before a pause
   const seek = (s: number) => {
     if (!player.current) return;
     player.current.currentTime = s;
@@ -211,6 +215,13 @@ export function EditRoom({ id }: { id: string }) {
       live = false;
     };
   }, [stamp, hasEdit, id]);
+
+  // while a change is made the page gets shorter: on a phone it goes to the film with what happens to it right below, so the new
+  // version is on the screen the moment it is ready
+  const making = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (working && window.matchMedia("(max-width: 1023px)").matches) making.current?.scrollIntoView({ block: "end" });
+  }, [working]);
 
   const turns = view?.conversation.length ?? 0;
   useEffect(() => {
@@ -293,7 +304,9 @@ export function EditRoom({ id }: { id: string }) {
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
   // the export file is there before its last check has passed: it is offered only once the engine says it is finished
   const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;
-  const uri = finished(shown) ?? shown?.preview ?? null;
+  const first = working ? (view.early ?? null) : null;
+  const before = working ? (versions.findLast((v) => v.version < p.version && v.preview)?.preview ?? null) : null;
+  const { uri, says } = playing({ version: shown?.version ?? p.version, finished: finished(shown) ?? shown?.preview ?? null, first, before, held });
   const exported = finished(current);
   const idle = !working && !acting;
   const pending = sent;
@@ -308,7 +321,10 @@ export function EditRoom({ id }: { id: string }) {
           <Button variant="outline" disabled={!idle || view.undo_to === null} onClick={() => void act("undo", `projects/${id}/versions/${view.undo_to}/use`)}><Undo2 aria-hidden className="size-4" /> Undo</Button>
           <Button variant="outline" disabled={!idle || view.redo_to === null} onClick={() => void act("redo", `projects/${id}/versions/${view.redo_to}/use`)}><Redo2 aria-hidden className="size-4" /> Redo</Button>
           {exported ? (
-            <a href={mediaUrl(id, exported, true)} download data-testid="download" className="inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Download aria-hidden className="size-4" /> Download</a>
+            <>
+              <a href={mediaUrl(id, exported, true)} download data-testid="download" className="inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-5 text-[0.9375rem] font-medium text-on-accent"><Download aria-hidden className="size-4" /> Download</a>
+              <ToPhone key={exported} src={mediaUrl(id, exported)} name={`era-edit-v${p.version}.mp4`} />
+            </>
           ) : (
             <Button disabled={!idle || p.state !== "reviewing"} onClick={() => void act("export", `projects/${id}/approve`)}>Export</Button>
           )}
@@ -317,7 +333,8 @@ export function EditRoom({ id }: { id: string }) {
 
       {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* on a phone: the film, then what happens to it and the words for a change, and only then the other angles and the timeline */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-y-0">
         <div className="min-w-0">
           <div className="relative flex justify-center overflow-hidden rounded-[var(--radius-lg)] bg-[var(--screen)]">
             {uri ? (
@@ -326,15 +343,19 @@ export function EditRoom({ id }: { id: string }) {
                 onLoadedMetadata={(e) => {
                   // a new version opens where the customer was looking, so a change can be compared at the same moment
                   if (at > 0 && at < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = at;
+                  if (plays.current) void e.currentTarget.play().catch(() => {});
                 }}
+                onPlay={() => { plays.current = true; setHeld(uri === first ? uri : null); }}
+                onPause={() => { plays.current = false; setHeld(null); }}
                 onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} className="h-[min(64vh,44rem)] w-auto max-w-full"
               />
             ) : (
-              <div className="flex h-[min(64vh,44rem)] w-full items-center justify-center px-6 text-center text-[var(--screen-ink)] opacity-70">
+              <div className="flex h-32 w-full items-center justify-center px-6 text-center text-[var(--screen-ink)] opacity-70 lg:h-[min(64vh,44rem)]">
                 {working || WORKING.has(p.state) ? "Your edit plays here when it is ready." : "No preview yet."}
               </div>
             )}
           </div>
+          {says ? <p role="status" data-testid="what-plays" className="mt-3 text-sm text-muted">{says}</p> : null}
           {watching !== null && watching !== p.version ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
               <span className="text-muted">You are watching version {watching}.</span>
@@ -347,24 +368,14 @@ export function EditRoom({ id }: { id: string }) {
           {ready && view.checked && (watching === null || watching === p.version) ? (
             <CheckedLine checked={view.checked} last={view.conversation.findLast((t) => t.version_to === view.shows)} seek={seek} />
           ) : null}
-          {ready || (working && angles) ? (
-            <AnglesPanel
-              id={id} version={p.version} aspect={p.aspect_ratio} idle={idle && ready} open={angles} onOpen={setAngles} onPlay={() => player.current?.pause()}
-              onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
-            />
-          ) : null}
-          {timeline && ready ? (
-            <div className="mt-6">
-              <TimelineView
-                timeline={timeline.data} now={at}
-                onSeek={seek}
-              />
-            </div>
-          ) : null}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          {working ? <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} /> : null}
+        <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {working ? (
+            <div ref={making} className="scroll-mb-6">
+              <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} />
+            </div>
+          ) : null}
           {(working && view.job?.kind === "run") || (ready && !working) ? (
             <NamesPanel id={id} step={working ? (view.progress?.step ?? "") : `v${p.version}`} making={working} disabled={acting !== null} onSaved={namesSaved} />
           ) : null}
@@ -450,6 +461,23 @@ export function EditRoom({ id }: { id: string }) {
           {note ? <p role="status" className="text-sm" data-testid="style-saved"><bdi className="block">{note.said}</bdi> <Link href={`/genesis/style/${note.id}`} className="underline underline-offset-4">See the style</Link></p> : null}
           {exported ? <p className="text-sm text-muted">Exported. Changing the edit again makes a new version to export. <ButtonLink href="/genesis/new" variant="ghost">New edit</ButtonLink></p> : null}
         </aside>
+
+        <div className="min-w-0 lg:col-start-1">
+          {ready || (working && angles) ? (
+            <AnglesPanel
+              id={id} version={p.version} aspect={p.aspect_ratio} idle={idle && ready} open={angles} onOpen={setAngles} onPlay={() => player.current?.pause()}
+              onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
+            />
+          ) : null}
+          {timeline && ready ? (
+            <div className="mt-6">
+              <TimelineView
+                timeline={timeline.data} now={at}
+                onSeek={seek}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -244,7 +244,7 @@ export function StyleTest({ id }: { id: string }) {
         {style.every_film ? null : (
           <label className="me-2 text-sm">
             <span className="me-2 text-muted">Use it for</span>
-            <select value={style.context} disabled={busy} onChange={(e) => void send(`styles/${id}`, { context: e.target.value }, "PATCH")} className="h-11 rounded-full border border-line-strong bg-transparent px-4" data-testid="kind">
+            <select value={style.context} disabled={busy} onChange={(e) => void send(`styles/${id}`, { context: e.target.value }, "PATCH")} className="h-11 rounded-full border border-line-strong bg-transparent px-4 text-base sm:text-sm" data-testid="kind">
               {STYLE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>
           </label>

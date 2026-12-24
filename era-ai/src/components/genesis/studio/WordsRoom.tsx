@@ -6,7 +6,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { ConfirmButton } from "./ConfirmButton";
 import { engine, type OwnWord } from "./engine";
 
-const field = "mt-1.5 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-sm placeholder:text-muted";
+const field = "mt-1.5 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-base sm:text-sm placeholder:text-muted";
 
 function Row({ word, onChange, onRemove }: { word: OwnWord; onChange: (w: OwnWord) => void; onRemove: () => void }) {
   const [text, setText] = useState(word.text);

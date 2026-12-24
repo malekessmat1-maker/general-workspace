@@ -26,7 +26,7 @@ export const RULES: readonly Rule[] = [
   rule("GET", "projects/:id", "read", 600),
   rule("DELETE", "projects/:id", "change", 60, { purge: /^true$/ }),
   rule("GET", "projects/:id/(timeline|versions|poster)", "read", 600),
-  rule("GET", "projects/:id/media/(preview|export)_v\\d{1,4}\\.mp4", "read", 600, { download: /^1$/ }),
+  rule("GET", "projects/:id/media/(early|preview|export)_v\\d{1,4}\\.mp4", "read", 600, { download: /^1$/ }),
   rule("POST", "projects/:id/(run|cancel|revise|approve|restore)", "change", 60),
   rule("POST", "projects/:id/versions/\\d{1,4}/use", "change", 60),
   rule("GET", "projects/:id/angles", "read", 600),

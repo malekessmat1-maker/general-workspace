@@ -194,7 +194,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   );
 }
 
-const inputCls = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] placeholder:text-muted";
+const inputCls = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-base sm:text-[0.9375rem] placeholder:text-muted";
 
 function Field({ id, label, optional, aside, children }: { id: string; label: string; optional?: boolean; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
