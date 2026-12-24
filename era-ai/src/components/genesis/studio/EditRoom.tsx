@@ -13,6 +13,7 @@ import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
 import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
+import { playing } from "./playing";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
 const STEPS = [
@@ -169,6 +170,8 @@ export function EditRoom({ id }: { id: string }) {
   const [at, setAt] = useState(0);
   const [angles, setAngles] = useState(false);
   const player = useRef<HTMLVideoElement>(null);
+  const plays = useRef(false);
+  const [held, setHeld] = useState<string | null>(null); // a first look somebody is watching: nothing takes its place before a pause
   const seek = (s: number) => {
     if (!player.current) return;
     player.current.currentTime = s;
@@ -301,7 +304,9 @@ export function EditRoom({ id }: { id: string }) {
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
   // the export file is there before its last check has passed: it is offered only once the engine says it is finished
   const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;
-  const uri = finished(shown) ?? shown?.preview ?? null;
+  const first = working ? (view.early ?? null) : null;
+  const before = working ? (versions.findLast((v) => v.version < p.version && v.preview)?.preview ?? null) : null;
+  const { uri, says } = playing({ version: shown?.version ?? p.version, finished: finished(shown) ?? shown?.preview ?? null, first, before, held });
   const exported = finished(current);
   const idle = !working && !acting;
   const pending = sent;
@@ -338,7 +343,10 @@ export function EditRoom({ id }: { id: string }) {
                 onLoadedMetadata={(e) => {
                   // a new version opens where the customer was looking, so a change can be compared at the same moment
                   if (at > 0 && at < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = at;
+                  if (plays.current) void e.currentTarget.play().catch(() => {});
                 }}
+                onPlay={() => { plays.current = true; setHeld(uri === first ? uri : null); }}
+                onPause={() => { plays.current = false; setHeld(null); }}
                 onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} className="h-[min(64vh,44rem)] w-auto max-w-full"
               />
             ) : (
@@ -347,6 +355,7 @@ export function EditRoom({ id }: { id: string }) {
               </div>
             )}
           </div>
+          {says ? <p role="status" data-testid="what-plays" className="mt-3 text-sm text-muted">{says}</p> : null}
           {watching !== null && watching !== p.version ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
               <span className="text-muted">You are watching version {watching}.</span>

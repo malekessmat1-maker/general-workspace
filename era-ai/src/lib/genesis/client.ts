@@ -160,7 +160,7 @@ export class GenesisClient {
   }
   /** A preview or export file, streamed through Era (the Genesis service is never exposed to the browser). */
   async media(id: string, name: string): Promise<Response> {
-    if (!/^(preview|export)_v\d{1,4}\.mp4$/.test(name)) throw new GenesisError(400, "bad media name");
+    if (!/^(early|preview|export)_v\d{1,4}\.mp4$/.test(name)) throw new GenesisError(400, "bad media name");
     const res = await this.fetcher(`${this.cfg.url}/v1/projects/${seg(id)}/media/${name}`, {
       headers: { Authorization: `Bearer ${signServiceToken(this.cfg.key, this.owner)}` },
       cache: "no-store",

@@ -255,6 +255,7 @@ export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: nu
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
+  early?: string | null; // the film that was just drawn, while it is being checked
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
 export type NameAsked = { id: string; text: string; times: number; at: number; sentence: string; suggest: string[] };
