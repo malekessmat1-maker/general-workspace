@@ -22,3 +22,10 @@ test("a sentence to listen to is no fault, and hides none", () => {
   assert.ok(both.indexOf("Tell me if you want it changed") < both.indexOf("Please listen"));
   assert.match(line({ state: "failed", found: [listen] }), /did not pass its last test/);
 });
+
+test("the same fault at three places is one sentence with its times", () => {
+  const text = "the words are hard to read against the picture";
+  const said = line({ state: "failed", found: [3, 9.2, 9.4, 14].map((t) => ({ t, code: "low_contrast", text })) });
+  assert.equal(said.split(text).length, 2);
+  assert.match(said.replace(/<[^>]+>/g, ""), /picture at 0:03, 0:09 and 0:14\. Tell me/);
+});
