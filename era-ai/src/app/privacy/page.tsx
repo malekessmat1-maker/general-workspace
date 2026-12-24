@@ -87,6 +87,7 @@ export default function PrivacyPage() {
           <li><strong>Your own API key:</strong> until you remove it or close your account.</li>
           <li><strong>Payment and billing records:</strong> as long as tax and accounting law requires (up to 10 years).</li>
           <li><strong>Server and security logs:</strong> up to 90 days.</li>
+          <li><strong>Backups:</strong> copies in our backups are gone after 14 days at the latest.</li>
         </ul>
       </section>
 
@@ -100,8 +101,8 @@ export default function PrivacyPage() {
         <p>
           You have the right to access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), data portability (Art. 20), and to withdraw consent at any time
           with effect for the future (Art. 7(3)). <strong>You can object at any time to processing based on our legitimate interests (Art. 21).</strong> Email {mail}; we reply
-          within one month. You can delete projects yourself in <Link className="underline" href="/projects">My projects</Link>, and remove API keys and your own Anthropic key in
-          Settings.
+          within one month. You can delete projects yourself in <Link className="underline" href="/projects">My projects</Link>, and remove API keys, your own Anthropic key and your
+          whole account in Settings.
         </p>
         <p>You also have the right to complain to a data protection supervisory authority, in particular the one in your country of residence (in the EU, your national data protection authority). In Egypt, the Personal Data Protection Center under Law No. 151 of 2020 oversees data protection.</p>
       </section>
