@@ -320,7 +320,7 @@ export type Reference = {
   style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
 };
 export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };
-export type Draft = { files: { id: string; name: string; size: number; seconds?: number }[]; prompt: string; aspect: string; style: string };
+export type Draft = { files: { id: string; name: string; size: number; seconds?: number; tall?: boolean }[]; prompt: string; aspect: string; style: string };
 const DRAFT = "era-genesis-draft";
 export function readDraft(): Draft | null {
   try {
