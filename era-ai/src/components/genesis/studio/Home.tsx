@@ -134,7 +134,7 @@ export function GenesisHome() {
                   <Poster p={p} />
                   <span className="block p-3">
                     <span className="block truncate text-sm font-medium" dir="auto">{p.instruction || "Automatic edit"}</span>
-                    <span className="mt-1 block text-xs text-muted">{LABEL[p.state]}{p.version > 1 ? ` · version ${p.version}` : ""}</span>
+                    <span className="mt-1 block text-xs text-muted"><bdi>{(p.state === "failed" && p.why) || LABEL[p.state]}</bdi>{p.version > 1 ? ` · version ${p.version}` : ""}</span>
                   </span>
                 </Link>
               </li>
