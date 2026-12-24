@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnglesPanel } from "./AnglesPanel";
 import { CheckedLine } from "./CheckedLine";
+import { WhyLine } from "./WhyLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
@@ -15,6 +16,8 @@ import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
 import { playing } from "./playing";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { isArabic, sentence } from "./language";
+import { secondsLeft } from "./left";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -40,6 +43,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   const run = view.job?.kind === "run";
   const here = STEPS.findIndex(([k]) => k === (p?.step === "repairing" ? "checking" : p?.step));
   const waiting = view.job?.status === "queued";
+  const left = waiting ? null : secondsLeft(p, now);
   const share = p?.total ? Math.min(1, (p.done ?? 0) / p.total) : null;
   return (
     <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="working" data-step={waiting ? "queued" : (p?.step ?? "")}>
@@ -68,13 +72,14 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
           <div className="h-full bg-accent" style={{ width: `${share * 100}%` }} />
         </div>
       ) : null}
+      {left !== null ? <p className="mt-2 text-xs text-muted" data-testid="time-left">About {left < 60 ? `${left} s` : clock(left)} left for drawing, at the speed measured now</p> : null}
     </div>
   );
 }
 
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?؟]["”]?$/.test(s) ? "" : ".");
 
 function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
+  const ar = isArabic(t.request);
   if (t.outcome === "undone") return <li className="text-center text-xs text-muted">{sentence(t.done[0] ?? "")}</li>;
   return (
     <li className="flex flex-col gap-2">
@@ -82,14 +87,16 @@ function Said({ t, seek }: { t: Turn; seek?: (s: number) => void }) {
       <div className="max-w-[92%] text-sm">
         {t.told ? <p dir="auto" data-testid="told">{t.told}</p> : t.done.map((d) => <p key={d}>{sentence(d)}</p>)}
         {(t.answer ?? []).map((a) => <p key={a} dir="auto" data-testid="answer" className="whitespace-pre-line">{sentence(a)}</p>)}
-        {t.style?.profile_id ? <p><Link href={`/genesis/style/${t.style.profile_id}`} className="underline underline-offset-4">See the style <bdi>{t.style.name}</bdi></Link></p> : null}
+        {t.style?.profile_id ? <p dir="auto"><Link href={`/genesis/style/${t.style.profile_id}`} className="underline underline-offset-4">{ar ? "شوف الستايل" : "See the style"} <bdi>{t.style.name}</bdi></Link></p> : null}
         {t.refused.map((d) => <p key={d} dir="auto" className="text-ink-2">{sentence(d)}</p>)}
         {(t.look_at ?? []).map((l) => (
-          <p key={`${l.code}${l.t}`} data-testid="look-at" className="mt-1 text-ink-2">
-            Have a look at <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. Tell me if you want it changed.
+          <p key={`${l.code}${l.t}`} data-testid="look-at" dir={ar ? "rtl" : undefined} className="mt-1 text-ink-2">
+            {ar ? "بص عند" : "Have a look at"} <button type="button" className="underline underline-offset-2" disabled={!seek} onClick={() => seek?.(l.t)}>{clock(l.t)}</button>: {l.text}. {ar ? "لو عايزها تتغير قولي." : "Tell me if you want it changed."}
           </p>
         ))}
-        {t.outcome !== "changed" ? null : t.told ? (
+        {t.outcome !== "changed" ? null : t.told && ar ? ( // the exact record is kept in English
+          t.stayed ? <p dir="rtl" data-testid="stayed" className="mt-1 text-xs text-muted">{sentence(t.stayed)}</p> : null
+        ) : t.told ? (
           <details className="mt-1 text-xs text-muted" data-testid="exactly">
             <summary className="cursor-pointer" dir="auto">{t.stayed || "What changed exactly"}</summary>
             <p className="mt-1">{t.done.map(sentence).join(" ")}</p>
@@ -193,14 +200,15 @@ export function EditRoom({ id }: { id: string }) {
   }, [id]);
 
   const working = view ? isBusy(view) : false;
+  const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => void load(), working || lost ? 1000 : 15_000);
+    const t = setInterval(() => void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
     return () => {
       clearTimeout(first);
       clearInterval(t);
     };
-  }, [load, working, lost]);
+  }, [load, working, lost, looking]);
 
   // versions and the timeline only change when the version, the export or the job does
   const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));
@@ -431,6 +439,7 @@ export function EditRoom({ id }: { id: string }) {
           ) : null}
 
           <StyleNote view={view} />
+          {ready && timeline?.data.why?.length && (watching === null || watching === p.version) ? <WhyLine why={timeline.data.why} /> : null}
 
           {made.length > 1 ? (
             <details className="text-sm" data-testid="versions">

@@ -235,9 +235,9 @@ export type Project = {
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
 export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
-export type Progress = { step: string; label: string; since: number; done: number | null; total: number | null } | null;
-/** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, or too little for a film. */
-export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" };
+export type Progress = { step: string; label: string; since: number; at?: number; done: number | null; total: number | null } | null;
+/** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, too little for a film, or a language the editor cannot write down (`language`: its code). */
+export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" | "other_language"; language?: string };
 /**
  * One request and what came of it. The first film opens the conversation when its request named single things
  * (`made`). `told` says it in a few short sentences, read from the finished film, and `stayed`
@@ -251,7 +251,7 @@ export type Turn = {
   told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
 };
 /** Was the film looked at after it was made, and what was found? */
-export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: number | null; text: string }[] };
+export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string }[] };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
@@ -267,7 +267,9 @@ export type Version = { version: number; current: boolean; made_by: string; rest
 export type Timeline = {
   seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[];
   voice_over?: VoiceOver; // only where a ready-made voice may speak
+  why?: Reason[]; // why this version is the way it is, one subject each
 };
+export type Reason = { about: string; text: string };
 /** One film the recording supports. Its opening can be watched before the film is made. */
 export type Angle = {
   n: number; title: string; sentence: string; mood: string; seconds: number; current: boolean; ready: boolean; problem: string | null;
