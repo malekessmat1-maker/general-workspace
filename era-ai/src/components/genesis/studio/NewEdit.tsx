@@ -9,6 +9,7 @@ import { MyMedia, useOwnMedia } from "./MyMedia";
 import { ReferencePicker } from "./ReferencePicker";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
+import { inShort, says } from "./styles";
 
 const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
 const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
@@ -40,15 +41,21 @@ export function NewEdit() {
       }
       restored.current = true;
     }, 0);
-    void engine<Style[]>("styles").then((r) => setStyles(r.ok ? r.data.filter((s) => s.enabled && s.lines.some((l) => l.says)) : []));
+    void engine<Style[]>("styles").then((r) => setStyles(r.ok ? r.data.filter((s) => s.enabled && says(s).length) : []));
     return () => clearTimeout(t);
   }, [setItems]);
+
+  // "always" is not one of the styles to choose from: it counts for all of them
+  const every = styles?.find((s) => s.every_film);
+  const mine = styles?.filter((s) => !s.every_film) ?? [];
+  const picked = style === "auto" || style === "none" || !styles || mine.some((s) => s.profile_id === style) ? style : "auto"; // it was deleted meanwhile
+  const starts = picked === "auto" ? mine.find((s) => s.for_new_films) : mine.find((s) => s.profile_id === picked);
 
   const ready = up.items.filter((i) => i.state === "ready");
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
     if (!restored.current) return;
-    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds })), prompt, aspect, style });
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds })), prompt, aspect, style: picked });
   }); // cheap, and always the latest
 
   // photos dropped among the videos are pictures to show, not footage to cut
@@ -68,7 +75,7 @@ export function NewEdit() {
     key.current ||= crypto.randomUUID();
     const r = await engine<{ project: Project }>("projects", "POST", {
       upload_ids: ready.map((i) => i.uploadId), instruction: prompt.trim(), aspect_ratio: aspect, client_key: key.current,
-      ...(style === "none" ? { dna_mode: "none" } : style === "auto" ? {} : { dna_profile_id: style }),
+      ...(picked === "none" ? { dna_mode: "none" } : picked === "auto" ? {} : { dna_profile_id: picked }),
       ...(reference ? { reference_id: reference } : {}),
     });
     if (r.ok) {
@@ -120,15 +127,17 @@ export function NewEdit() {
 
         <ChoiceGroup legend="Shape" options={SHAPES} value={aspect as (typeof SHAPES)[number]["id"]} onChange={setAspect} />
 
-        {styles === null ? null : styles.length ? (
+        {styles === null ? null : mine.length ? (
           <div>
             <label htmlFor="style" className="t-label block text-muted">Your style</label>
-            <select id="style" value={style} disabled={starting} onChange={(e) => setStyle(e.target.value)} className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3">
+            <select id="style" value={picked} disabled={starting} onChange={(e) => setStyle(e.target.value)} className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3">
               <option value="auto">The one that fits (automatic)</option>
-              {styles.map((s) => <option key={s.profile_id} value={s.profile_id}>{s.name}</option>)}
+              {mine.map((s) => <option key={s.profile_id} value={s.profile_id}>{s.name}</option>)}
               <option value="none">No style, surprise me</option>
             </select>
-            <p className="field-hint">What you write above always wins over your style.</p>
+            {starts ? <p className="field-hint" data-testid="starts-from">Starts from <bdi>{starts.name}</bdi>: <bdi>{inShort(starts)}</bdi></p> : null}
+            {every && picked !== "none" ? <p className="field-hint" data-testid="in-every-edit">In every edit: <bdi>{inShort(every)}</bdi></p> : null}
+            <p className="field-hint">{picked === "none" ? "Nothing you saved is used for this edit." : "What you write above always wins over your style."}</p>
           </div>
         ) : (
           <div className="rounded-[var(--radius-lg)] border border-line p-5">
