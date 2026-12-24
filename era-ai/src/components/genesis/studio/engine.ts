@@ -1,5 +1,7 @@
 /** The editor pages' calls to the engine (through /api/genesis/engine), and what it answers. */
 
+import type { VoiceOver } from "./voices";
+
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
 const OFFLINE = "Could not reach Era. Check your connection and try again.";
@@ -261,7 +263,10 @@ export type NamesAnswered = Names & { changed: number; film: "not_made" | "needs
 /** A word of the customer's own list: how it is written, how a voice says it, what it was once taken for. */
 export type OwnWord = { id: string; text: string; say: string; heard: string[] };
 export type Version = { version: number; current: boolean; made_by: string; restored_from: number | null; preview: string | null; export: string | null; at: number | null };
-export type Timeline = { seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[] };
+export type Timeline = {
+  seconds: number; layers: { id: string; label: string; items: { start: number; end: number; label: string }[] }[];
+  voice_over?: VoiceOver; // only where a ready-made voice may speak
+};
 /** One film the recording supports. Its opening can be watched before the film is made. */
 export type Angle = {
   n: number; title: string; sentence: string; mood: string; seconds: number; current: boolean; ready: boolean; problem: string | null;
