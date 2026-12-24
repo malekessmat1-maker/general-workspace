@@ -105,7 +105,7 @@ function Words({ item, onSay }: { item: OwnItem; onSay: Own["say"] }) {
           e.preventDefault();
           void save();
         }}
-        className="mt-1.5 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-sm placeholder:text-muted"
+        className="mt-1.5 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-base sm:text-sm placeholder:text-muted"
       />
       {typeof state === "object" ? <p role="alert" className="field-error">{state.error}</p> : null}
       <p id={`${id}-hint`} className="mt-2 text-xs text-muted" aria-live="polite">

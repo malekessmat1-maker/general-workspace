@@ -174,7 +174,7 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
                 <span className="font-medium">{label}</span>
                 <select
                   value={pair[k]} disabled={!idle} onChange={(e) => setPair((was) => (k ? [was[0], Number(e.target.value)] : [Number(e.target.value), was[1]]))}
-                  className="h-11 max-w-60 rounded-[var(--radius-md)] border border-line-strong bg-raised px-3"
+                  className="h-11 max-w-60 rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-base sm:text-sm"
                 >
                   {films.map((f) => <option key={f.n} value={f.n}>{f.n}. {f.title}</option>)}
                 </select>

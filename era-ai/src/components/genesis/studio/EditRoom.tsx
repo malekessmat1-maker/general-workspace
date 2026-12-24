@@ -321,7 +321,8 @@ export function EditRoom({ id }: { id: string }) {
 
       {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* on a phone: the film, then what happens to it and the words for a change, and only then the other angles and the timeline */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-y-0">
         <div className="min-w-0">
           <div className="relative flex justify-center overflow-hidden rounded-[var(--radius-lg)] bg-[var(--screen)]">
             {uri ? (
@@ -334,7 +335,7 @@ export function EditRoom({ id }: { id: string }) {
                 onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)} className="h-[min(64vh,44rem)] w-auto max-w-full"
               />
             ) : (
-              <div className="flex h-[min(64vh,44rem)] w-full items-center justify-center px-6 text-center text-[var(--screen-ink)] opacity-70">
+              <div className="flex h-32 w-full items-center justify-center px-6 text-center text-[var(--screen-ink)] opacity-70 lg:h-[min(64vh,44rem)]">
                 {working || WORKING.has(p.state) ? "Your edit plays here when it is ready." : "No preview yet."}
               </div>
             )}
@@ -351,23 +352,9 @@ export function EditRoom({ id }: { id: string }) {
           {ready && view.checked && (watching === null || watching === p.version) ? (
             <CheckedLine checked={view.checked} last={view.conversation.findLast((t) => t.version_to === view.shows)} seek={seek} />
           ) : null}
-          {ready || (working && angles) ? (
-            <AnglesPanel
-              id={id} version={p.version} aspect={p.aspect_ratio} idle={idle && ready} open={angles} onOpen={setAngles} onPlay={() => player.current?.pause()}
-              onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
-            />
-          ) : null}
-          {timeline && ready ? (
-            <div className="mt-6">
-              <TimelineView
-                timeline={timeline.data} now={at}
-                onSeek={seek}
-              />
-            </div>
-          ) : null}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {working ? <Working view={view} stopping={acting === "cancel"} onCancel={() => void act("cancel", `projects/${id}/cancel`)} /> : null}
           {(working && view.job?.kind === "run") || (ready && !working) ? (
             <NamesPanel id={id} step={working ? (view.progress?.step ?? "") : `v${p.version}`} making={working} disabled={acting !== null} onSaved={namesSaved} />
@@ -454,6 +441,23 @@ export function EditRoom({ id }: { id: string }) {
           {note ? <p role="status" className="text-sm" data-testid="style-saved"><bdi className="block">{note.said}</bdi> <Link href={`/genesis/style/${note.id}`} className="underline underline-offset-4">See the style</Link></p> : null}
           {exported ? <p className="text-sm text-muted">Exported. Changing the edit again makes a new version to export. <ButtonLink href="/genesis/new" variant="ghost">New edit</ButtonLink></p> : null}
         </aside>
+
+        <div className="min-w-0 lg:col-start-1">
+          {ready || (working && angles) ? (
+            <AnglesPanel
+              id={id} version={p.version} aspect={p.aspect_ratio} idle={idle && ready} open={angles} onOpen={setAngles} onPlay={() => player.current?.pause()}
+              onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
+            />
+          ) : null}
+          {timeline && ready ? (
+            <div className="mt-6">
+              <TimelineView
+                timeline={timeline.data} now={at}
+                onSeek={seek}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );
