@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Dropzone, unheard, type Item } from "../src/components/genesis/studio/Uploads";
+import { Dropzone, unheard, type Item } from "../../src/components/genesis/studio/Uploads";
 
 const item = (key: string, sound?: boolean, state: Item["state"] = "ready"): Item => ({ key, name: `${key}.mp4`, size: 1, sent: 1, state, sound });
 const shown = (items: Item[]) => renderToStaticMarkup(createElement(Dropzone, { items, onAdd: () => {}, onRemove: () => {}, onRetry: () => {} }));

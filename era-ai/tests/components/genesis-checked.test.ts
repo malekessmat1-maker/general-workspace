@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CheckedLine } from "../src/components/genesis/studio/CheckedLine";
-import type { Checked } from "../src/components/genesis/studio/engine";
+import { CheckedLine } from "../../src/components/genesis/studio/CheckedLine";
+import type { Checked } from "../../src/components/genesis/studio/engine";
 
 const line = (checked: Checked) => renderToStaticMarkup(createElement(CheckedLine, { checked, seek: () => {} }));
 const listen = { t: 12.4, code: "listen_to", text: "My brother believed that sugar is poison" };
