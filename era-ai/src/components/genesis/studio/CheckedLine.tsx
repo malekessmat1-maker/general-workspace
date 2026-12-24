@@ -1,6 +1,13 @@
 import { Check } from "lucide-react";
 import { clock, type Checked, type Turn } from "./engine";
 
+/** The same fault at three places is one sentence with three times. */
+function same(found: Checked["found"]): [string, number[]][] {
+  const out = new Map<string, number[]>();
+  for (const f of found) out.set(f.text, [...(out.get(f.text) ?? []), ...(f.t === null ? [] : [f.t])]);
+  return [...out].map(([text, times]) => [text, times.filter((t, n) => times.findIndex((x) => clock(x) === clock(t)) === n)]);
+}
+
 /**
  * One quiet line about the finished film: looked at and fine, something found (what, and where), being
  * looked at right now (a changed film is shown before that), or not looked at.
@@ -26,9 +33,11 @@ export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: 
       ) : quiet ? null : found.length ? (
         <>
           Watched through after it was made, and something stays to look at:{" "}
-          {found.map((f, n) => (
-            <span key={`${f.t}${f.text}`}>
-              {f.text}{f.t === null ? "" : <> at <button type="button" className="font-mono text-ink underline underline-offset-2" onClick={() => seek(f.t!)}>{clock(f.t)}</button></>}{n < found.length - 1 ? ", " : ". Tell me if you want it changed."}
+          {same(found).map(([text, times], n, all) => (
+            <span key={text}>
+              {text}{times.length ? " at " : ""}{times.map((t, k) => (
+                <span key={t}>{k === 0 ? "" : k < times.length - 1 ? ", " : " and "}<button type="button" className="font-mono text-ink underline underline-offset-2" onClick={() => seek(t)}>{clock(t)}</button></span>
+              ))}{n < all.length - 1 ? "; " : ". Tell me if you want it changed."}
             </span>
           ))}
         </>
