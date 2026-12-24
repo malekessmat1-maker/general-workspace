@@ -9,7 +9,42 @@ import { clock, upload } from "./engine";
 export type Item = {
   key: string; name: string; size: number; sent: number; state: "waiting" | "sending" | "checking" | "ready" | "failed";
   uploadId?: string; seconds?: number; error?: string;
+  /** The file itself is the problem: sending it again would not help. */
+  refused?: boolean;
 };
+
+/** The most the editor takes in one file (GENESIS_MAX_UPLOAD_MB and MAX_SOURCE_SECONDS on its side). */
+const MOST_BYTES = 2 * 1024 ** 3;
+const MOST_MINUTES = 30;
+
+/** How long a chosen video is, read here before anything is sent; null when this browser cannot tell within a moment. */
+function lengthOf(file: File): Promise<number | null> {
+  return new Promise((done) => {
+    const video = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    const end = (seconds: number | null) => {
+      clearTimeout(late);
+      video.onloadedmetadata = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+      done(seconds);
+    };
+    const late = setTimeout(() => end(null), 2500);
+    video.preload = "metadata";
+    video.onloadedmetadata = () => end(Number.isFinite(video.duration) ? video.duration : null);
+    video.onerror = () => end(null);
+    video.src = url;
+  });
+}
+
+/** Why a file cannot be used, said before it is sent: nobody should wait for an upload to hear that. */
+export async function refusal(file: File, length = lengthOf): Promise<string | null> {
+  if (file.size > MOST_BYTES) return `This file is ${formatBytes(file.size)}, and the editor takes files of up to 2 GB. Save it smaller, or upload the part you want to use.`;
+  const seconds = await length(file);
+  if (seconds === null || seconds <= MOST_MINUTES * 60) return null;
+  return `This video is ${clock(seconds)} long, and the editor takes videos of up to ${MOST_MINUTES} minutes. Upload the part you want to use, or cut it into two videos.`;
+}
 
 /** Uploads files one after the other as soon as they are chosen, so they are ready before the words are typed. */
 export function useUploads(initial: Item[] = []) {
@@ -23,6 +58,9 @@ export function useUploads(initial: Item[] = []) {
     chain.current = chain.current.then(async () => {
       const f = files.current.get(key);
       if (!f || f.stop.signal.aborted) return;
+      const no = await refusal(f.file);
+      if (f.stop.signal.aborted) return;
+      if (no) return set(key, { state: "failed", error: no, refused: true });
       set(key, { state: "sending", sent: 0, error: undefined });
       const r = await upload(f.file, (sent) => set(key, { sent, state: sent >= f.file.size ? "checking" : "sending" }), f.stop.signal);
       if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds });
@@ -92,7 +130,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
         >
           <Upload aria-hidden className="size-6 text-muted" />
           <span className="font-medium">{items.length ? "Add another video" : multiple ? "Drop your videos here, or choose them" : "Drop a video here, or choose it"}</span>
-          <span className="text-sm text-muted">MP4, MOV or WebM, with someone speaking</span>
+          <span className="text-sm text-muted">MP4, MOV or WebM, with someone speaking, up to {MOST_MINUTES} minutes and 2 GB each</span>
           <input
             type="file" multiple={multiple} disabled={disabled || !running} accept={`video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm${photos ? ",image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : ""}`} className="sr-only" data-testid={testid}
             onChange={(e) => {
@@ -128,7 +166,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
               {i.state === "failed" ? (
                 <p role="alert" className="field-error">
                   {i.error}{" "}
-                  <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">Try again</button>
+                  {i.refused ? null : <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">Try again</button>}
                 </p>
               ) : null}
             </li>

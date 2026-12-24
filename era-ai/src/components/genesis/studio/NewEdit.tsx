@@ -90,6 +90,10 @@ export function NewEdit() {
         <h1 id="new-title" className="t-h2">Footage in.</h1>
         <div className="mt-6">
           <Dropzone items={up.items} onAdd={sort} onRemove={up.remove} onRetry={up.retry} disabled={starting} photos={Boolean(own.list && own.list !== "off")} />
+          <div className="mt-3 text-sm text-muted" data-testid="needs-speech">
+            <p>Era edits videos in which somebody speaks. Films without speech come later.</p>
+            <p lang="ar" dir="rtl">لازم حد يكون بيتكلم في الفيديو. الأفلام من غير كلام جاية بعدين.</p>
+          </div>
         </div>
         {own.list && own.list !== "off" ? (
           <section aria-labelledby="own-title" className="mt-8">

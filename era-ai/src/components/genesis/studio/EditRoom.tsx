@@ -11,13 +11,13 @@ import { CheckedLine } from "./CheckedLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
-import { busy as isBusy, clock, engine, mediaUrl, WORKING, type Answer, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
   ["drawing", "Drawing the video"], ["sound", "Mixing the sound"], ["checking", "Checking the result frame by frame"],
 ] as const;
-const IDEAS = ["Make the captions bigger", "Use fewer zooms", "Keep everything but remove the music", "Make the first five seconds stronger", "Give me another introduction"];
+const IDEAS = ["Make the captions bigger", "Use fewer zooms", "Keep everything but remove the music", "Remove the background noise", "Make the first five seconds stronger", "Give me another introduction"];
 const KIND: Record<string, string> = { run: "Making your edit", revise: "Changing your edit", export: "Exporting in full quality" };
 
 function useNow(on: boolean) {
@@ -114,6 +114,38 @@ function StyleNote({ view }: { view: ProjectView }) {
       <summary className="cursor-pointer">Edited in your style: <Link href={`/genesis/style/${s.profile_id}`} className="underline underline-offset-4 hover:text-ink">{s.name}</Link></summary>
       <p className="mt-2">{own.length ? `${own.join(". ")}.` : "Your words decided everything this time."}{words ? " What you wrote came first." : ""}</p>
     </details>
+  );
+}
+
+/** A first edit that did not become a film. When too little is said in the recording, trying again would not help: another video would. */
+function Stopped({ project: p, problem, idle, onRun }: { project: Project; problem: Problem | null; idle: boolean; onRun: (instruction?: string) => void }) {
+  const router = useRouter();
+  const mine = p.state === "cancelled";
+  const speech = mine ? undefined : problem?.kind;
+  const ar = /[\u0600-\u06ff]/.test(problem?.title ?? "");
+  return (
+    <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem" data-kind={speech}>
+      <p className="font-medium" dir="auto">{mine ? "You stopped this edit" : (problem?.title ?? "This edit did not finish")}</p>
+      <p className="mt-1 text-sm text-muted" dir="auto">{mine ? "Finished steps are saved. Continue whenever you like." : (problem?.todo ?? "Finished steps are saved.")}</p>
+      <div className="mt-4 flex flex-wrap gap-2" dir={speech && ar ? "rtl" : undefined}>
+        {speech ? (
+          <Button
+            disabled={!idle}
+            onClick={() => {
+              saveDraft({ files: [], prompt: p.instruction, aspect: p.aspect_ratio, style: p.dna_profile_id ?? "auto" });
+              router.push("/genesis/new");
+            }}
+          >
+            {ar ? "اختار فيديو تاني" : "Choose another video"}
+          </Button>
+        ) : (
+          <Button disabled={!idle} onClick={() => onRun()}>{mine ? "Continue" : "Try again"}</Button>
+        )}
+        {speech === "little_speech" ? (
+          <Button variant="outline" disabled={!idle} onClick={() => onRun(ar ? "ضيف كابشن بس" : "Just add captions")}>{ar ? "سيبه كله وحط كابشن" : "Keep it whole, add captions"}</Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -326,11 +358,7 @@ export function EditRoom({ id }: { id: string }) {
             <NamesPanel id={id} step={working ? (view.progress?.step ?? "") : `v${p.version}`} making={working} disabled={acting !== null} onSaved={namesSaved} />
           ) : null}
           {!working && stoppedShort ? (
-            <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem">
-              <p className="font-medium">{p.state === "cancelled" ? "You stopped this edit" : (view.problem?.title ?? "This edit did not finish")}</p>
-              <p className="mt-1 text-sm text-muted">{p.state === "cancelled" ? "Finished steps are saved. Continue whenever you like." : (view.problem?.todo ?? "Finished steps are saved.")}</p>
-              <Button className="mt-4" disabled={!idle} onClick={() => void act("run", `projects/${id}/run`)}>{p.state === "cancelled" ? "Continue" : "Try again"}</Button>
-            </div>
+            <Stopped project={p} problem={view.problem} idle={idle} onRun={(instruction) => void act("run", `projects/${id}/run`, instruction ? { instruction } : {})} />
           ) : !working && view.job?.status === "failed" && view.problem ? (
             <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="problem">
               <p className="font-medium">{view.problem.title}</p>
@@ -342,7 +370,7 @@ export function EditRoom({ id }: { id: string }) {
             <div className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-line">
               <ul className="flex max-h-[42vh] min-h-32 flex-col gap-5 overflow-y-auto p-5" aria-label="Your changes" data-testid="conversation">
                 {(view.not_done ?? []).map((d) => <li key={d} data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
-                {turns === 0 && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
+                {view.conversation.every((t) => t.outcome === "made") && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
                 {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
                 {pending || reply ? <li className="flex flex-col gap-2"><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending ?? reply?.to}</p>{reply && !pending ? <p dir="auto" data-testid="answer" className="max-w-[92%] text-sm">{sentence(reply.text)}</p> : null}</li> : null}
                 <div ref={end} />

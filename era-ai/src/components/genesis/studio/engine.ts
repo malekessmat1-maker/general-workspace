@@ -227,19 +227,23 @@ export type Project = {
   aspect_ratio: string;
   updated_at: number;
   deleted_at: number | null;
+  dna_profile_id: string | null;
   brief: { story_form: string | null; caption_direction: string | null; style: UsedStyle | null };
   sources: { seconds: number | null; width: number | null; height: number | null }[];
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
 export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
 export type Progress = { step: string; label: string; since: number; done: number | null; total: number | null } | null;
+/** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, or too little for a film. */
+export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" };
 /**
- * One request and what came of it. `told` says it in a few short sentences, read from the finished film, and `stayed`
+ * One request and what came of it. The first film opens the conversation when its request named single things
+ * (`made`). `told` says it in a few short sentences, read from the finished film, and `stayed`
  * what was compared and found the same; `done` and `kept` are the record behind them. `answer` replies to a question or
  * to "keep this as my style", which needs no new film.
  */
 export type Turn = {
-  at: number; request: string; outcome: "changed" | "unchanged" | "undone" | "answered"; done: string[]; refused: string[]; kept: string[];
+  at: number; request: string; outcome: "made" | "changed" | "unchanged" | "undone" | "answered"; done: string[]; refused: string[]; kept: string[];
   version_from: number; version_to: number; seconds: number | null;
   look_at?: { t: number; code: string; text: string }[];
   told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
@@ -247,7 +251,7 @@ export type Turn = {
 /** Was the film looked at after it was made, and what was found? */
 export type Checked = { state: "passed" | "failed" | "unchecked"; found: { t: number | null; text: string }[] };
 export type ProjectView = {
-  project: Project; job: Job; progress: Progress; ahead: number | null; problem: { title: string; todo: string } | null;
+  project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
@@ -267,7 +271,7 @@ export type Angles = {
   status: "none" | "drawing" | "done" | "failed"; films: Angle[]; why: string | null; because: string; by: "director" | "rules" | null;
   left_seconds: number | null;
 };
-export type Summary = { project_id: string; state: Project["state"]; version: number; updated_at: number; instruction: string };
+export type Summary = { project_id: string; state: Project["state"]; version: number; updated_at: number; instruction: string; why?: string | null };
 export type Deleted = { project_id: string; instruction: string; deleted_at: number; restorable_until: number };
 
 export type StyleLine = { dim: string; plus: string; minus: string; value: number; says: string | null; sure: string; from: string | null };
