@@ -78,7 +78,7 @@ export function GenesisHome() {
   const quick = status === "down" || (projects ?? []).some((p) => WORKING.has(p.state));
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => void load(), quick ? 4000 : 30_000);
+    const t = setInterval(() => (quick || !document.hidden) && void load(), quick ? 4000 : 30_000);
     return () => {
       clearTimeout(first);
       clearInterval(t);
@@ -111,7 +111,7 @@ export function GenesisHome() {
         />
         <Entry
           href="/genesis/new?mode=reference" icon={<Film aria-hidden className="size-5" />} name="Edit from Reference"
-          line="Show a video you love and get your footage cut the way it is." off={reference?.available ? undefined : (reference?.why ?? "Not finished yet")}
+          line="Show a video you love and get your footage cut the way it is." off={reference?.available ? undefined : live ? (reference?.why ?? "Not finished yet") : "One moment"}
         />
       </section>
 

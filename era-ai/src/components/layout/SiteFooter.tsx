@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { EmailUpdates } from "@/components/forms/EmailUpdates";
-import { business, footerNav, legalPlaceholder, site, TAX_NOTE } from "@/content/site";
+import { footerNav, sellerLine, site, TAX_NOTE } from "@/content/site";
 
 export function SiteFooter() {
   return (
@@ -46,7 +46,7 @@ export function SiteFooter() {
           </p>
           {/* The seller's identity, as payment providers and consumer law require. */}
           <p className="text-xs">
-            {business.tradingName} · {business.owner ?? legalPlaceholder.owner} · {business.address ?? legalPlaceholder.address} ·{" "}
+            {sellerLine()} ·{" "}
             <a href={`mailto:${site.contactEmail}`} className="underline underline-offset-2 hover:text-ink">{site.contactEmail}</a> ·{" "}
             <Link href="/legal-notice" className="underline underline-offset-2 hover:text-ink">Legal notice</Link>
           </p>

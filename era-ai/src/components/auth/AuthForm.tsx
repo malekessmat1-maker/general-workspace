@@ -18,6 +18,12 @@ const copy: Record<Mode, { title: string; lead: string; cta: string }> = {
   reset: { title: "Choose a new password.", lead: "Use at least 8 characters.", cta: "Save password" },
 };
 
+/** While the editor opens by invitation only: what really happens after signing up. */
+const invited = {
+  en: "Era’s editor is open by invitation. Create your account with the email address you were invited with, enter the code we send to it, and the editor opens. With any other address you get an account, but the editor stays closed for now.",
+  ar: "المونتير مفتوح دلوقتي بالدعوة بس. اعمل حسابك بنفس الإيميل اللي جاتلك عليه الدعوة، واكتب الكود اللي هنبعتهولك، والمونتير هيفتح معاك. لو سجلت بإيميل تاني هيبقى عندك حساب، بس المونتير هيفضل مقفول لحد ما نفتحه للكل.",
+};
+
 function safeNext(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/create";
 }
@@ -31,7 +37,7 @@ export function afterSignup(next: string): string {
   return ["/create", "/chat", "/"].includes(next.split("?")[0]) ? "/welcome" : next;
 }
 
-export function AuthForm({ mode }: { mode: Mode }) {
+export function AuthForm({ mode, byInvitation = false }: { mode: Mode; byInvitation?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -124,7 +130,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <>
       <h1 className="t-h2">{c.title}</h1>
-      <p className="t-lead mt-4">{c.lead}</p>
+      <p className="t-lead mt-4">{mode === "signup" && byInvitation ? invited.en : c.lead}</p>
+      {mode === "signup" && byInvitation ? <p className="mt-4 text-muted" dir="rtl" lang="ar">{invited.ar}</p> : null}
       {mode === "login" && params.get("gone") === "1" ? (
         <p role="status" className="mt-6 text-sm text-success">Your account has been deleted, with everything that was in it.</p>
       ) : null}

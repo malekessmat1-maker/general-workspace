@@ -203,7 +203,7 @@ export function EditRoom({ id }: { id: string }) {
   const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
+    const t = setInterval(() => (working || lost || looking || !document.hidden) && void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
     return () => {
       clearTimeout(first);
       clearInterval(t);
