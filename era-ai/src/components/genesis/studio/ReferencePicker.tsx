@@ -28,9 +28,14 @@ function said(choice: string, value: unknown): string {
  * "Edit it like this film": the customer adds an example they may use, Genesis measures how it is edited and forgets the
  * film. Shown only when the engine offers it.
  */
-export function ReferencePicker({ value, onChange, disabled }: { value: string | null; onChange: (id: string | null) => void; disabled?: boolean }) {
+export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, disabled }: {
+  value: string | null; onChange: (id: string | null) => void;
+  /** The form for a new example is open. */
+  adding: boolean; onAdding: (open: boolean) => void;
+  /** Called when examples can be used here. */
+  onOffered: () => void; disabled?: boolean;
+}) {
   const [list, setList] = useState<References | null>(null);
-  const [adding, setAdding] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,9 +44,11 @@ export function ReferencePicker({ value, onChange, disabled }: { value: string |
 
   const load = useCallback(async () => {
     const r = await engine<References>("references");
-    if (r.ok) setList(r.data);
-    else if (r.status === 404) setList(null);
-  }, []);
+    if (r.ok) {
+      setList(r.data);
+      onOffered();
+    } else if (r.status === 404) setList(null);
+  }, [onOffered]);
   const measuring = list?.waiting.some((w) => w.status === "measuring") ?? false;
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -64,7 +71,7 @@ export function ReferencePicker({ value, onChange, disabled }: { value: string |
     setSending(false);
     if (!r.ok) return setError(r.error);
     setItems([]);
-    setAdding(false);
+    onAdding(false);
     setAgreed(false);
     onChange(r.data.reference_id);
     await load();
@@ -129,11 +136,11 @@ export function ReferencePicker({ value, onChange, disabled }: { value: string |
           </label>
           <div className="mt-4 flex gap-2">
             <Button variant="outline" type="button" disabled={film?.state !== "ready" || !agreed || sending} aria-busy={sending} onClick={() => void measure()}>Learn from it</Button>
-            <Button variant="ghost" type="button" onClick={() => { up.items.forEach((i) => up.remove(i.key)); setAdding(false); }}>Cancel</Button>
+            <Button variant="ghost" type="button" onClick={() => { up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>Cancel</Button>
           </div>
         </div>
       ) : (
-        <Button variant="outline" type="button" className="mt-3" disabled={disabled || measuring} onClick={() => setAdding(true)}>Add an example film</Button>
+        <Button variant="outline" type="button" className="mt-3" disabled={disabled || measuring} onClick={() => onAdding(true)}>Add an example film</Button>
       )}
       {error ? <p role="alert" className="field-error">{error}</p> : null}
     </section>

@@ -56,6 +56,11 @@ export const RULES: readonly Rule[] = [
   rule("GET", "media/:id/(small|full)", "read", 600),
   rule("PATCH", "media/:id", "change", 120),
   rule("DELETE", "media/:id", "change", 120),
+  // two edits side by side, for the reviewers the engine knows; "not found" for everybody else
+  rule("GET", "blind", "read", 600),
+  rule("GET", "blind/:id", "read", 600),
+  rule("GET", "blind/:id/films/\\d{2,3}-[AB]\\.mp4", "read", 600),
+  rule("POST", "blind/:id/votes", "change", 120),
   rule("GET", "voices", "read", 600),
   rule("POST", "voices", "change", 60),
   rule("POST", "voices/:id/complete", "change", 60),
@@ -132,7 +137,7 @@ export async function forward(req: Request, ok: Allowed, cfg: GenesisConfig, acc
   const files = ok.rule.method === "POST" ? FILES[ok.path] : undefined;
   const piece = ok.rule.method === "PUT" && PIECE.test(ok.path);
   const uploading = Boolean(files) || piece || FINISH.test(ok.path);
-  const file = ok.rule.method === "GET" && (/\/(media|clips)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || /\/(poster|opening)$/.test(ok.path));
+  const file = ok.rule.method === "GET" && (/\/(media|clips|films)\//.test(ok.path) || /^media\/.+\/(small|full)$/.test(ok.path) || /\/(poster|opening)$/.test(ok.path));
   const init: RequestInit & { duplex?: "half" } = { method: ok.rule.method, headers, cache: "no-store" };
   if (files) {
     const type = (req.headers.get("content-type") ?? "").split(";")[0].trim();

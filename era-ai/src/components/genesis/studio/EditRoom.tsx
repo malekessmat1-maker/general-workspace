@@ -11,6 +11,7 @@ import { CheckedLine } from "./CheckedLine";
 import { ConfirmButton } from "./ConfirmButton";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
+import { VoicePanel } from "./VoicePanel";
 import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 
 const STEPS = [
@@ -238,6 +239,15 @@ export function EditRoom({ id }: { id: string }) {
     setAngles(false);
   }
 
+  /** A change that was picked on the page, sent as the words that ask for it. */
+  async function askFor(request: string) {
+    if (working || acting) return false;
+    setSent(request);
+    const r = await act("ask", `projects/${id}/revise`, { request });
+    setSent(null);
+    return r.ok;
+  }
+
   async function ask(e: FormEvent) {
     e.preventDefault();
     const request = text.trim();
@@ -401,6 +411,13 @@ export function EditRoom({ id }: { id: string }) {
             </div>
           ) : null}
           {error ? <p role="alert" className="field-error">{error}</p> : null}
+
+          {ready && timeline?.data.voice_over ? (
+            <VoicePanel
+              key={JSON.stringify(timeline.data.voice_over)} now={timeline.data.voice_over} disabled={!idle}
+              onListen={() => player.current?.pause()} onAsk={askFor}
+            />
+          ) : null}
 
           <StyleNote view={view} />
 

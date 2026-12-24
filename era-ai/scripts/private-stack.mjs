@@ -15,6 +15,7 @@
  *   CONVEX_BACKEND    path of the convex-local-backend program        (required; from Convex's GitHub releases)
  *   GENESIS_MODELS    speech models folder                            (required for transcription)
  *   GENESIS_FLAGS     engine flags                                    (default: the current development set)
+ *   GENESIS_RATERS    who may vote on /genesis/vote: "*=owner" on a computer only its owner uses; the pairs lie in <home>/genesis/blind
  *   GENESIS_LLM_GPU_LAYERS (-1: the language model on Metal or CUDA), GENESIS_LLM_FREE_MB (how much memory must be free for it)
  *   ERA_PORT / GENESIS_PORT / CONVEX_PORT                             (3100 / 8123 / 3210)
  */
@@ -171,7 +172,7 @@ async function startEngine(s) {
   if (await portOpen(GENESIS_PORT)) fail(`port ${GENESIS_PORT} is already used by another program`);
   const env = { PYTHONPATH: path.join(dir, "src"), GENESIS_ROOT: path.join(HOME, "genesis"), GENESIS_SERVICE_KEY: s.genesisKey, GENESIS_FLAGS: FLAGS };
   for (const k of ["GENESIS_MODELS", "GENESIS_DNA_SAMPLES", "GENESIS_WORKERS", "GENESIS_TEST_USERS", "EPOCH_X264_PRESET", "GENESIS_MIN_FREE_MB", "GENESIS_MIN_MEM_MB",
-    "GENESIS_MAX_UPLOAD_MB", "GENESIS_LLM_DIR", "GENESIS_LLM_FILE", "GENESIS_LLM_GPU_LAYERS", "GENESIS_LLM_FREE_MB"]) if (process.env[k]) env[k] = process.env[k];
+    "GENESIS_MAX_UPLOAD_MB", "GENESIS_RATERS", "GENESIS_BLIND_SETS", "GENESIS_LLM_DIR", "GENESIS_LLM_FILE", "GENESIS_LLM_GPU_LAYERS", "GENESIS_LLM_FREE_MB"]) if (process.env[k]) env[k] = process.env[k];
   const log = start("engine", py, ["-m", "uvicorn", "genesis.api:app", "--host", "127.0.0.1", "--port", String(GENESIS_PORT)], dir, env);
   await waitFor("The engine", async () => (await fetch(`http://127.0.0.1:${GENESIS_PORT}/healthz`)).ok, 90, log);
   say(`  engine     http://127.0.0.1:${GENESIS_PORT}`);

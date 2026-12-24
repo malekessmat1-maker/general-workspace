@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { MyMedia, useOwnMedia } from "./MyMedia";
 import { ReferencePicker } from "./ReferencePicker";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
+import { whichFilm } from "./likethis";
 import { inShort, says } from "./styles";
 
 const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
@@ -24,6 +25,11 @@ export function NewEdit() {
   const [style, setStyle] = useState("auto");
   const [styles, setStyles] = useState<Style[] | null>(null);
   const [reference, setReference] = useState<string | null>(null);
+  const [example, setExample] = useState(false); // the form for an example film is open
+  const [offered, setOffered] = useState(false); // example films can be used here
+  const [rested, setRested] = useState(""); // what was written when they stopped typing
+  const [without, setWithout] = useState<string | null>(null); // words they want to go on with although no example is there
+  const [stopped, setStopped] = useState(false); // they pressed the button and were asked for the example instead
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef("");
@@ -51,6 +57,15 @@ export function NewEdit() {
   const picked = style === "auto" || style === "none" || !styles || mine.some((s) => s.profile_id === style) ? style : "auto"; // it was deleted meanwhile
   const starts = picked === "auto" ? mine.find((s) => s.for_new_films) : mine.find((s) => s.profile_id === picked);
 
+  // "Edit my video like this." with nothing to look at: ask before a film is made that cannot be what they meant
+  const words = prompt.trim();
+  const which = reference || without === words ? null : whichFilm(words, offered);
+  useEffect(() => {
+    const t = setTimeout(() => setRested(words), 800);
+    return () => clearTimeout(t);
+  }, [words]);
+  const canFollow = useCallback(() => setOffered(true), []);
+
   const ready = up.items.filter((i) => i.state === "ready");
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
@@ -66,15 +81,37 @@ export function NewEdit() {
     if (videos.length) up.add(videos);
   }
 
-  async function start(e: FormEvent) {
+  function start(e: FormEvent) {
     e.preventDefault();
     if (starting) return;
     if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
+    if (which) {
+      setRested(words);
+      setStopped(true);
+      setError(which.arabic ? "اختار المثال الأول، أو كمّل من غيره." : "Choose the example first, or go on without one.");
+      return;
+    }
+    void make();
+  }
+
+  function addExample() {
+    setExample(true);
+    setError(null);
+    document.getElementById("reference-title")?.scrollIntoView({ block: "center" });
+  }
+
+  function goOn() {
+    setWithout(words);
+    setError(null);
+    if (stopped && ready.length && !moving) void make();
+  }
+
+  async function make() {
     setStarting(true);
     setError(null);
     key.current ||= crypto.randomUUID();
     const r = await engine<{ project: Project }>("projects", "POST", {
-      upload_ids: ready.map((i) => i.uploadId), instruction: prompt.trim(), aspect_ratio: aspect, client_key: key.current,
+      upload_ids: ready.map((i) => i.uploadId), instruction: words, aspect_ratio: aspect, client_key: key.current,
       ...(picked === "none" ? { dna_mode: "none" } : picked === "auto" ? {} : { dna_profile_id: picked }),
       ...(reference ? { reference_id: reference } : {}),
     });
@@ -123,6 +160,15 @@ export function NewEdit() {
               <button key={t} type="button" dir="auto" onClick={() => setPrompt(t)} className="min-h-9 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong hover:bg-surface">{t}</button>
             ))}
           </div>
+          {which && rested === words ? (
+            <div role="status" dir={which.arabic ? "rtl" : "ltr"} lang={which.arabic ? "ar" : "en"} className="mt-4 rounded-[var(--radius-md)] border border-line-strong bg-surface p-4" data-testid="which-film">
+              <p>{which.ask}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {offered ? <Button variant="outline" type="button" disabled={starting} onClick={addExample}>{which.add}</Button> : null}
+                <Button variant="ghost" type="button" disabled={starting} onClick={goOn}>{which.without}</Button>
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <ChoiceGroup legend="Shape" options={SHAPES} value={aspect as (typeof SHAPES)[number]["id"]} onChange={setAspect} />
@@ -153,13 +199,13 @@ export function NewEdit() {
           </div>
         )}
 
-        <ReferencePicker value={reference} onChange={setReference} disabled={starting} />
+        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} disabled={starting} />
 
         <div>
           <Button type="submit" size="lg" disabled={starting || moving || !ready.length} aria-busy={starting} arrow className="w-full">
             {starting ? "Starting" : moving ? "Uploading your video" : "Make my edit"}
           </Button>
-          {error ? <p role="alert" className="field-error">{error}</p> : null}
+          {error ? <p role="alert" dir="auto" className="field-error">{error}</p> : null}
         </div>
       </div>
     </form>
