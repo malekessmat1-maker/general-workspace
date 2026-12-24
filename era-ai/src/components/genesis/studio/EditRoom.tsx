@@ -161,7 +161,7 @@ export function EditRoom({ id }: { id: string }) {
   const [acting, setActing] = useState<string | null>(null);
   const [reply, setReply] = useState<{ to: string; text: string } | null>(null); // an answer that is not kept: it goes with the next request
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ id: string; said: string } | null>(null);
   const [lost, setLost] = useState(false);
   const [gone, setGone] = useState(false);
   const [at, setAt] = useState(0);
@@ -263,11 +263,12 @@ export function EditRoom({ id }: { id: string }) {
     setSent(null);
   }
 
-  async function saveStyle() {
+  /** The look of the version on the screen. */
+  async function saveStyle(version: number) {
     setActing("style");
-    const r = await engine<Style>("styles/from-edit", "POST", { project_id: id, name: `From "${(view?.project.instruction || "my edit").slice(0, 40)}"` });
+    const r = await engine<Style>("styles/from-edit", "POST", { project_id: id, version });
     setActing(null);
-    if (r.ok) setNote(r.data.profile_id);
+    if (r.ok) setNote({ id: r.data.profile_id, said: r.data.said ?? "Saved. New edits can start from it." });
     else setError(r.error);
   }
 
@@ -421,7 +422,7 @@ export function EditRoom({ id }: { id: string }) {
           ) : null}
 
           <div className="flex flex-wrap items-center gap-1">
-            {ready ? <Button variant="ghost" className="text-muted" disabled={!idle} onClick={() => void saveStyle()}>Save this look as a style</Button> : null}
+            {ready ? <Button variant="ghost" className="text-muted" disabled={!idle} onClick={() => void saveStyle(shown?.version ?? p.version)}>Save this look as a style</Button> : null}
             <ConfirmButton
               ask="Yes, delete it" disabled={acting !== null}
               onConfirm={() => void act("delete", `projects/${id}`, undefined, "DELETE").then((r) => r.ok && router.push("/genesis"))}
@@ -429,7 +430,7 @@ export function EditRoom({ id }: { id: string }) {
               Delete
             </ConfirmButton>
           </div>
-          {note ? <p role="status" className="text-sm">Saved. New edits can start from it. <Link href={`/genesis/style/${note}`} className="underline underline-offset-4">See the style</Link></p> : null}
+          {note ? <p role="status" className="text-sm" data-testid="style-saved"><bdi className="block">{note.said}</bdi> <Link href={`/genesis/style/${note.id}`} className="underline underline-offset-4">See the style</Link></p> : null}
           {exported ? <p className="text-sm text-muted">Exported. Changing the edit again makes a new version to export. <ButtonLink href="/genesis/new" variant="ghost">New edit</ButtonLink></p> : null}
         </aside>
       </div>

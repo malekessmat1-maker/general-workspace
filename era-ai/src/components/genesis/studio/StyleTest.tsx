@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Volume2, VolumeX } from "lucide-react";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { ConfirmButton } from "./ConfirmButton";
+import { StyleTells } from "./StyleTells";
 import { engine, fileUrl, readDraft, saveDraft, type NextQuestion, type Style } from "./engine";
+import { STYLE_KINDS, usedWhen } from "./styles";
 
 type Side = "left" | "right";
 
@@ -81,6 +84,7 @@ export function StyleTest({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null); // the page of the copy opens in the place of this one
 
   const load = useCallback(async () => {
     const [n, s] = await Promise.all([engine<NextQuestion>(`styles/${id}/next`), engine<Style>(`styles/${id}`)]);
@@ -116,6 +120,23 @@ export function StyleTest({ id }: { id: string }) {
   }
   const pick = (choice: string) => next?.question && !busy && void send(`styles/${id}/answer`, { question: next.question.id, choice });
 
+  async function duplicate() {
+    setBusy(true);
+    const r = await engine<Style>(`styles/${id}/copy`, "POST", {});
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    setCopied(r.data.name);
+    router.push(`/genesis/style/${r.data.profile_id}`);
+  }
+
+  /** The edit being set up keeps its videos and words, and starts from this style. */
+  function begin() {
+    const d = readDraft();
+    const on = style?.enabled && !style.every_film;
+    saveDraft({ files: d?.files ?? [], prompt: d?.prompt ?? "", aspect: d?.aspect ?? "9:16", style: on ? id : (d?.style ?? "auto") });
+    router.push("/genesis/new");
+  }
+
   async function remove() {
     const r = await engine(`styles/${id}`, "DELETE");
     if (r.ok) router.push("/genesis/style");
@@ -124,7 +145,8 @@ export function StyleTest({ id }: { id: string }) {
 
   if (!next || !style) return error ? <p role="alert" className="mt-10 text-muted">{error}</p> : <div className="skeleton mt-10 h-96 rounded-xl" role="status" aria-label="Loading" />;
 
-  const testing = next.state !== "finished" && (next.state !== "no_clips" || next.answered === 0) && !(style.answers === 0 && style.lines.some((l) => l.says));
+  const kept = Boolean(style.from_edit || style.every_film); // a look that was asked for, not found by the test
+  const testing = !kept && next.state !== "finished" && (next.state !== "no_clips" || next.answered === 0) && !(style.answers === 0 && style.lines.some((l) => l.says));
   if (testing)
     return (
       <section aria-live="polite" className="mx-auto max-w-3xl" data-testid="style-test" data-state={next.state}>
@@ -161,24 +183,36 @@ export function StyleTest({ id }: { id: string }) {
       </section>
     );
 
+  const scales = <Taste style={style} busy={busy} onChange={(dim, v) => void send(`styles/${id}`, { values: { [dim]: v } }, "PATCH")} />;
   return (
-    <section data-testid="style-result">
+    <section data-testid="style-result" data-kept={kept || undefined}>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="sr-only">{style.name}</h1>
-          <input
-            aria-label="Name of this style" value={name ?? style.name} maxLength={60} onChange={(e) => setName(e.target.value)}
-            onBlur={() => name !== null && name.trim() && name !== style.name && void send(`styles/${id}`, { name }, "PATCH")}
-            className="t-h2 -ms-2 w-full rounded-md border border-transparent bg-transparent px-2 hover:border-line focus:border-line-strong"
-          />
+        <div className="min-w-0">
+          <h1 className={style.every_film ? "t-h2" : "sr-only"}>{style.every_film ? "In every edit" : style.name}</h1>
+          {style.every_film ? null : (
+            <input
+              aria-label="Name of this style" dir="auto" value={name ?? style.name} maxLength={60} onChange={(e) => setName(e.target.value)}
+              onBlur={() => name !== null && name.trim() && name !== style.name && void send(`styles/${id}`, { name }, "PATCH")}
+              className="t-h2 -ms-2 w-full rounded-md border border-transparent bg-transparent px-2 text-left hover:border-line focus:border-line-strong rtl:text-right"
+            />
+          )}
           <p className="mt-2 text-sm text-muted">
-            {style.answers ? `From ${style.answers} answers` : "Saved from an edit or set by hand"}
+            {style.every_film ? "What you asked for with words like “always” or “from now on”. It counts for new edits, whatever style they start from."
+              : style.answers ? `From ${style.answers} answers` : style.kept_from ? <>Kept from <Link href={`/genesis/${style.kept_from.project_id}`} className="underline underline-offset-4 hover:text-ink">this edit</Link></> : "Saved from an edit or set by hand"}
             {style.test_account ? ". Answered by an automated test, not by a person" : ""}
-            {style.enabled ? "" : ". Switched off: edits do not use it"}
+            {style.enabled || style.for_new_films !== undefined ? "" : ". Switched off: edits do not use it"}
           </p>
         </div>
-        <ButtonLink href="/genesis/new" size="lg" arrow>{back === "new" ? "Back to my edit" : "Start an edit"}</ButtonLink>
+        <Button size="lg" arrow onClick={begin}>{back === "new" ? "Back to my edit" : style.enabled && !style.every_film ? "Start an edit in this style" : "Start an edit"}</Button>
       </div>
+
+      {style.for_new_films !== undefined && !style.every_film ? (
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="used-when">
+          <p className={style.for_new_films ? "text-accent-ink" : undefined}>{usedWhen(style)}.</p>
+          {style.for_new_films || !(kept || style.finished || style.answers) ? null : <Button variant="outline" disabled={busy} onClick={() => void send(`styles/${id}/main`, {})}>Use it for new edits</Button>}
+        </div>
+      ) : null}
+      {copied ? <p role="status" className="mt-4 text-sm text-muted">Copied as <bdi>{copied}</bdi>.</p> : null}
 
       {style.suggestions.map((s) => (
         <div key={s.id} className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-accent p-5">
@@ -190,18 +224,35 @@ export function StyleTest({ id }: { id: string }) {
         </div>
       ))}
 
-      <div className="mt-8"><Taste style={style} busy={busy} onChange={(dim, v) => void send(`styles/${id}`, { values: { [dim]: v } }, "PATCH")} /></div>
+      {style.tells?.length || kept || style.can_go_back ? (
+        <section aria-labelledby="does" className="mt-8 max-w-2xl">
+          <h2 id="does" className="t-h3 mb-3">{style.every_film ? "What it does" : "What this style does"}</h2>
+          {style.tells?.length ? null : <p className="border-y border-line py-3 text-muted">{style.every_film ? "Nothing at the moment." : kept ? "Nothing yet. Keep the look of a finished edit under this name, or set it below." : "Nothing beyond your answers below."}</p>}
+          <StyleTells style={style} onChange={(s) => setStyle(s)} />
+        </section>
+      ) : null}
+
+      {style.every_film ? null : kept ? (
+        <details className="mt-8">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted hover:text-ink">Fine tuning</summary>
+          <p className="mb-4 max-w-prose text-sm text-muted">Moving one of these replaces the exact look above for that part.</p>
+          {scales}
+        </details>
+      ) : <div className="mt-8">{scales}</div>}
 
       <div className="mt-8 flex flex-wrap items-center gap-2">
-        <label className="me-2 text-sm">
-          <span className="sr-only">Use it for</span>
-          <select value={style.context} onChange={(e) => void send(`styles/${id}`, { context: e.target.value }, "PATCH")} className="h-11 rounded-full border border-line-strong bg-transparent px-4">
-            <option value="">For everything</option><option value="business">For business videos</option><option value="personal">For personal videos</option><option value="ads">For ads</option>
-          </select>
-        </label>
+        {style.every_film ? null : (
+          <label className="me-2 text-sm">
+            <span className="me-2 text-muted">Use it for</span>
+            <select value={style.context} disabled={busy} onChange={(e) => void send(`styles/${id}`, { context: e.target.value }, "PATCH")} className="h-11 rounded-full border border-line-strong bg-transparent px-4" data-testid="kind">
+              {STYLE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+            </select>
+          </label>
+        )}
+        {style.for_new_films === undefined || style.every_film ? null : <Button variant="outline" disabled={busy} onClick={() => void duplicate()}>Duplicate</Button>}
         <Button variant="outline" disabled={busy} onClick={() => void send(`styles/${id}`, { enabled: !style.enabled }, "PATCH")}>{style.enabled ? "Switch off" : "Switch on"}</Button>
-        <ConfirmButton ask="Forget all answers" disabled={busy} onConfirm={() => void send(`styles/${id}/reset`, {})}>Start over</ConfirmButton>
-        <ConfirmButton ask="Delete this style" disabled={busy} onConfirm={() => void remove()}>Delete</ConfirmButton>
+        {kept ? null : <ConfirmButton ask="Forget all answers" disabled={busy} onConfirm={() => void send(`styles/${id}/reset`, {})}>Start over</ConfirmButton>}
+        <ConfirmButton ask={style.every_film ? "Forget all of it" : "Delete this style"} disabled={busy} onConfirm={() => void remove()}>Delete</ConfirmButton>
       </div>
       {error ? <p role="alert" className="field-error">{error}</p> : null}
     </section>

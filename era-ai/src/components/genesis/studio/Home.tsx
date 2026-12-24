@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { ConfirmButton } from "./ConfirmButton";
 import { StatusPanel } from "./StatusPanel";
 import { engine, fileUrl, WORKING, type Deleted, type Status, type Style, type Summary } from "./engine";
+import { says } from "./styles";
 
 const LABEL: Record<Summary["state"], string> = {
   created: "Waiting to start", analyzing: "Watching your footage", planning: "Planning", generating: "Making extras", rendering: "Drawing",
@@ -91,7 +92,8 @@ export function GenesisHome() {
   }
 
   const live = status && status !== "down" ? status : null;
-  const mine = styles.filter((s) => s.lines.some((l) => l.says));
+  const mine = styles.filter((s) => s.enabled && !s.every_film && says(s).length);
+  const main = mine.find((s) => s.for_new_films) ?? mine[0];
   const reference = live?.features.reference;
 
   return (
@@ -105,7 +107,7 @@ export function GenesisHome() {
         <Entry href="/genesis/new" icon={<Sparkles aria-hidden className="size-5" />} name="Era Autopilot" line="Drop your footage, say what you want, get a finished edit you can change by asking." />
         <Entry
           href="/genesis/style" icon={<Fingerprint aria-hidden className="size-5" />} name="Era DNA"
-          line={mine.length ? `Your style is on: ${mine[0].name}. See it, change it, or add another.` : "Pick between pairs of clips from your own video. Every edit then starts from your taste."}
+          line={main ? `Your style is on: ${main.name}. See it, change it, or add another.` : "Pick between pairs of clips from your own video. Every edit then starts from your taste."}
         />
         <Entry
           href="/genesis/new?mode=reference" icon={<Film aria-hidden className="size-5" />} name="Edit from Reference"

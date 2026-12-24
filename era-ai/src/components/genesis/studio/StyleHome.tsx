@@ -4,15 +4,43 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { ChoiceGroup } from "@/components/ui/Choice";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { StyleTells } from "./StyleTells";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, readDraft, type Style, type Summary } from "./engine";
+import { inShort, STYLE_KINDS, usedWhen } from "./styles";
 
-const KINDS = [
-  { id: "", label: "Everything" }, { id: "business", label: "Business" }, { id: "personal", label: "Personal" }, { id: "ads", label: "Ads" },
-] as const;
-const KIND_NAME: Record<string, string> = { "": "For everything", business: "For business videos", personal: "For personal videos", ads: "For ads" };
+const named = (p: Summary) => `${p.instruction || "Automatic edit"} (${new Date(p.updated_at * 1000).toLocaleDateString()})`;
+const FIELD = "h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3";
+
+/** The look of a finished edit becomes a style: no test, no questions. */
+function KeepLook({ edits }: { edits: Summary[] }) {
+  const router = useRouter();
+  const [id, setId] = useState(edits[0].project_id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function keep() {
+    setBusy(true);
+    const r = await engine<Style>("styles/from-edit", "POST", { project_id: id });
+    if (r.ok) return router.push(`/genesis/style/${r.data.profile_id}`);
+    setBusy(false);
+    setError(r.error);
+  }
+  return (
+    <div data-testid="keep-look">
+      <h3 className="font-medium">From an edit you like</h3>
+      <p className="mt-1 text-sm text-muted">Its captions, colours, music, graphics and camera are kept as they are. In an edit you can also just write &ldquo;Keep this version as my style&rdquo;.</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <label htmlFor="liked" className="sr-only">The edit you like</label>
+        <select id="liked" value={id} disabled={busy} onChange={(e) => setId(e.target.value)} className={`${FIELD} min-w-0 flex-1`}>
+          {edits.map((p) => <option key={p.project_id} value={p.project_id}>{named(p)}</option>)}
+        </select>
+        <Button variant="ink" disabled={busy} aria-busy={busy} onClick={() => void keep()}>Keep its look</Button>
+      </div>
+      {error ? <p role="alert" className="field-error">{error}</p> : null}
+    </div>
+  );
+}
 
 /** Era DNA: the customer's styles, and starting the test for a new one on their own video. */
 export function StyleHome() {
@@ -43,6 +71,9 @@ export function StyleHome() {
     return () => clearTimeout(t);
   }, [load, from]);
 
+  const every = styles?.find((s) => s.every_film);
+  const mine = styles?.filter((s) => !s.every_film) ?? [];
+  const liked = edits.filter((p) => p.state === "reviewing" || p.state === "completed");
   const uploaded = up.items.find((i) => i.state === "ready")?.uploadId;
   const video = from ? { upload_id: from } : uploaded ? { upload_id: uploaded } : source ? { project_id: source } : null;
 
@@ -61,33 +92,48 @@ export function StyleHome() {
       <Eyebrow code="DNA">Era DNA</Eyebrow>
       <h1 className="t-h1 mt-5">Your taste, kept.</h1>
       <p className="t-lead mt-5 max-w-2xl text-muted">
-        You see two versions of the same moment from your own video and pick the one you would post. After 8 to 12 pairs, every edit starts from what you chose.
+        Your edits can start from a look you like: one you keep from a finished edit, or one you find in a short test. What you write for an edit always comes first.
       </p>
 
-      {styles?.length ? (
+      {every?.tells?.length || every?.can_go_back ? (
+        <section aria-labelledby="every" className="mt-12 max-w-2xl" data-testid="every-film">
+          <h2 id="every" className="t-h3">In every edit</h2>
+          <p className="mb-4 mt-2 text-sm text-muted">
+            {every.tells?.length ? "You asked for this with words like “always” or “from now on”. It counts for new edits, whatever style they start from." : "Nothing at the moment. Write “always” or “from now on” in an edit to add something."}
+            {every.enabled ? "" : " It is switched off."}
+          </p>
+          <StyleTells style={every} onChange={() => void load()} />
+        </section>
+      ) : null}
+
+      {mine.length ? (
         <section aria-labelledby="mine" className="mt-12">
           <h2 id="mine" className="t-h3">Your styles</h2>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="styles">
-            {styles.map((s) => {
-              const says = s.lines.filter((l) => l.says && l.says !== "No strong preference").sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 4);
-              return (
-                <li key={s.profile_id}>
-                  <Link href={`/genesis/style/${s.profile_id}`} className="block h-full rounded-[var(--radius-lg)] border border-line p-5 transition-colors hover:border-line-strong">
-                    <span className="font-display text-xl font-semibold">{s.name}</span>
-                    <span className="mt-1 block text-sm text-muted">{KIND_NAME[s.context]}{s.enabled ? "" : ", switched off"}</span>
-                    <span className="mt-4 block text-sm">{says.length ? says.map((l) => l.says).join(". ") + "." : "Test not finished"}</span>
-                    {s.suggestions.length ? <span className="mt-3 block text-sm text-accent-ink">Has a question for you</span> : null}
-                  </Link>
-                </li>
-              );
-            })}
+            {mine.map((s) => (
+              <li key={s.profile_id}>
+                <Link
+                  href={`/genesis/style/${s.profile_id}`} data-new-films={s.for_new_films || undefined}
+                  className={`block h-full rounded-[var(--radius-lg)] border p-5 transition-colors hover:border-line-strong ${s.for_new_films ? "border-accent" : "border-line"}`}
+                >
+                  <span dir="auto" className="block font-display text-xl font-semibold">{s.name}</span>
+                  <span className={`mt-1 block text-sm ${s.for_new_films ? "text-accent-ink" : "text-muted"}`}>{usedWhen(s)}</span>
+                  {s.context ? <span className="mt-1 block text-sm text-muted">{STYLE_KINDS.find((k) => k.id === s.context)?.label}</span> : null}
+                  <span dir="auto" className="mt-4 block text-sm">{inShort(s) || (s.from_edit ? "Says nothing yet" : "Test not finished")}</span>
+                  {s.suggestions.length ? <span className="mt-3 block text-sm text-accent-ink">Has a question for you</span> : null}
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       ) : null}
 
+      {liked.length && !from ? <section className="mt-12 max-w-2xl"><KeepLook edits={liked} /></section> : null}
+
       <section aria-labelledby="new-style" className="mt-12 grid gap-10 border-t border-line pt-10 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <h2 id="new-style" className="t-h3">{styles?.length ? "Add another style" : "Start with one of your videos"}</h2>
+          <h2 id="new-style" className="t-h3">Find your style in a short test</h2>
+          <p className="mt-2 max-w-prose text-sm text-muted">You see two versions of the same moment from your own video and pick the one you would post. It takes 8 to 12 pairs, about two minutes.</p>
           <div className="mt-5">
             {from ? (
               <p className="frame px-4 py-3 text-sm">The examples will be made from <strong className="font-medium">{draftName ?? "your video"}</strong>.</p>
@@ -97,9 +143,9 @@ export function StyleHome() {
                 {edits.length && !up.items.length ? (
                   <div className="mt-4">
                     <label htmlFor="source" className="text-sm text-muted">Or use the footage of an edit</label>
-                    <select id="source" value={source} onChange={(e) => setSource(e.target.value)} className="mt-2 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3">
+                    <select id="source" value={source} onChange={(e) => setSource(e.target.value)} className={`${FIELD} mt-2`}>
                       <option value="">Choose an edit</option>
-                      {edits.map((p) => <option key={p.project_id} value={p.project_id}>{p.instruction || "Automatic edit"} ({new Date(p.updated_at * 1000).toLocaleDateString()})</option>)}
+                      {edits.map((p) => <option key={p.project_id} value={p.project_id}>{named(p)}</option>)}
                     </select>
                   </div>
                 ) : null}
@@ -110,9 +156,14 @@ export function StyleHome() {
         <div className="flex flex-col gap-6 lg:col-span-5">
           <div>
             <label htmlFor="style-name" className="t-label block text-muted">Name</label>
-            <input id="style-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3" />
+            <input id="style-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className={`${FIELD} mt-3`} />
           </div>
-          <ChoiceGroup legend="Use it for" options={KINDS} value={kind as (typeof KINDS)[number]["id"]} onChange={setKind} />
+          <div>
+            <label htmlFor="style-kind" className="t-label block text-muted">Use it for</label>
+            <select id="style-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={`${FIELD} mt-3`}>
+              {STYLE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+            </select>
+          </div>
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 accent-[var(--accent)]" data-testid="consent" />
             Use my answers to shape my own edits. They are not shared and not used to train anything else.

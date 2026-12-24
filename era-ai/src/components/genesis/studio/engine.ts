@@ -275,10 +275,19 @@ export type Summary = { project_id: string; state: Project["state"]; version: nu
 export type Deleted = { project_id: string; instruction: string; deleted_at: number; restorable_until: number };
 
 export type StyleLine = { dim: string; plus: string; minus: string; value: number; says: string | null; sure: string; from: string | null };
+export type StyleKind = "" | "personal" | "business" | "ads" | "podcast" | "youtube" | "social" | "client" | "custom";
+/** One thing a style does, in words. It can be forgotten on its own. */
+export type StyleTell = { line: string; says: string; says_ar: string };
+/**
+ * `lines` are the scales of the style test, `tells` the exact look of a film the style was kept from. `every_film` is the
+ * customer's "always": it counts whatever style an edit starts from.
+ */
 export type Style = {
-  profile_id: string; name: string; context: "" | "business" | "personal" | "ads"; enabled: boolean; lines: StyleLine[]; answers: number;
+  profile_id: string; name: string; context: StyleKind; enabled: boolean; lines: StyleLine[]; answers: number;
   test_account: boolean; finished: boolean; suggestions: { id: string; edits: number; says: string }[];
   clips: { status: "none" | "preparing" | "drawing" | "done" | "failed"; ready: string[]; total: number }; min: number; max: number; consent_text: string;
+  tells?: StyleTell[]; every_film?: boolean; for_new_films?: boolean; only_by_name?: boolean; from_edit?: boolean;
+  kept_from?: { project_id: string; version: number } | null; can_go_back?: boolean; said?: string;
 };
 export type NextQuestion = {
   answered: number; min: number; max: number; clips: Style["clips"];

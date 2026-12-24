@@ -130,6 +130,13 @@ test("angles and names: only their own addresses, an opening is a file, a label 
   assert.equal(allow("GET", ["projects", "p", "angles", "2", "opening"], new URLSearchParams("v=../x")), null);
 });
 
+test("a style: copied, used for new edits, a line taken out and brought back, and nothing else", () => {
+  for (const what of ["copy", "main", "before", "forget", "reset"]) assert.ok(allow("POST", ["styles", "dna_1", what], none), what);
+  for (const [m, p] of [
+    ["GET", "styles/dna_1/copy"], ["DELETE", "styles/dna_1/main"], ["POST", "styles/dna_1/forget/x"], ["POST", "styles/../forget"], ["POST", "styles/dna_1/owner"],
+  ] as const) assert.equal(allow(m, p.split("/"), none), null, `${m} ${p}`);
+});
+
 test("a photo's file name counts as words only when a person wrote it", () => {
   for (const [name, words] of [
     ["our_first_oven_2019.jpg", "our first oven 2019"], ["IMG_4821.JPG", ""], ["DSC00012.png", ""], ["WhatsApp Image 2026-01-02 at 10.11.12.jpeg", ""],
