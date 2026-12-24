@@ -9,6 +9,8 @@ import { clock, upload } from "./engine";
 export type Item = {
   key: string; name: string; size: number; sent: number; state: "waiting" | "sending" | "checking" | "ready" | "failed";
   uploadId?: string; seconds?: number; error?: string;
+  /** Filmed upright. */
+  tall?: boolean;
   /** The file itself is the problem: sending it again would not help. */
   refused?: boolean;
 };
@@ -63,7 +65,7 @@ export function useUploads(initial: Item[] = []) {
       if (no) return set(key, { state: "failed", error: no, refused: true });
       set(key, { state: "sending", sent: 0, error: undefined });
       const r = await upload(f.file, (sent) => set(key, { sent, state: sent >= f.file.size ? "checking" : "sending" }), f.stop.signal);
-      if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds });
+      if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds, tall: (r.data.height ?? 0) > (r.data.width ?? 0) });
       else if (r.status !== -1) set(key, { state: "failed", error: r.error });
     });
   }, [set]);

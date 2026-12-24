@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pointsAt, whichFilm } from "../src/components/genesis/studio/likethis";
+import { pointsAt, whichFilm } from "../src/components/genesis/studio/likethis.ts";
 
 test("words that point at a film nobody added", () => {
   for (const said of [

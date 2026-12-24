@@ -10,7 +10,10 @@ import { ReferencePicker } from "./ReferencePicker";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 import { whichFilm } from "./likethis";
+import { saysShape, shapeIn } from "./shapes";
 import { inShort, says } from "./styles";
+
+const upright = (files: { tall?: boolean }[]) => files.length > 0 && files.every((f) => f.tall);
 
 const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
 const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
@@ -22,6 +25,7 @@ export function NewEdit() {
   const own = useOwnMedia();
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<string>("9:16");
+  const [pressed, setPressed] = useState(false); // they chose a shape themselves: what they wrote does not move it any more
   const [style, setStyle] = useState("auto");
   const [styles, setStyles] = useState<Style[] | null>(null);
   const [reference, setReference] = useState<string | null>(null);
@@ -42,8 +46,9 @@ export function NewEdit() {
       if (d) {
         setPrompt(d.prompt);
         setAspect(d.aspect);
+        setPressed(![null, d.aspect].includes(shapeIn(d.prompt, upright(d.files)))); // another one than they wrote: chosen by hand
         setStyle(d.style);
-        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds })));
+        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall })));
       }
       restored.current = true;
     }, 0);
@@ -60,6 +65,9 @@ export function NewEdit() {
   // "Edit my video like this." with nothing to look at: ask before a film is made that cannot be what they meant
   const words = prompt.trim();
   const which = reference || without === words ? null : whichFilm(words, offered);
+  // "a wide video for YouTube", written while the shape still stands on Tall
+  const written = pressed ? null : shapeIn(words, upright(up.items));
+  const shape = written ?? aspect;
   useEffect(() => {
     const t = setTimeout(() => setRested(words), 800);
     return () => clearTimeout(t);
@@ -70,7 +78,7 @@ export function NewEdit() {
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
     if (!restored.current) return;
-    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds })), prompt, aspect, style: picked });
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall })), prompt, aspect: shape, style: picked });
   }); // cheap, and always the latest
 
   // photos dropped among the videos are pictures to show, not footage to cut
@@ -111,7 +119,7 @@ export function NewEdit() {
     setError(null);
     key.current ||= crypto.randomUUID();
     const r = await engine<{ project: Project }>("projects", "POST", {
-      upload_ids: ready.map((i) => i.uploadId), instruction: words, aspect_ratio: aspect, client_key: key.current,
+      upload_ids: ready.map((i) => i.uploadId), instruction: words, aspect_ratio: shape, client_key: key.current,
       ...(picked === "none" ? { dna_mode: "none" } : picked === "auto" ? {} : { dna_profile_id: picked }),
       ...(reference ? { reference_id: reference } : {}),
     });
@@ -171,7 +179,10 @@ export function NewEdit() {
           ) : null}
         </div>
 
-        <ChoiceGroup legend="Shape" options={SHAPES} value={aspect as (typeof SHAPES)[number]["id"]} onChange={setAspect} />
+        <div>
+          <ChoiceGroup legend="Shape" options={SHAPES} value={shape as (typeof SHAPES)[number]["id"]} onChange={(s) => { setPressed(true); setAspect(s); }} />
+          {written && rested === words ? <p role="status" dir="auto" className="field-hint" data-testid="shape-as-written">{saysShape(written, words)}</p> : null}
+        </div>
 
         {styles === null ? null : mine.length ? (
           <div>
