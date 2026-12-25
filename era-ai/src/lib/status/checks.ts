@@ -1,5 +1,6 @@
 import "server-only";
 import { getBoxLauncher } from "@/lib/box";
+import { createEpochClient } from "@/lib/epoch/client";
 import { epochConfig } from "@/lib/epoch/server";
 import { notifyOps } from "@/lib/notify";
 import { readDay } from "@/lib/ops/metrics";
@@ -10,7 +11,8 @@ import { serverRpc } from "@/lib/supabase/server";
 /**
  * The public status page's checks. Each is a real request to the service, with a timeout:
  *   render    Era Box answers and its render image is ready (GET /v1/image), plus the last two hours' render failures.
- *   planning  Epoch's API answers (GET /v1/health), plus the last two hours' plan failures.
+ *   planning  Epoch's API answers Era's own credentials (GET /v1/health/deep; older Epoch: /v1/health), plus the last
+ *             two hours' plan failures.
  *   voice     Epoch's voice catalogue answers with its samples (GET /v1/voices/library).
  *   uploads   Era's file storage takes a small write and reads it back.
  * Failures in the last two hours come from the pipeline's own metrics (lib/ops/metrics.ts).
@@ -65,8 +67,8 @@ async function checkPlanning(): Promise<Check> {
   const cfg = epochConfig();
   if (!cfg) return { service: "planning", state: "operational", latency_ms: null, detail: null };
   const r = await timed(async () => {
-    const res = await fetch(`${cfg.url.replace(/\/+$/, "")}/v1/health`, { signal: AbortSignal.timeout(8_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const h = await createEpochClient({ url: cfg.url, token: cfg.token }).deepHealth(8_000);
+    if (!h.healthy) throw new Error(`HTTP ${h.status ?? "error"}`);
     return true;
   }, 9_000);
   const base: State = r.error ? "down" : r.ms > SLOW_MS ? "degraded" : "operational";

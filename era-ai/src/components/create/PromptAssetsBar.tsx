@@ -1,6 +1,7 @@
 "use client";
 
 import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
+import { mediaImagePath } from "@/lib/media/urls";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clapperboard, Film, ImagePlus, Loader2, Paperclip, Plus, Sparkles, Volume2, Wand2, X, ChevronDown } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
@@ -135,7 +136,7 @@ export function PromptAssetsBar({
         id: `film-shot-${Date.now()}-${idx}`,
         file: new File([], `shot-${idx + 1}.jpg`, { type: "image/jpeg" }),
         name: `${shot.title}: ${shot.role.slice(0, 22)}`,
-        dataUrl: `https://image.pollinations.ai/p/${encodeURIComponent(shot.visualPrompt)}?width=${shortFilmAspect === "16:9" ? 1344 : 768}&height=${shortFilmAspect === "16:9" ? 768 : 1344}&nologo=true`,
+        dataUrl: mediaImagePath(shot.visualPrompt, shortFilmAspect === "16:9" ? "16:9" : "9:16"),
         role: "use",
       }));
       onPhotosChange([...photos, ...newPhotos]);

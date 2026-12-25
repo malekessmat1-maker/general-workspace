@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { startProduction, studioEnabled } from "@/lib/epoch-studio";
+import { startProduction, studioRequestAccess } from "@/lib/epoch-studio";
 
 export const runtime = "nodejs";
 export const maxDuration = 900;
@@ -9,7 +9,9 @@ const ASPECTS = new Set(["16:9", "9:16", "1:1"]);
 const BRIEFS = new Set(["auto", "explainer", "story", "ad", "footage"]);
 
 export async function POST(req: Request) {
-  if (!studioEnabled()) return NextResponse.json({ error: "Not found." }, { status: 404 });
+  const access = await studioRequestAccess();
+  if (access === "login") return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  if (access !== "ok") return NextResponse.json({ error: "Not found." }, { status: 404 });
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0) return NextResponse.json({ error: "Choose a video or audio file." }, { status: 400 });

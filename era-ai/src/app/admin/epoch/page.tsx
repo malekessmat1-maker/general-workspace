@@ -25,7 +25,7 @@ export default async function AdminEpochPage() {
       <h1 className="t-h1 mt-5">Epoch</h1>
       <p className="t-lead mt-4">
         {status.configured
-          ? <>Default mode <strong>{status.mode}</strong> · {status.healthy ? "reachable" : "not reachable"} at {status.url}.</>
+          ? <>Default mode <strong>{status.mode}</strong> · {status.healthy ? "reachable" : "not reachable"} at {status.url}{status.healthy && !status.authVerified ? " (auth unverified: this Epoch has no /v1/health/deep)" : ""}.</>
           : <>Not connected. Set EPOCH_API_URL and EPOCH_SERVICE_TOKEN (and EPOCH_MODE) once Epoch is deployed; until then every edit is planned by Claude.</>}{" "}
         <Link href="/admin/claude" className="underline">Claude</Link>
       </p>

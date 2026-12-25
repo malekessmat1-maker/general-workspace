@@ -159,10 +159,11 @@ export function epochExported(exportJobId: string, userId: string): void {
 export async function epochAdminStatus() {
   const cfg = epochConfig();
   if (!cfg) return { configured: false as const };
-  const healthy = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
+  // authenticated deep check: a token Epoch refuses shows as unhealthy; authVerified false = older Epoch, token unproven
+  const { healthy, authVerified } = await createEpochClient({ url: cfg.url, token: cfg.token }).deepHealth();
   const summary = await serverRpc<Record<string, unknown>>("server_epoch_summary", {}).catch(() => null);
   const training = await createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 }).trainingStats().catch(() => null);
-  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary, training };
+  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, authVerified, summary, training };
 }
 
 // ── Features: voice, dub, lipsync, languages, export (features.ts) ─────────────
