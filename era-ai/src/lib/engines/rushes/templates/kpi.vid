@@ -1,0 +1,85 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, nums, Spark, Icon, countAt, formatNum, random, pop, ease, drift } from 'rushes';
+
+// A month in four numbers: each tile flips in, its number counts up, its trend line draws, and the change
+// is stamped green or red.
+const EACH = 7;
+
+export const meta = {
+  title: 'KPI Dashboard', width: 1080, height: 1920, fps: 30, durationInFrames: 156, poster: 112,
+  sound: [[4, 'swish|slide-in', 3], [26, 'data|blip|scan', 3], [54, 'pop-in|bubble-pop', 4], [80, 'notify|success|chime', 6]],
+};
+
+export const props = {
+  title: 'This month at a glance',
+  labels: ['Views', 'Followers', 'Watch hours', 'Saves'],
+  values: [482000, 12400, 3900, 8700],
+  deltas: [32, 18, -4, 51],
+  background: '#0E1117',
+  tile: '#181D27',
+  ink: '#EEF1F6',
+  muted: '#9AA3B2',
+  up: '#34D399',
+  down: '#FB7185',
+};
+
+export const palettes = [
+  { background: '#0E1117', tile: '#181D27', ink: '#EEF1F6', muted: '#9AA3B2', up: '#34D399', down: '#FB7185' },
+  { background: '#F4F6FA', tile: '#FFFFFF', ink: '#0F172A', muted: '#55627A', up: '#047857', down: '#BE123C' },
+  { background: '#1A1206', tile: '#2A1E0C', ink: '#FFF6E5', muted: '#C9B48F', up: '#A3E635', down: '#FB923C' },
+  { background: '#EFF6F6', tile: '#FFFFFF', ink: '#0B2B2B', muted: '#4D6B6B', up: '#0F766E', down: '#B91C1C' },
+];
+
+// 482000 -> "482k"
+function shortNum(v: number) {
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (a >= 1e4) return (v / 1e3).toFixed(0) + 'k';
+  return formatNum(v, 0);
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const labels = items(p.labels).slice(0, 4);
+  while (labels.length < 4) labels.push('');
+  const vals = nums(p.values), deltas = nums(p.deltas);
+  const salt = S.seed || 'kpi';
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 7.6 : u * 6, wide ? 1 : 2, { font: 'Space Grotesk', weight: 700 });
+  const top = box.y + titleSize * (wide ? 1.7 : 2.6);
+  const g = u * 2.4;
+  const areaH = box.y + box.h - top;
+  const cols = wide ? 4 : 2, rows = wide ? 1 : 2;
+  const tw = (box.w - g * (cols - 1)) / cols, th = Math.min((areaH - g * (rows - 1)) / rows, wide ? areaH : tw * 1.25);
+  const numFs = fitSize('000.0M', tw - u * 7, portrait ? u * 11 : u * 8.6, 1, { font: 'Space Grotesk', weight: 700 });
+  const labFs = fitSize(labels.slice().sort((a, b) => b.length - a.length)[0], tw - u * 7, portrait ? u * 4.4 : u * 3.6, 1, { font: 'DM Sans', weight: 600 });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+        <Words text={p.title} size={titleSize} font="Space Grotesk" weight={700} color={p.ink} fx="rise" start={-10} stagger={3} align={wide ? 'left' : 'center'} />
+      </View>
+      {labels.map((l, i) => {
+        const at = -4 + i * EACH;
+        const s = pop(f, at, 'snappy');
+        const d = deltas[i] ?? 0;
+        const tone = d >= 0 ? p.up : p.down;
+        const v = countAt(f, vals[i] ?? 0, { start: 10 + i * EACH, dur: 44, easing: 'expo' });
+        const badge = pop(f, 52 + i * 4, 'punch');
+        // A made-up month of ups and downs that ends where the change says it should.
+        const line = Array.from({ length: 9 }, (_, k) => 50 + (d >= 0 ? 1 : -1) * k * 4 + (random(salt + ':' + i + ':' + k) - 0.5) * 14);
+        const c = i % cols, r = Math.floor(i / cols);
+        return (
+          <View key={i} style={{ position: 'absolute', left: box.x + c * (tw + g), top: top + r * (th + g), width: tw, height: th, borderRadius: u * 2.8, backgroundColor: p.tile, padding: u * 3.4, justifyContent: 'space-between',
+            opacity: f < at ? 0 : Math.min(1, s * 1.5), tilt: [(1 - s) * 70, 0], tiltDepth: 2 }}>
+            <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: labFs, color: p.muted }}>{l}</Text>
+            <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: numFs, lineHeight: 1.05, color: p.ink }}>{shortNum(v)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, alignSelf: 'flex-start', opacity: f < 52 + i * 4 ? 0 : Math.min(1, badge * 2), transform: [{ scale: 0.6 + 0.4 * badge }] }}>
+              <Icon name={d >= 0 ? 'arrow-up' : 'arrow-down'} size={labFs} color={tone} weight={3} />
+              <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: labFs, color: tone }}>{(d >= 0 ? '+' : '') + d + '%'}</Text>
+            </View>
+            <Spark values={line} w={tw - u * 7} h={th * 0.22} color={tone} width={u * 0.6} progress={ease(f, 16 + i * EACH, 70 + i * EACH, 'inOut')} />
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

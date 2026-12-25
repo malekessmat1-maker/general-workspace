@@ -15,7 +15,8 @@ import { createEpochRoutes, type EpochRoutes } from "./routes";
 import { createSupabaseGenStore } from "./store";
 import { webhookSecrets } from "./webhook";
 import { sequentialReader } from "./stream";
-import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile } from "./planner";
+import { createEpochPlanner, parseMode, type EpochMode, type EpochPlanner, type EpochRun, type FootageFile, type PreparedFootage } from "./planner";
+import { parseBrandKit, type BrandKit } from "./editing";
 
 /**
  * Epoch is on when EPOCH_API_URL and EPOCH_SERVICE_TOKEN are set (the token must match Epoch's own
@@ -27,6 +28,20 @@ export function epochConfig(): { url: string; token: string; mode: EpochMode } |
   const token = process.env.EPOCH_SERVICE_TOKEN?.trim();
   if (!url || !token || !/^https?:\/\//.test(url)) return null;
   return { url, token, mode: parseMode(process.env.EPOCH_MODE) };
+}
+
+/** The creator's brand kit, or null (also while the migration isn't applied). Also used for launch films (render/server.ts). */
+export async function brandKit(userId: string): Promise<BrandKit | null> {
+  return parseBrandKit(await serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }).catch(() => null));
+}
+
+const LOGO_CONTENT: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp" };
+
+/** The brand kit's logo, read like footage. */
+async function logo(key: string): Promise<FootageFile | null> {
+  const file = await footage(key);
+  const ext = key.split(".").pop() ?? "";
+  return file && LOGO_CONTENT[ext] ? { ...file, contentType: LOGO_CONTENT[ext] } : null;
 }
 
 /** Footage read front to back, one part at a time (the upload asks for parts in order). */
@@ -45,6 +60,31 @@ async function footage(key: string): Promise<FootageFile | null> {
   };
 }
 
+/** Which Epoch assets an export's early import started (epoch-prep/<job id>.json in Era's storage, until the plan). */
+const PREP_PREFIX = "epoch-prep/";
+const preparedStore = {
+  async get(jobId: string): Promise<PreparedFootage | null> {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return null;
+    const opened = await openStoredFile(`${PREP_PREFIX}${jobId}.json`).catch(() => null);
+    if (!opened) return null;
+    const text = await new Response(opened.stream as ReadableStream<Uint8Array>).text();
+    const p = JSON.parse(text) as PreparedFootage;
+    const ok = (v: unknown) => typeof v === "string" && /^as_[A-Za-z0-9]{1,60}$/.test(v);
+    if (p.main !== undefined && !ok(p.main)) return null;
+    if (p.takes !== undefined && (!Array.isArray(p.takes) || !p.takes.every(ok))) return null;
+    return p;
+  },
+  async set(jobId: string, p: PreparedFootage): Promise<void> {
+    const storage = getStorage();
+    if (!storage || !/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return;
+    await storage.putRecord(`${PREP_PREFIX}${jobId}.json`, p);
+  },
+  async drop(jobId: string): Promise<void> {
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(jobId)) return;
+    await getStorage()?.remove([`${PREP_PREFIX}${jobId}.json`]);
+  },
+};
+
 let cached: { key: string; planner: EpochPlanner } | null = null;
 
 export function getEpochPlanner(): EpochPlanner | null {
@@ -59,6 +99,13 @@ export function getEpochPlanner(): EpochPlanner | null {
     footage,
     record: (run: EpochRun) => serverRpc("server_epoch_record_run", { p_run: run }),
     runFor: (jobId) => serverRpc<EpochRun | null>("server_epoch_run", { p_job_id: jobId }),
+    brandKit,
+    logo,
+    readUrl: async (key, seconds) => {
+      const storage = getStorage();
+      return storage?.readUrl ? storage.readUrl(key, seconds) : null;
+    },
+    prepared: preparedStore,
   });
   cached = { key, planner };
   return planner;
@@ -74,8 +121,18 @@ export function epochHook(): EpochHook | undefined {
   if (!planner) return undefined;
   return {
     applies: (job) => planner.applies(job),
+    isLaunch: (job) => planner.isLaunch(job),
+    launch: (job) => planner.launch(job),
     modeFor: (userId) => planner.modeFor(userId),
     plan: (job) => planner.plan(job),
+    prepare(job) {
+      const run = () => planner.prepare(job).catch((err) => console.error("[epoch] early import failed:", (err as Error).message));
+      try {
+        after(run);
+      } catch {
+        void run();
+      }
+    },
     shadow(job) {
       const run = () => planner.shadow(job).catch((err) => console.error("[epoch] shadow run failed:", (err as Error).message));
       try {
@@ -104,19 +161,55 @@ export async function epochAdminStatus() {
   if (!cfg) return { configured: false as const };
   const healthy = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
   const summary = await serverRpc<Record<string, unknown>>("server_epoch_summary", {}).catch(() => null);
-  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary };
+  const training = await createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 }).trainingStats().catch(() => null);
+  return { configured: true as const, url: cfg.url, mode: cfg.mode, healthy, summary, training };
 }
 
 // ── Features: voice, dub, lipsync, languages, export (features.ts) ─────────────
 
 let health: { key: string; at: number; ok: boolean } | null = null;
+let healthCheck: { key: string; promise: Promise<boolean> } | null = null;
 
-/** Epoch's health, asked at most every 30 s per server instance. */
+/** How long a known answer is trusted: a healthy box for 2 min, a failed check for 15 s (so a recovery shows soon).
+ * The check itself allows 60 s: the engine sleeps when idle and a cold start takes up to about a minute. */
+const HEALTH_OK_MS = 120_000;
+const HEALTH_FAIL_MS = 15_000;
+/** The longest a page waits for a fresh answer before drawing with the last known one. */
+const HEALTH_WAIT_MS = 1_500;
+
+/**
+ * Epoch's health for the Voice, Clips and Studio pages. Pages render on it, so it must never hold a page change: one
+ * check at a time per server instance (concurrent requests share it), a page waits at most HEALTH_WAIT_MS, and a slow
+ * check keeps running and updates the cache for the next request. Until a first answer arrives, a slow box counts as
+ * not healthy, as before.
+ */
 async function epochHealthy(cfg: { url: string; token: string }): Promise<boolean> {
-  if (health && health.key === cfg.url && Date.now() - health.at < 30_000) return health.ok;
-  const ok = await createEpochClient({ url: cfg.url, token: cfg.token }).health();
-  health = { key: cfg.url, at: Date.now(), ok };
-  return ok;
+  const known = health?.key === cfg.url ? health : null;
+  if (known && Date.now() - known.at < (known.ok ? HEALTH_OK_MS : HEALTH_FAIL_MS)) return known.ok;
+
+  if (healthCheck?.key !== cfg.url) {
+    const promise = createEpochClient({ url: cfg.url, token: cfg.token })
+      .health()
+      .catch(() => false)
+      .then((ok) => {
+        health = { key: cfg.url, at: Date.now(), ok };
+        return ok;
+      })
+      .finally(() => {
+        if (healthCheck?.promise === promise) healthCheck = null;
+      });
+    healthCheck = { key: cfg.url, promise };
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fallback = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(known?.ok ?? false), HEALTH_WAIT_MS);
+  });
+  try {
+    return await Promise.race([healthCheck.promise, fallback]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** EPOCH_FEATURES: everyone's default features (empty = none). */
@@ -171,7 +264,28 @@ export function epochRoutes(): EpochRoutes | null {
       }
     },
     webhookSecrets: () => webhookSecrets(process.env.EPOCH_WEBHOOK_SECRET),
-    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+    siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL,
+    brand: {
+      get: (userId) => serverRpc<unknown>("server_brand_kit_get", { p_user_id: userId }),
+      set: (userId, kit) => serverRpc<unknown>("server_brand_kit_set", { p_user_id: userId, p_kit: kit }),
+    },
+    readUrl: async (key, seconds) => {
+      const storage = getStorage();
+      return storage?.readUrl ? storage.readUrl(key, seconds) : null;
+    },
+    objectSize: async (key) => (await getStorage()?.objectSize(key).catch(() => null)) ?? null,
+    youtubeKey: () => process.env.YOUTUBE_API_KEY || undefined,
+    files: {
+      async put(key, body, contentType) {
+        const storage = getStorage();
+        if (!storage) throw new Error("storage is not configured");
+        await storage.put(key, body, contentType);
+      },
+      open: (key) => openStoredFile(key),
+      async remove(keys) {
+        await getStorage()?.remove(keys);
+      },
+    },
   });
   routes = { key: cfg.url, routes: r };
   return r;
@@ -187,8 +301,8 @@ export function withEpoch<A extends unknown[]>(pick: (r: EpochRoutes) => (...arg
   };
 }
 
-/** For the chat pages: the Epoch features its plans can use (dub, export), or undefined (nothing renders). */
+/** For the chat pages: the Epoch features its plans can use (dub, export, editing), or undefined (nothing renders). */
 export async function chatEpochFeatures(account: { id: string; isAdmin: boolean }): Promise<EpochFeature[] | undefined> {
-  const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export");
-  return f.includes("dub") || f.includes("export") ? f : undefined;
+  const f = (await epochFeaturesFor(account)).filter((x) => x === "dub" || x === "lipsync" || x === "export" || x === "editing");
+  return f.includes("dub") || f.includes("export") || f.includes("editing") ? f : undefined;
 }

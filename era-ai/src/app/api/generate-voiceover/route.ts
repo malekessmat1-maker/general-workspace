@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
+import { detectLanguage } from "@/lib/voice/language";
+import { getAccount } from "@/lib/account";
 import { requirePlanFeature } from "@/lib/plan-access";
+import { getStorage } from "@/lib/storage";
+import { voiceoverKey } from "@/lib/studio/media";
+import { epochVoiceover, libraryVoiceId } from "@/lib/voice/epoch-voiceover";
 
 export const runtime = "nodejs";
 
@@ -31,8 +36,8 @@ function buildWordTimings(text: string, wordsPerSecond = 2.8) {
 }
 
 /**
- * Zero-Cost Studio Neural Voiceover Endpoint ($0.00).
- * Synthesizes MP3 narration + word-level timestamps for frame-accurate Remotion caption sync.
+ * A voiceover from a script: Era's own voice engine (designed library voices, delivery styles, any length, real word
+ * times for captions). The old free endpoints below are only a last resort when the engine isn't configured.
  */
 export async function POST(req: Request) {
   // Plan gating (lib/plan-features.ts): voice comes with a plan; checked before any work is done.
@@ -42,10 +47,53 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => ({}))) as {
       text?: string;
       voice?: string;
+      /** Keep the audio in the customer's storage (for an edit to use): the answer then carries its `key`. */
+      save?: boolean;
+      /** Delivery: narration, conversational, excited, ad, calm, whisper, dramatic, news (left out: the voice's own). */
+      style?: string;
+      language?: string;
+      speed?: number;
     };
-    const text = (body.text ?? "").trim().slice(0, 1200);
+    const text = (body.text ?? "").trim().slice(0, 5000);
     if (!text) {
       return NextResponse.json({ error: "Voiceover script text is required" }, { status: 400 });
+    }
+
+    const account = await getAccount();
+    if (account) {
+      const voice = libraryVoiceId(body.voice);
+      const made = await epochVoiceover(account.id, {
+        text,
+        voice,
+        language: body.language ?? detectLanguage(text),
+        ...(body.style ? { style: body.style.slice(0, 20) } : {}),
+        ...(typeof body.speed === "number" ? { speed: Math.min(1.4, Math.max(0.7, body.speed)) } : {}),
+      }).catch((e: unknown) => {
+        console.warn("voiceover: engine failed", e instanceof Error ? e.message : e);
+        return undefined;
+      });
+      if (made === undefined) {
+        return NextResponse.json({ error: "The voiceover couldn’t be made right now. Please try again in a minute." }, { status: 503 });
+      }
+      if (made) {
+        const duration = Math.round(made.seconds * 100) / 100;
+        const words = made.words.map((w) => ({ word: w.word, start: Math.round(w.start * 100) / 100, end: Math.round(w.end * 100) / 100 }));
+        const transcriptLine = `[0.00–${duration.toFixed(2)}] ${words.map((w) => `${w.word}@${w.start.toFixed(2)}`).join(" ")}`;
+        // Kept in the customer's storage and played from there: a long voiceover is too big to send back inline.
+        let key: string | null = null;
+        const storage = getStorage();
+        if (storage) {
+          key = voiceoverKey(account.id, voice, `${text}|${body.style ?? ""}|${body.speed ?? ""}`, "wav");
+          await storage.put(key, made.bytes, made.contentType);
+        } else if (body.save) {
+          return NextResponse.json({ error: "The voiceover couldn’t be saved right now." }, { status: 503 });
+        }
+        const audioUrl = key ? `/api/claude/asset?key=${encodeURIComponent(key)}` : `data:${made.contentType};base64,${Buffer.from(made.bytes).toString("base64")}`;
+        return NextResponse.json({
+          success: true, provider: "era-voice", cost: 0, voice, voiceLabel: voice, style: made.style, text, duration, words, transcriptLine, audioUrl,
+          ...(key ? { key } : {}),
+        });
+      }
     }
 
     const voiceKey = (body.voice ?? "adam").toLowerCase();
@@ -84,13 +132,23 @@ export async function POST(req: Request) {
     }
 
     const combined = audioBuffers.length > 0 ? Buffer.concat(audioBuffers) : null;
+    let key: string | null = null;
+    if (body.save) {
+      const account = await getAccount();
+      const storage = getStorage();
+      if (!combined || !account || !storage) {
+        return NextResponse.json({ error: "The voiceover couldn’t be made right now. Please try again in a minute." }, { status: 503 });
+      }
+      key = voiceoverKey(account.id, voiceKey, text);
+      await storage.put(key, new Uint8Array(combined), "audio/mpeg");
+    }
     const dataUrl = combined
       ? `data:audio/mpeg;base64,${combined.toString("base64")}`
       : `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(text.slice(0, 190))}`;
 
     return NextResponse.json({
       success: true,
-      provider: combined ? "era-neural-tts-free" : "google-tts-stream-free",
+      provider: combined ? "era-voice" : "era-voice-stream",
       cost: 0,
       voice: voiceKey,
       voiceLabel: profile.label,
@@ -99,9 +157,10 @@ export async function POST(req: Request) {
       words,
       transcriptLine,
       audioUrl: dataUrl,
+      ...(key ? { key } : {}),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to synthesize voiceover";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[generate-voiceover]", error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: "The voiceover couldn't be made right now. Please try again in a moment." }, { status: 500 });
   }
 }

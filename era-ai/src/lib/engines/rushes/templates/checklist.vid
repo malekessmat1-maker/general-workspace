@@ -1,0 +1,108 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Icon, Confetti, pop, ease, drift } from 'rushes';
+
+// A checklist that ticks itself off: each step is checked in turn, the bar fills, and the last tick
+// sets off the payoff.
+const START = 22;
+const STEP = 18;
+const stepsOf = (p: any) => items(p.steps).slice(0, 6);
+
+export const meta = (p: typeof props) => {
+  const list = stepsOf(p);
+  const end = START + Math.max(1, list.length) * STEP;
+  return {
+    title: 'Checklist', width: 1080, height: 1920, fps: 30, durationInFrames: end + 75, poster: end + 40,
+    sound: [...list.map((_, i) => [START + i * STEP + 4, 'tick|ui-tap|click', 4]), [end + 8, 'success|sting-win|level-up', 8]],
+  };
+};
+
+export const props = {
+  title: 'Before you post',
+  steps: ['Hook in the first second', 'Captions on', 'Cut the dead air', 'Music under the voice', 'One clear ask at the end'],
+  done: 'Ready to post',
+  background: '#EAF2EC',
+  card: '#FFFFFF',
+  ink: '#14231B',
+  accent: '#1F8A55',
+  accentInk: '#FFFFFF',
+  track: '#D5E3D9',
+};
+
+export const palettes = [
+  { background: '#EAF2EC', card: '#FFFFFF', ink: '#14231B', accent: '#1F8A55', accentInk: '#FFFFFF', track: '#D5E3D9' },
+  { background: '#16161D', card: '#22222C', ink: '#F4F4F8', accent: '#8B7CFF', accentInk: '#0E0E14', track: '#3A3A48' },
+  { background: '#FFF4E0', card: '#FFFDF8', ink: '#2A1A0A', accent: '#C2410C', accentInk: '#FFFFFF', track: '#F1E2C8' },
+  { background: '#0F2A3F', card: '#143650', ink: '#EAF4FB', accent: '#3BC4A0', accentInk: '#06231C', track: '#245273' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const list = stepsOf(p);
+  const n = Math.max(1, list.length);
+  const end = START + n * STEP;
+  const feel = S.vary('feel', ['bouncy', 'elastic', 'snappy'])!;
+  const round = S.vary('box', [0.3, 0.5, 0.18])!;
+  // Where each block goes: the title above the card, or beside it in a wide frame.
+  const titleW = wide ? box.w * 0.36 : box.w;
+  const cardX = wide ? box.x + box.w * 0.4 : box.x;
+  const cardW = wide ? box.w * 0.6 : box.w;
+  const rowH = portrait ? u * 10 : wide ? u * 8.6 : u * 7.4;
+  const boxS = rowH * 0.62;
+  const textW = cardW - u * 8 - boxS - u * 2.4;
+  const longest = list.slice().sort((a, b) => b.length - a.length)[0] || '';
+  const fs = fitSize(longest, textW, portrait ? u * 4.8 : wide ? u * 4.2 : u * 3.8, 2, { font: 'Inter', weight: 600 });
+  const done = list.reduce((a, _, i) => a + ease(f, START + i * STEP + 2, START + i * STEP + 12, 'out'), 0) / n;
+  const pill = pop(f, end + 6, 'bouncy');
+  const titleSize = fitSize(p.title, titleW, portrait ? u * 9 : wide ? u * 8 : u * 7, wide ? 3 : 2, { font: 'Outfit', weight: 800 });
+  const card = (
+    <View style={{ width: cardW, backgroundColor: p.card, borderRadius: u * 3.2, paddingHorizontal: u * 4, paddingVertical: u * 3, gap: u * 0.6, boxShadow: `0 ${u}px ${u * 4}px rgba(0,0,0,0.12)` }}>
+      {list.map((t, i) => {
+        const at = START + i * STEP;
+        const enter = pop(f, -6 + i * 3, 'soft');
+        const tick = pop(f, at, feel);
+        const now = f >= at - 6 && f < at + STEP - 4;
+        const glow = now ? Math.min(1, ease(f, at - 6, at, 'out')) * (1 - ease(f, at + STEP - 10, at + STEP - 4, 'out')) : 0;
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2.4, minHeight: rowH, paddingHorizontal: u * 1.4, borderRadius: u * 1.6, backgroundColor: glow > 0.01 ? `rgba(127,127,127,${0.12 * glow})` : 'transparent', opacity: Math.min(1, enter * 1.4), transform: [{ translateX: (1 - enter) * u * 8 }] }}>
+            <View style={{ width: boxS, height: boxS, borderRadius: boxS * round, borderWidth: u * 0.5, borderColor: f >= at ? p.accent : p.track, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute', left: -u * 0.5, top: -u * 0.5, width: boxS, height: boxS, borderRadius: boxS * round, backgroundColor: p.accent, transform: [{ scale: f >= at ? tick : 0 }] }} />
+              <Icon name="check" size={boxS * 0.7} color={p.accentInk} weight={3.4} progress={ease(f, at + 2, at + 10)} />
+            </View>
+            <Text style={{ flex: 1, fontFamily: 'Inter', fontWeight: 600, fontSize: fs, lineHeight: 1.18, color: p.ink, opacity: 1 - 0.28 * ease(f, at + 4, at + 14) }}>{t}</Text>
+          </View>
+        );
+      })}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2.4, marginTop: u * 2 }}>
+        <View style={{ flex: 1, height: u * 1.6, borderRadius: u, backgroundColor: p.track }}>
+          <View style={{ width: `${Math.round(done * 1000) / 10}%`, height: u * 1.6, borderRadius: u, backgroundColor: p.accent }} />
+        </View>
+        <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: u * 4.2, color: p.ink, minWidth: u * 13, textAlign: 'right' }}>{Math.round(done * 100) + '%'}</Text>
+      </View>
+    </View>
+  );
+  const payoff = (
+    <View style={{ alignSelf: wide ? 'flex-start' : 'center', backgroundColor: p.accent, paddingHorizontal: u * 4.4, paddingVertical: u * 1.8, borderRadius: u * 8, opacity: Math.min(1, pill * 2), transform: [{ scale: 0.4 + 0.6 * pill }, { rotate: (1 - pill) * -6 }] }}>
+      <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: portrait ? u * 6 : u * 5, color: p.accentInk }}>{p.done}</Text>
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {/* Under everything, so no piece lands on the words. */}
+      {f >= end + 4 ? <Confetti start={end + 6} dur={50} count={46} colors={[p.accent, p.ink, p.track]} x={wide ? box.x + u * 18 : S.W / 2} y={wide ? box.y + box.h * 0.62 : box.y + box.h * 0.86} spread={u * 50} salt={S.seed || 'list'} size={u * 1.4} /> : null}
+      {wide ? (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: titleW, height: box.h, justifyContent: 'center', gap: u * 5 }}>
+          <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} lh={1.02} />
+          {payoff}
+        </View>
+      ) : (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+          <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align="center" lh={1.02} />
+        </View>
+      )}
+      <View style={{ position: 'absolute', left: cardX, top: box.y, width: cardW, height: box.h, justifyContent: 'center', alignItems: 'center', paddingTop: wide ? 0 : titleSize * 2.3, gap: u * 4.4 }}>
+        {card}
+        {wide ? null : payoff}
+      </View>
+    </AbsoluteFill>
+  );
+}

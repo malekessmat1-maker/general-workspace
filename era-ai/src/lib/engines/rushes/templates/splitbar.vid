@@ -1,0 +1,78 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, pop, ease, drift } from 'rushes';
+
+// One bar, two shares: it starts even, then the split springs to the real number, the shares count to it,
+// and the takeaway lands underneath.
+const SPLIT = 16;
+
+export const meta = {
+  title: 'Percentage Split', width: 1080, height: 1920, fps: 30, durationInFrames: 156, poster: 112,
+  sound: [[SPLIT, 'swipe|slide-in|whoosh-fast', 4], [SPLIT + 22, 'tick|pop-soft', 3], [72, 'ding|notify|chime', 5]],
+};
+
+export const props = {
+  question: 'How do people watch short videos?',
+  left: 'Sound off',
+  right: 'Sound on',
+  value: 73,
+  statement: 'Caption everything.',
+  background: '#F2F0FF',
+  ink: '#1A1440',
+  leftColor: '#5B3DF5',
+  rightColor: '#FFB020',
+  leftInk: '#FFFFFF',
+  rightInk: '#1A1440',
+};
+
+export const palettes = [
+  { background: '#F2F0FF', ink: '#1A1440', leftColor: '#5B3DF5', rightColor: '#FFB020', leftInk: '#FFFFFF', rightInk: '#1A1440' },
+  { background: '#0E0E0E', ink: '#F5F5F5', leftColor: '#F5F5F5', rightColor: '#E11D48', leftInk: '#0E0E0E', rightInk: '#FFFFFF' },
+  { background: '#E9F5EF', ink: '#0B2A1C', leftColor: '#0B6E4F', rightColor: '#B7E4C7', leftInk: '#FFFFFF', rightInk: '#0B2A1C' },
+  { background: '#FFF4E6', ink: '#2B1300', leftColor: '#2B1300', rightColor: '#FF7A1A', leftInk: '#FFF4E6', rightInk: '#2B1300' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait } = S;
+  const target = Math.max(0, Math.min(100, Number(p.value) || 0));
+  const feel = S.vary('feel', ['elastic', 'bouncy', 'heavy'])!;
+  const s = pop(f, SPLIT, feel);
+  const share = 50 + (target - 50) * s;
+  const shown = Math.round(50 + (target - 50) * Math.min(1, ease(f, SPLIT, SPLIT + 24, 'expo')));
+  const end = pop(f, 70, 'snappy');
+  const qSize = fitSize(p.question, box.w, portrait ? u * 7.4 : u * 6, 2, { font: 'Archivo', weight: 800 });
+  const sSize = fitSize(p.statement, box.w, portrait ? u * 8 : u * 6.4, 2, { font: 'Archivo', weight: 800 });
+  // A tall frame stacks the shares top and bottom; otherwise they sit side by side.
+  const along = portrait ? box.h * 0.52 : box.w;
+  const across = portrait ? box.w : Math.min(box.h * 0.36, u * 34);
+  const partFont = (label: string, frac: number) => fitSize(label, (portrait ? across : along * frac) - u * 6, portrait ? u * 5.4 : u * 4.8, 2, { font: 'Archivo', weight: 700 });
+  const part = (left: boolean) => {
+    const frac = (left ? share : 100 - share) / 100;
+    const fin = (left ? target : 100 - target) / 100;
+    const label = left ? p.left : p.right;
+    const num = left ? shown : 100 - shown;
+    const ink = left ? p.leftInk : p.rightInk;
+    const big = Math.min(portrait ? across * 0.3 : along * Math.max(0.12, fin) * 0.36, portrait ? Math.max(u * 8, along * fin * 0.42) : across * 0.5);
+    return (
+      <View key={String(left)} style={{ [portrait ? 'height' : 'width']: along * frac, backgroundColor: left ? p.leftColor : p.rightColor, alignItems: 'center', justifyContent: 'center', gap: u * 0.6, paddingHorizontal: u * 2 }}>
+        {fin >= 0.08 ? <Text style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: big, lineHeight: 1, color: ink }}>{num + '%'}</Text> : null}
+        {fin >= 0.14 ? <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: partFont(label, Math.max(fin, 0.14)), color: ink, textAlign: 'center' }}>{label}</Text> : null}
+      </View>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+          <Words text={p.question} size={qSize} font="Archivo" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align="center" />
+        </View>
+        <View style={{ width: portrait ? across : along, height: portrait ? along : across, flexDirection: portrait ? 'column' : 'row', borderRadius: u * 3, overflow: 'hidden', opacity: Math.min(1, pop(f, -8, 'soft') * 1.4) }}>
+          {part(true)}
+          {part(false)}
+        </View>
+        <View style={{ opacity: Math.min(1, end * 1.6), transform: [{ translateY: (1 - end) * u * 8 }] }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: sSize, color: p.ink, textAlign: 'center' }}>{p.statement}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { getBoxLauncher } from "@/lib/box";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
+
+/** When this Worker last asked Era Box to start a transcription container (one prewarm per 45 s is plenty). */
+let lastWarm = 0;
 
 const bodySchema = z.object({
   fileName: z.string().min(1).max(255),
@@ -51,6 +55,11 @@ export async function POST(req: Request) {
     if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");
     if (size > MAX_UPLOAD_BYTES) return jsonError(413, "That file is larger than the upload limit.");
     key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  }
+  if (purpose === "footage" && Date.now() - lastWarm > 45_000) {
+    // Footage is on its way: start a transcription container now, so the job doesn't wait for one to boot.
+    lastWarm = Date.now();
+    after(() => getBoxLauncher().warm?.().catch(() => undefined));
   }
   if (storage.name === "blob") return NextResponse.json({ driver: "blob", key, contentType: type });
   const target = await storage.createUploadTarget({ key, contentType: type, size });

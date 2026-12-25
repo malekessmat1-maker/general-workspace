@@ -4,7 +4,7 @@ import { Composer } from "@/components/create/Composer";
 import { LookPill } from "@/components/looks/LookPill";
 import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
-import { OUTPUT_IDS, MODEL_NAME, type Output } from "@/lib/credits";
+import { OUTPUT_IDS, type Output } from "@/lib/credits";
 import { claudeHealth } from "@/lib/claude/server";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 
@@ -26,10 +26,10 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
       <section className="relative overflow-hidden border-b border-line">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-40 h-[28rem] bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent)]" />
         <div className="container-era relative flex flex-col items-center pb-16 pt-14 md:pt-20">
-          <p className="t-label text-accent-ink">03 — Create</p>
+          <p className="t-label text-accent-ink">Create</p>
           <h1 className="t-h1 mt-5 max-w-3xl text-center">What are we making?</h1>
           <p className="t-lead mt-5 max-w-xl text-center">
-            {MODEL_NAME} makes motion graphics from a prompt, directs the edit of your footage, cuts it for retention, animates a single graphic, or simply cuts your video. Pick a look, or let it choose.
+            Describe it in one prompt — attach footage if you have some. Era works out the steps: AI clips, a voiceover, the edit. No mode to pick.
           </p>
           <div className="mt-10 w-full max-w-3xl">
             <Composer initialOutput={initialOutput} initialLook={initialLook} studio={claudeHealth().mode !== "off"} />
@@ -39,8 +39,8 @@ export default async function CreatePage({ searchParams }: PageProps<"/create">)
 
       <section aria-labelledby="pricing-note" className="container-era grid gap-6 py-12 md:grid-cols-3">
         <h2 id="pricing-note" className="sr-only">How credits work</h2>
-        <Note title="Website samples included" body={`${LITE} credits on Lite or Medium for any website sample style — captions, pop-ups, motion graphics, retention edits, and transitions.`} />
-        <Note title="Lite, Medium & High (Pro)" body={`Choose Lite or Medium for ${LITE} credits, or High (VIVI Pro) for complex multi-layered tasks at ${HIGH} credits. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change.`} />
+        <Note title="An edit" body={`${LITE} credits (Lite or Medium), or ${HIGH} on High for complex, many-layered work. The first ${FREE_REVISIONS_PER_EXPORT} changes to each video are free, then ${displayCredits(CREDIT_TENTHS.revision)} credits a change.`} />
+        <Note title="AI clips and voiceovers" body="When your prompt asks for AI clips, Era shows what they cost before anything starts. Credits for a clip that fails are returned." />
         <Note title="Plans" body="There’s no free tier: choose a plan to get credits." link={{ href: "/pricing", label: "See pricing" }} />
       </section>
 

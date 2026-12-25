@@ -1,0 +1,15 @@
+/*
+ * Every utility the app uses, for the signed-in app screens (imported by AuthBoundary). It loads after globals.css,
+ * which carries the base styles, theme variables and only the utilities marketing pages use; this sheet orders all
+ * utilities itself, so on app pages it decides the cascade exactly as the single sheet did before.
+ */
+@import "tailwindcss/theme.css" layer(theme) theme(reference);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "../../app/tokens.css" theme(reference);
+@source not "../../../sandbox";
+@source not "../../../box";
+@source not "../../../convex";
+@source not "../../../tests";
+@source not "../../../scripts";
+@source not "../../../docs";
+@source not "../../../public";

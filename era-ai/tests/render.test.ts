@@ -143,7 +143,7 @@ test("real full-motion plan (16:9, 55 s talking head): the spec matches the plan
 test("the same plan as hybrid: graphics become cards over the footage; as caption-only: only text pops stay", () => {
   const hybrid = buildRenderSpec({ plan: realPlan, kind: "hybrid", aspect: "9:16", hasFootage: true, transcript: realTranscript });
   assert.ok(hybrid.scenes.every((s) => !s.fullFrame));
-  assert.deepEqual(hybrid.safe, { top: 0.12, bottom: 0.18, left: 0.06, right: 0.06 });
+  assert.deepEqual(hybrid.safe, { top: 0.12, bottom: 0.2, left: 0.06, right: 0.14 }); // vertical: TikTok's buttons and description
   const captions = buildRenderSpec({ plan: realPlan, kind: "caption_only", aspect: "9:16", hasFootage: true, transcript: realTranscript });
   assert.deepEqual(captions.scenes.map((s) => s.type), ["text"]);
 });
@@ -318,6 +318,24 @@ test("service: repeat clicks start one render; a failure is retried free on the 
   assert.ok(again.ok && !again.started && again.render.status === "done");
 });
 
+test("service: \"no sfx\" in the customer's words wins over the sound pack the chat sends by itself", async () => {
+  const input = (prompt: string, extra = {}) => ({ kind: "full_motion" as const, type: "export" as const, prompt: `${prompt}\n\nSFX slot: whoosh_hit\n\nFormat: 16:9`, sfxPack: "whoosh_hit", media: { key: "uploads/u1/2026-10-19/a.mov" }, ...extra });
+  const rev = (id: string, parent: string, prompt: string, extra = {}) => job({ id, job_type: "revision", parent_job_id: parent, input: { ...input(prompt, extra), type: "revision" } });
+  const { store } = fakeStore([
+    job({ id: "loud", input: input("cut the dead air") }), job({ id: "quiet", input: input("cut the dead air, i dont want any sfx") }),
+    rev("quiet-more", "quiet", "bigger captions"), rev("quiet-back", "quiet", "add sfx on the cuts"),
+    rev("later-more", "loud", "bigger captions", { noSfx: true }), // "no sfx" was said in a change between these two
+  ]);
+  const sounds: Record<string, number> = {};
+  const service = createRenderService({ store, runner: async (r, _t, spec) => {
+    sounds[r.plan_job_id] = spec.sfx?.length ?? 0;
+    return { sandbox: "s" };
+  } });
+  for (const id of ["loud", "quiet", "quiet-more", "quiet-back", "later-more"]) assert.ok((await service.start("u1", id)).ok, id);
+  assert.ok(sounds.loud > 0 && sounds["quiet-back"] > 0, JSON.stringify(sounds));
+  assert.deepEqual([sounds.quiet, sounds["quiet-more"], sounds["later-more"]], [0, 0, 0]);
+});
+
 test("service: a revision renders its own plan with the export's footage and shape; refusals say why", async () => {
   const revisedPlan = JSON.stringify({ ...realPlan, captions: realPlan.captions.slice(0, 3) });
   const jobs = [
@@ -405,4 +423,90 @@ test("service: preview gives the chat's player the exact spec and media a render
   assert.equal(mediaCalls, 1);
   assert.equal(renders.size, 0);
   assert.deepEqual(await service.preview("u2", "rev"), { ok: false, code: "not_found", reason: "That plan was not found." });
+});
+
+test("service: AI clips and a voiceover made from the same prompt go into the render; someone else's are ignored", async () => {
+  const input = {
+    kind: "full_motion" as const, type: "export" as const, prompt: "Cut the dead air\n\nFormat: 16:9", media: { key: "uploads/u1/2026-10-19/a.mov" },
+    attachments: [
+      { kind: "video" as const, key: "results/u1/shots/s1.mp4", name: "AI clip 1 — a sunset" },
+      { kind: "video" as const, key: "results/u2/shots/s9.mp4", name: "AI clip 2 — not mine" },
+    ],
+    voiceover: { key: "results/u1/voiceovers/v.mp3", text: "Golden hour hits different", voice: "adam" },
+  };
+  const { store } = fakeStore([job({ input })]);
+  let seen: Parameters<Parameters<typeof createRenderService>[0]["runner"]>[2] | null = null;
+  const service = createRenderService({ store, runner: async (_r, _t, spec) => {
+    seen = spec;
+    return { sandbox: "s" };
+  } });
+  assert.ok((await service.start("u1", "exp")).ok);
+  const keys = seen!.scenes.flatMap((s) => (s.media?.key ? [s.media.key] : []));
+  assert.deepEqual(keys, ["results/u1/shots/s1.mp4"]);
+  assert.equal(seen!.voiceover?.key, "results/u1/voiceovers/v.mp3");
+  assert.equal(seen!.voiceover?.text, "Golden hour hits different");
+});
+
+test("service: a finished plan renders ahead; asking for it then reuses that render; one per project at a time", async () => {
+  const revisedPlan = JSON.stringify({ ...realPlan, captions: realPlan.captions.slice(0, 3) });
+  const jobs = [
+    job({}),
+    job({ id: "rev", job_type: "revision", parent_job_id: "exp", input: { kind: "full_motion", type: "revision", prompt: "fewer captions" }, output: revisedPlan }),
+    job({ id: "ana", job_type: "analysis" }),
+    job({ id: "fail", status: "failed", output: null }),
+  ];
+  const { store } = fakeStore(jobs);
+  let ran = 0;
+  const service = createRenderService({ store, runner: async () => (ran++, { sandbox: "s" }) });
+  assert.deepEqual(await service.prerender("u1", jobs[0]), { started: true, reason: "started" });
+  // The customer asks: the render made ahead comes back, nothing new starts.
+  const asked = await service.start("u1", "exp");
+  assert.ok(asked.ok && !asked.started);
+  assert.equal(ran, 1);
+  // A revision while the export is still rendering waits (it renders when asked, or ahead once the project is free).
+  assert.equal((await service.prerender("u1", jobs[1])).started, false);
+  assert.equal(ran, 1);
+  // Analyses and failed plans are never rendered; a throwing store never throws out of prerender.
+  assert.equal((await service.prerender("u1", jobs[2])).started, false);
+  assert.equal((await service.prerender("u1", jobs[3])).started, false);
+  const broken = createRenderService({ store: { ...store, forJob: async () => { throw new Error("db down"); } }, runner: async () => ({ sandbox: "s" }) });
+  assert.equal((await broken.prerender("u1", jobs[0])).started, false);
+});
+
+test("service: a hand edit (manual editor) renders its own timeline, rebuilt against the plan it came from", async () => {
+  const edit = {
+    aspect: "1:1",
+    segments: [{ srcIn: 2, frames: 45, zoom: 1, look: "mono" }, { srcIn: 10, frames: 30, zoom: 1.3, speed: 2 }],
+    captions: [{ start: 0.2, end: 1, text: "edited by hand", style: "minimal", words: [] }],
+    scenes: [],
+    transitions: [{ at: 1.5, kind: "flash" }],
+  };
+  const manual = job({
+    id: "man", job_type: "revision", parent_job_id: "exp", credits_tenths: 0,
+    input: { kind: "full_motion", type: "revision", prompt: "Edited by hand", manual: { from: "exp", spec: edit } },
+  });
+  const { store } = fakeStore([job({}), manual]);
+  let rendered: import("../sandbox/render/src/types.ts").RenderSpec | null = null;
+  const service = createRenderService({ store, runner: async (_r, _t, spec, mediaKey) => {
+    rendered = spec;
+    assert.equal(mediaKey, "uploads/u1/2026-10-19/a.mov");
+    return { sandbox: "s" };
+  } });
+  const r = await service.start("u1", "man");
+  assert.ok(r.ok && r.started);
+  const s = rendered as unknown as import("../sandbox/render/src/types.ts").RenderSpec;
+  assert.equal(s.aspect, "1:1");
+  assert.equal(s.segments.length, 2);
+  assert.equal(s.segments[0].look, "mono");
+  assert.equal(s.segments[1].srcOut, 12); // 30 frames at 2x
+  assert.equal(s.durationInFrames, 75);
+  assert.equal(s.captions[0].text, "edited by hand");
+  assert.deepEqual(s.transitions, [{ at: 1.5, kind: "flash" }]);
+
+  // An edit claiming another project's plan is refused.
+  const stray = job({ id: "stray", job_type: "revision", parent_job_id: "exp", input: { kind: "full_motion", type: "revision", prompt: "x", manual: { from: "other", spec: edit } } });
+  const other = job({ id: "other", parent_job_id: null });
+  const { store: s2 } = fakeStore([job({}), stray, other]);
+  const refused = await createRenderService({ store: s2, runner: async () => ({ sandbox: "s" }) }).start("u1", "stray");
+  assert.equal(refused.ok, false);
 });

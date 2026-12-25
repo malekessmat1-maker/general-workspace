@@ -22,6 +22,8 @@ export type PlanFeature =
   | "assistant"
   /** 4K exports. COMING: Era renders at 1080p today, so nothing exports 4K yet; the gate is here for when it does. */
   | "4k"
+  /** The editable project: the edit as a Premiere / Resolve / Final Cut timeline with its media (/api/editor/project). Same plan as 4K. */
+  | "project_export"
   /** Lip sync on top of a dub (Epoch `lipsync`). */
   | "lipsync"
   /** The developer REST API (/api/v1) and creating API keys for your own code. */
@@ -34,6 +36,7 @@ export const FEATURE_MIN_PLAN: Readonly<Record<PlanFeature, PlanId>> = {
   ai_shots_top: "feature",
   assistant: "sequence",
   "4k": "sequence",
+  project_export: "sequence",
   lipsync: "feature",
   api: "feature",
 };
@@ -46,6 +49,7 @@ export const FEATURE_LABEL: Readonly<Record<PlanFeature, string>> = {
   ai_shots_top: "Top-quality AI shots",
   assistant: "Making videos from your AI assistant",
   "4k": "4K exports",
+  project_export: "Editable project exports (Premiere Pro, DaVinci Resolve, Final Cut Pro)",
   lipsync: "Lip sync",
   api: "The developer API and API keys",
 };
@@ -64,7 +68,7 @@ export function planAllows(plan: string | null | undefined, feature: PlanFeature
   return planRank(plan) >= PLAN_ORDER.indexOf(FEATURE_MIN_PLAN[feature]);
 }
 
-const PLURAL: ReadonlySet<PlanFeature> = new Set(["voice", "ai_shots", "ai_shots_top", "4k", "api"]);
+const PLURAL: ReadonlySet<PlanFeature> = new Set(["voice", "ai_shots", "ai_shots_top", "4k", "project_export", "api"]);
 
 const planName = (id: PlanId) => plans.find((p) => p.id === id)?.name ?? id;
 

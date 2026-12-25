@@ -1,0 +1,103 @@
+import { AbsoluteFill, View, Text, Svg, Path, Line, Circle, useStage, Words, fitSize, Typed, countAt, formatNum, arc, pop, ease, drift } from 'rushes';
+
+// A savings calculator: the two inputs type themselves in, the gauge needle swings up and settles, and the
+// yearly total rings up.
+const ONE = 10;
+const TWO = 30;
+const SWING = 52;
+
+export const meta = {
+  title: 'ROI Calculator', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 130,
+  sound: [[ONE, 'typing|keys|key-press', 3], [TWO, 'typing|keys|key-press', 3], [SWING, 'charge|power-up|whoosh', 4], [SWING + 34, 'ka-ching|cash|jackpot', 8]],
+};
+
+export const props = {
+  title: 'What it saves you',
+  inputOne: 'Hours saved a week',
+  valueOne: 6,
+  inputTwo: 'Your hourly rate',
+  valueTwo: 50,
+  prefix: '$',
+  weeks: 52,
+  result: 'saved a year',
+  background: '#0D1B1E',
+  card: '#13282C',
+  ink: '#E8F6F3',
+  muted: '#8FB3AD',
+  accent: '#2DD4BF',
+  needle: '#F59E0B',
+};
+
+export const palettes = [
+  { background: '#0D1B1E', card: '#13282C', ink: '#E8F6F3', muted: '#8FB3AD', accent: '#2DD4BF', needle: '#F59E0B' },
+  { background: '#F6F4EF', card: '#FFFFFF', ink: '#1E1B16', muted: '#4F4A3F', accent: '#0F766E', needle: '#C2410C' },
+  { background: '#130F26', card: '#1E1838', ink: '#F1EDFF', muted: '#ABA2D1', accent: '#A78BFA', needle: '#F472B6' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const a = Number(p.valueOne) || 0, b = Number(p.valueTwo) || 0, w = Number(p.weeks) || 1;
+  const total = a * b * w;
+  const reach = S.vary('reach', [0.78, 0.84, 0.72])!;
+  // The needle: up from the left end, overshooting and settling like a real dial.
+  const t = Math.max(0, (f - SWING) / 30);
+  const angle = -90 + 180 * reach * (f < SWING ? 0 : 1 - Math.exp(-3.4 * t) * Math.cos(9 * t));
+  const v = countAt(f, total, { start: SWING, dur: 34, easing: 'expo' });
+  const land = pop(f, SWING + 34, 'punch');
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6, 2, { font: 'Outfit', weight: 800 });
+  const colW = wide ? box.w * 0.48 : box.w;
+  const fieldFs = portrait ? u * 4.6 : u * 3.8;
+  const gw = wide ? box.w * 0.46 : Math.min(box.w, portrait ? box.w : box.h * 0.6);
+  const gr = gw / 2 - u * 3;
+  const gh = gr + u * 6;
+  const resFs = fitSize(p.prefix + formatNum(total, 0), colW, portrait ? u * 14 : u * 11, 1, { font: 'Outfit', weight: 800 });
+  const row = (label: string, value: number, at: number, unit: string) => (
+    <View style={{ gap: u, opacity: Math.min(1, pop(f, at - 8, 'soft') * 1.5) }}>
+      <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: fieldFs * 0.86, color: p.muted }}>{label}</Text>
+      <View style={{ borderWidth: u * 0.4, borderColor: f >= at && f < at + 18 ? p.accent : p.muted, borderRadius: u * 1.6, paddingHorizontal: u * 2.4, paddingVertical: u * 1.4, flexDirection: 'row' }}>
+        <Typed text={unit + String(value)} start={at} cps={8} caret={f >= at - 4 && f < at + 18} caretColor={p.accent} style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: fieldFs * 1.2, color: p.ink }} />
+      </View>
+    </View>
+  );
+  const ticks = Array.from({ length: 11 }, (_, i) => -90 + i * 18);
+  const gauge = (
+    <View style={{ width: gw, height: gh, alignItems: 'center' }}>
+      <Svg width={gw} height={gh} viewBox={`0 0 ${gw} ${gh}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Path d={arc(gw / 2, gr + u * 3, gr, -90, 90)} fill="none" stroke={p.muted} strokeWidth={u * 2.2} strokeLinecap="round" opacity={0.35} />
+        <Path d={arc(gw / 2, gr + u * 3, gr, -90, 90)} fill="none" stroke={p.accent} strokeWidth={u * 2.2} strokeLinecap="round" progress={Math.max(0, Math.min(1, (angle + 90) / 180))} />
+        {ticks.map((d, i) => {
+          const r0 = gr - u * 4.2, r1 = gr - u * (i % 5 === 0 ? 7 : 5.6);
+          const rad = (d * Math.PI) / 180;
+          return <Line key={i} x1={gw / 2 + r0 * Math.sin(rad)} y1={gr + u * 3 - r0 * Math.cos(rad)} x2={gw / 2 + r1 * Math.sin(rad)} y2={gr + u * 3 - r1 * Math.cos(rad)} stroke={p.muted} strokeWidth={u * 0.5} />;
+        })}
+        <Line x1={gw / 2} y1={gr + u * 3} x2={gw / 2 + (gr - u * 6) * Math.sin((angle * Math.PI) / 180)} y2={gr + u * 3 - (gr - u * 6) * Math.cos((angle * Math.PI) / 180)} stroke={p.needle} strokeWidth={u * 1.2} strokeLinecap="round" />
+        <Circle cx={gw / 2} cy={gr + u * 3} r={u * 2.4} fill={p.needle} />
+      </Svg>
+    </View>
+  );
+  const result = (
+    <View style={{ alignItems: wide ? 'flex-start' : 'center', opacity: ease(f, SWING - 4, SWING + 4) }}>
+      <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: resFs, lineHeight: 1.05, color: p.accent, transform: [{ scale: 1 + 0.08 * land * (1 - ease(f, SWING + 42, SWING + 56)) }] }}>{p.prefix + formatNum(v, 0)}</Text>
+      <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: portrait ? u * 5 : u * 4, color: p.ink }}>{p.result}</Text>
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', alignItems: wide ? 'center' : 'stretch' }}>
+        <View style={{ width: colW, gap: portrait ? u * 4 : u * 3 }}>
+          <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align={wide ? 'left' : 'center'} />
+          <View style={{ backgroundColor: p.card, borderRadius: u * 3, padding: u * 3.4, gap: u * 2.6, flexDirection: portrait || wide ? 'column' : 'row', transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+            <View style={{ flex: portrait || wide ? 0 : 1 }}>{row(p.inputOne, a, ONE, '')}</View>
+            <View style={{ flex: portrait || wide ? 0 : 1 }}>{row(p.inputTwo, b, TWO, p.prefix)}</View>
+          </View>
+          {wide ? result : null}
+        </View>
+        <View style={{ alignItems: 'center', gap: u * 2 }}>
+          {gauge}
+          {wide ? null : result}
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

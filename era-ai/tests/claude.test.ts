@@ -289,6 +289,28 @@ test("service: a revision inherits the export's kind and transcript, runs on Son
   assert.deepEqual(other, { ok: false, code: "invalid_parent", reason: "that export was not found" });
 });
 
+test("service: a revision knows whether the chat so far asks for no sound effects", async () => {
+  const store = fakeStore();
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const exp = await service.submit({ userId: "u", kind: "full_motion", type: "export", prompt: "an explainer, no sfx", sfxPack: "whoosh_hit" });
+  assert.ok(exp.ok);
+  const revise = (prompt: string) => service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt, sfxPack: "whoosh_hit" });
+  assert.ok((await revise("make the title bigger")).ok);
+  assert.ok((await revise("add sfx on the cuts")).ok);
+  assert.deepEqual(store.starts.map((s) => s.input.noSfx), [undefined, true, false]);
+});
+
+test("service: a change sent without a sound pack keeps the chat's last one, not the export's", async () => {
+  const store = fakeStore();
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const exp = await service.submit({ userId: "u", kind: "full_motion", type: "export", prompt: "an explainer", sfxPack: "whoosh_hit" });
+  assert.ok(exp.ok);
+  const revise = (prompt: string, sfxPack?: string) => service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt, sfxPack });
+  assert.ok((await revise("yellow captions", "none")).ok);
+  assert.ok((await revise("bigger captions")).ok);
+  assert.deepEqual(store.starts.map((s) => [s.input.sfxPack, s.input.noSfx]), [["whoosh_hit", undefined], ["none", true], ["none", true]]);
+});
+
 test("service: frames are only sent for reference-video analysis", async () => {
   const store = fakeStore();
   const service = createClaudeService({ store, client: createMockClaude() });
@@ -365,4 +387,39 @@ test("revisions: a clarification reply is not a plan, so it never replaces the c
   assert.equal(isPlan('{"error":"say what to change"}'), false);
   assert.equal(isPlan("not json"), false);
   assert.equal(isPlan(null), false);
+});
+
+test("service: Epoch's plan that can't be stored falls back to Claude instead of leaving the job running", async () => {
+  const store = fakeStore();
+  const realFinish = store.finishJob.bind(store);
+  let calls = 0;
+  store.finishJob = async (a) => {
+    calls++;
+    if (calls === 1) throw new Error("server_claude_finish_job: Value is too large");
+    return realFinish(a);
+  };
+  const epoch = {
+    applies: () => true,
+    modeFor: async () => "on" as const,
+    plan: async () => JSON.stringify({ title: "e", clips: [{ in: 0, out: 1 }], captions: [] }),
+    shadow: () => undefined,
+  };
+  const client = createMockClaude();
+  const service = createClaudeService({ store, client, epoch });
+  const r = await service.submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "Captions", transcript: "0.0 hi" });
+  assert.ok(r.ok);
+  assert.equal(r.job.status, "succeeded");
+  assert.equal(client.calls, 1, "Claude planned after Epoch's plan couldn't be stored");
+});
+
+test("service: an Epoch plan longer than the store keeps goes to Claude, never cut mid-JSON", async () => {
+  const { MAX_STORED_OUTPUT } = await import("../src/lib/claude/service.ts");
+  const store = fakeStore();
+  const big = JSON.stringify({ title: "e", clips: [{ in: 0, out: 1 }], captions: [], pad: "x".repeat(MAX_STORED_OUTPUT) });
+  const epoch = { applies: () => true, modeFor: async () => "on" as const, plan: async () => big, shadow: () => undefined };
+  const client = createMockClaude();
+  const r = await createClaudeService({ store, client, epoch }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "Captions", transcript: "0.0 hi" });
+  assert.ok(r.ok && r.job.status === "succeeded");
+  assert.equal(client.calls, 1);
+  assert.ok(store.finishes.every((f) => (f.output ?? "").length <= MAX_STORED_OUTPUT));
 });

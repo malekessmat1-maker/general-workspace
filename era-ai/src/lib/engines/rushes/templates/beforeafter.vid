@@ -1,0 +1,96 @@
+import { AbsoluteFill, View, Text, Svg, Path, useStage, Words, fitSize, pop, ease, drift } from 'rushes';
+
+// One frame, two states side by side: the handle pushes the before across the frame, then pulls back
+// to the middle to uncover the after, and rests there.
+export const meta = {
+  title: 'Before / After', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 120,
+  sound: [[10, 'swipe|swish'], [40, 'swipe|whoosh', 5], [66, 'sparkle|magic|shimmer-sweep', 6]],
+};
+
+export const props = {
+  title: 'Same footage, two edits',
+  beforeLabel: 'Before',
+  before: 'Three hours on a timeline, no captions',
+  afterLabel: 'After',
+  after: 'Cut, captioned and exported in ten minutes',
+  background: '#0F1115',
+  beforePanel: '#2A2D35',
+  beforeInk: '#E1E4EA',
+  afterPanel: '#FFE8D6',
+  afterInk: '#2B1B10',
+  accent: '#C2410C',
+};
+
+export const palettes = [
+  { background: '#0F1115', beforePanel: '#2A2D35', beforeInk: '#E1E4EA', afterPanel: '#FFE8D6', afterInk: '#2B1B10', accent: '#C2410C' },
+  { background: '#F6F6F4', beforePanel: '#D9D9D6', beforeInk: '#2A2A2A', afterPanel: '#1D3557', afterInk: '#F1FAEE', accent: '#D62839' },
+  { background: '#0B132B', beforePanel: '#3A506B', beforeInk: '#F0F4F8', afterPanel: '#E0FBFC', afterInk: '#0B132B', accent: '#1F7A78' },
+];
+
+// Bars like clips on a timeline: scattered before, in order after.
+function Clips({ w, h, tidy, color }: { w: number; h: number; tidy: boolean; color: string }) {
+  return (
+    <View style={{ width: w, height: h, gap: h * 0.12 }}>
+      {[0, 1, 2].map((r) => (
+        <View key={r} style={{ flexDirection: 'row', gap: w * 0.02, height: h * 0.25 }}>
+          {(tidy ? [0.3, 0.25, 0.3] : [0.12, 0.3, 0.06, 0.2, 0.1]).map((x, i) => <View key={i} style={{ width: w * (tidy ? x : x * (1 + ((r + i) % 3) * 0.15)), borderRadius: h * 0.05, backgroundColor: color, opacity: tidy ? 0.85 : 0.35 + ((r * 3 + i) % 4) * 0.12, marginLeft: !tidy && i === 0 ? w * 0.05 * r : 0 }} />)}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const knob = S.vary('knob', [6, 2.4, 6])!; // the handle: round, or a rounded square
+  const { f, u, box, portrait } = S;
+  const fx = box.x, fy = box.y + u * 14, fw = box.w, fh = box.h - u * 14;
+  // Where the handle is: 0.5 is the middle; near 1 the before fills the frame.
+  const k = f < 10 ? 0.5 : f < 28 ? ease(f, 10, 28, 'inOut', 0.5, 0.97) : f < 40 ? 0.97 : f < 66 ? ease(f, 40, 66, 'inOut', 0.97, 0.5) : 0.5 + drift(f, 0.18, 0.006);
+  const along = portrait ? fh : fw;
+  const cut = k * along;
+  const half = (before: boolean) => {
+    const tw = portrait ? fw - u * 8 : fw / 2 - u * 10;
+    const text = before ? p.before : p.after;
+    const size = fitSize(text, tw, portrait ? u * 7.2 : u * 5.8, 3, { font: 'DM Sans', weight: 700 });
+    const ink = before ? p.beforeInk : p.afterInk;
+    // Each side's words stay on their own half, so they are whole whenever the handle rests in the middle;
+    // they drift a little with the handle, so nothing sits still half-hidden while it moves.
+    const area: any = portrait ? { left: u * 4, right: u * 4, top: before ? u * 4 : fh / 2 + u * 4, height: fh / 2 - u * 8 } : { top: u * 5, bottom: u * 5, left: before ? u * 5 : fw / 2 + u * 5, width: fw / 2 - u * 10 };
+    const slide = (k - 0.5) * u * 16;
+    return (
+      <View style={{ position: 'absolute', ...area, justifyContent: 'center', gap: u * 2.6, transform: portrait ? [{ translateY: slide }] : [{ translateX: slide }] }}>
+        <View style={{ alignSelf: 'flex-start', backgroundColor: before ? ink : p.accent, paddingHorizontal: u * 2.2, paddingVertical: u * 0.8, borderRadius: u * 5 }}>
+          <Text style={{ fontFamily: 'DM Sans', fontWeight: 800, fontSize: u * 3.8, color: before ? p.beforePanel : '#FFFFFF', textTransform: 'uppercase', letterSpacing: u * 0.25 }}>{before ? p.beforeLabel : p.afterLabel}</Text>
+        </View>
+        <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: size, lineHeight: 1.12, color: ink }}>{text}</Text>
+        <Clips w={Math.min(tw, u * 56)} h={u * 11} tidy={!before} color={ink} />
+      </View>
+    );
+  };
+  const enter = pop(f, -8, 'soft');
+  const region = (before: boolean): any => portrait
+    ? (before ? { left: 0, right: 0, top: 0, height: cut } : { left: 0, right: 0, top: cut, bottom: 0 })
+    : (before ? { top: 0, bottom: 0, left: 0, width: cut } : { top: 0, bottom: 0, left: cut, right: 0 });
+  const inner = (before: boolean): any => portrait ? { left: 0, width: fw, top: before ? 0 : -cut, height: fh } : { top: 0, height: fh, left: before ? 0 : -cut, width: fw };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={fitSize(p.title, box.w, portrait ? u * 7 : u * 5.6, 1, { font: 'Fraunces', weight: 700 })} font="Fraunces" weight={700} color={p.beforeInk} fx="fade" start={-10} align="center" />
+      </View>
+      <View style={{ position: 'absolute', left: fx, top: fy, width: fw, height: fh, borderRadius: u * 3, overflow: 'hidden', opacity: Math.min(1, enter * 1.5), transform: [{ scale: 0.94 + 0.06 * enter }] }}>
+        {[true, false].map((b) => (
+          <View key={String(b)} style={{ position: 'absolute', ...region(b), overflow: 'hidden', backgroundColor: b ? p.beforePanel : p.afterPanel }}>
+            <View style={{ position: 'absolute', ...inner(b) }}>{half(b)}</View>
+          </View>
+        ))}
+        <View style={{ position: 'absolute', ...(portrait ? { left: 0, right: 0, top: cut - u * 0.4, height: u * 0.8 } : { top: 0, bottom: 0, left: cut - u * 0.4, width: u * 0.8 }), backgroundColor: '#FFFFFF' }} />
+        <View style={{ position: 'absolute', ...(portrait ? { left: fw / 2 - u * 6, top: cut - u * 6 } : { top: fh / 2 - u * 6, left: cut - u * 6 }), width: u * 12, height: u * 12, borderRadius: u * knob, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', boxShadow: `0 ${u * 0.6}px ${u * 2}px rgba(0,0,0,0.35)` }}>
+          <Svg width={u * 7} height={u * 7} viewBox="0 0 24 24" style={{ transform: [{ rotate: portrait ? 90 : 0 }] }}>
+            <Path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke={p.accent} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

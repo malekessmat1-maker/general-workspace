@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { business, legalPlaceholder, site, TAX_NOTE } from "@/content/site";
+import { business, site, TAX_NOTE } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Legal notice",
@@ -16,11 +16,23 @@ export default function LegalNoticePage() {
       <section>
         <h2>Operator</h2>
         <p>
-          {business.owner ?? legalPlaceholder.owner}
+          {business.owner ? (
+            <>
+              {business.owner}
+              <br />
+              trading as {business.tradingName}, a {business.form}
+            </>
+          ) : (
+            <>
+              {business.tradingName}, a {business.form}
+            </>
+          )}
           <br />
-          trading as {business.tradingName}, a {business.form}
-          <br />
-          {business.address ?? legalPlaceholder.address}
+          {business.address ?? (
+            <>
+              {business.city}, {business.country}. Full postal address on request: {mail}
+            </>
+          )}
         </p>
       </section>
 

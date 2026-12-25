@@ -1,4 +1,5 @@
 import type { EpochPlatform, EpochStyle, EpochTranscript, EtsTimeline } from "./convert.ts";
+import { MY_STYLE_ID, MY_STYLE_NAME, type EpochBrand, type LibraryStyle, type MusicChoice, type StyleFamily } from "./editing.ts";
 
 /**
  * Era's server talking to Epoch's control plane. It acts for one user at a time with Epoch's service token
@@ -18,6 +19,46 @@ export class EpochError extends Error {
   }
 }
 
+export type EpochEditRequest = {
+  assetId: string;
+  /** A base pack or a style-library id (`cap-0042`, `hyb-0398` …). */
+  style: EpochStyle | string;
+  platform: EpochPlatform;
+  prompt: string;
+  transcript?: EpochTranscript;
+  idempotencyKey: string;
+  targetSeconds?: number;
+  brand?: EpochBrand;
+  title?: string;
+  music?: MusicChoice;
+  editorial?: boolean;
+  /** Joined takes stay in their joined order (left out: what the join said). */
+  keepOrder?: boolean;
+  /** The customer's own b-roll: asset ids of their uploaded videos, ready on Epoch (cutaways). */
+  broll?: string[];
+  /** Stock b-roll cutaways from Epoch's library; left out, Epoch's default (on unless `broll` is given). */
+  stockBroll?: boolean;
+};
+export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
+/** The learned style's sliders (Epoch my_style.TWEAKS): each optional, 1.0 / the measured value = as learned. */
+export type EpochStyleTweaks = { pace?: number; caption_size?: number; zooms?: number; music_db?: number; sfx?: "learned" | "off" | "cuts" | "pops" | "both" };
+/** A saved style on Epoch; `learned` is set once the creator taught it from their videos. */
+export type EpochMyStyle = {
+  name: string;
+  learned?: {
+    status: "queued" | "measuring" | "ready" | "failed";
+    videos: string[];
+    measured: number;
+    progress: number;
+    error?: string | null;
+    notes?: string[];
+    card: string[];
+    tweaks: EpochStyleTweaks;
+    profile?: Record<string, unknown> | null;
+    pack?: { id: string; music?: { gain_db?: number } } & Record<string, unknown> | null;
+  } | null;
+};
+
 export type EpochEdit = { id: string; timeline: EtsTimeline; critique: { score: number; summary?: string }; valid: boolean };
 type Asset = { id: string; status: string; error?: string | null };
 type UploadInit = { asset_id: string; upload_id: string; part_size: number; part_count: number; parts: { number: number; url: string }[] };
@@ -26,10 +67,42 @@ export type EpochLanguage = { code: string; name: string; script?: string; rtl?:
 export type EpochConsentScript = { voice_name: string; language: string; script: string; challenge: string; expires_at: string | number; tips?: string };
 export type EpochVoice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; sample_seconds?: number | null; created_at: string; revoked_at?: string | null };
 export type EpochGenJob = { job_id: string; status_url: string; credits: number };
+/** Era's designed voices (GET /v1/voices/library): none is a clone of anyone. */
+export type EpochLibraryVoice = { id: string; name: string; gender: string; age: string; accent: string; language: string; tags: string[]; default_style: string; sample_url: string | null };
+export type EpochVoiceLibrary = { voices: EpochLibraryVoice[]; styles: { id: string; label: string }[] };
+export type EpochVoiceoverRequest = { text: string; voice?: string; voiceId?: number; language?: string; style?: string; speed?: number; idempotencyKey?: string };
 export type EpochJobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
-export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; result: Record<string, unknown> | null };
-export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; download_url?: string; download_expires_in?: number };
+export type EpochJob = { id: string; kind: string; state: EpochJobState | string; progress: number; error: string | null; resumed?: boolean; result: Record<string, unknown> | null };
+export type EpochExport = { id: string; timeline_id: string; state: EpochJobState | string; progress: number; error: string | null; resumed?: boolean; download_url?: string; download_expires_in?: number };
 /** `download_url`: generated speech and dubs only, once ready (presigned, 15 minutes; never stored by Era). */
+/** One clip POST /v1/clips cut from a long video: a timeline to export, with why it was picked. */
+export type EpochClipPick = {
+  rank: number;
+  id: string;
+  seconds: number;
+  title: string | null;
+  hook?: string;
+  score?: number;
+  reasons?: string[];
+  relevance?: number;
+  /** 1–99: how the clip's sentences rank against every sentence of the video. */
+  virality?: number;
+  source?: { start: number; end: number };
+  critique?: { score: number; summary?: string };
+};
+/** Clip layouts: follow the speaker, two speakers stacked, or a stream's facecam over its gameplay. */
+export type ClipLayout = "auto" | "speaker" | "split" | "stream";
+export type EpochClipsRequest = {
+  assetId: string; count: number; targetSeconds: number; aspect: "9:16" | "4:5" | "1:1" | "16:9"; style: string;
+  focus?: string; music?: "none" | "auto"; brand?: unknown; idempotencyKey: string;
+  /** Stock b-roll cutaways in each clip (Epoch's default: on). */
+  stockBroll?: boolean;
+  layout?: ClipLayout;
+  /** A stream's chat replay, counted per second of the video: its spikes lift those moments. */
+  chat?: { perSecond: number[]; hypePerSecond: number[] };
+  /** Re-cut one clip to exactly this source range (seconds). */
+  trim?: { start: number; end: number };
+};
 export type EpochAsset = Asset & { kind?: string | null; probe?: { duration?: { seconds?: number } } | null; derived?: Record<string, string>; download_url?: string };
 
 /**
@@ -64,6 +137,10 @@ export function friendlyEpochError(err: unknown): string {
     job_not_found: "That job doesn't exist.",
     export_not_found: "That export doesn't exist.",
     timeline_not_found: "That edit isn't available on Era's engine.",
+    platform_page: "That's a page, not a video file. Upload the file, or paste a direct link to it.",
+    bad_import_url: "Video links must be https links to the file itself.",
+    import_host_not_allowed: "That link can't be reached. Upload the file instead.",
+    bad_trim: "A trim needs a start before its end, at most 5 minutes, inside the video.",
   };
   if (byCode[err.code]) return byCode[err.code];
   if (err.status === 401 || err.status === 403) return "Era's engine isn't available right now.";
@@ -103,13 +180,19 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
   }
 
   return {
-    health: () => doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(5_000) }).then((r) => r.ok).catch(() => false),
+    health: () => doFetch(`${base}/v1/health`, { signal: AbortSignal.timeout(60_000) }).then((r) => r.ok).catch(() => false),
 
     /**
      * Uploads footage in parts straight from Era's storage to Epoch's presigned URLs (nothing is held in memory
      * beyond one part), then completes it with Era's transcript so Epoch doesn't transcribe it again.
      */
-    async upload(userId: string, file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> }, transcript?: EpochTranscript): Promise<Asset> {
+    async upload(
+      userId: string,
+      file: { name: string; size: number; contentType: string; read: (start: number, end: number) => Promise<Uint8Array> },
+      transcript?: EpochTranscript,
+      /** `analyze: false`: Epoch only probes it (a take to be joined); `preview: false`: no preview proxy (faster). */
+      opts: { analyze?: boolean; preview?: boolean } = {},
+    ): Promise<Asset> {
       const init = await call<UploadInit>(userId, "/v1/assets/uploads", { body: { filename: file.name.slice(0, 500) || "footage.mp4", size: file.size, content_type: file.contentType } });
       const urls = new Map(init.parts.map((p) => [p.number, p.url]));
       const done: { number: number; etag: string }[] = [];
@@ -125,30 +208,157 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
         if (!put.ok) throw new EpochError(put.status, "part_upload_failed", `Part ${n} of the footage didn't upload.`);
         done.push({ number: n, etag: (put.headers.get("etag") ?? "").replace(/"/g, "") || `part-${n}` });
       }
-      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, { body: { upload_id: init.upload_id, parts: done, ...(transcript ? { transcript } : {}) } });
+      return call<Asset>(userId, `/v1/assets/${init.asset_id}/complete`, {
+        body: {
+          upload_id: init.upload_id,
+          parts: done,
+          ...(transcript ? { transcript } : {}),
+          ...(opts.analyze === false ? { analyze: false } : {}),
+          ...(opts.preview === false ? { preview: false } : {}),
+        },
+      });
+    },
+
+    /**
+     * Takes already uploaded to Epoch (ready), joined in order into one new video asset (each take a chapter, so
+     * the editor can cut across them). The join runs in Epoch's ingest job: wait for the returned asset. `ordered`:
+     * edits keep this order; otherwise Epoch's editor puts the takes in story order.
+     */
+    join: (
+      userId: string,
+      assetIds: readonly string[],
+      /** `transcript`: the joined timeline's (Era's), so Epoch doesn't transcribe the join; `preview: false`: no proxy. */
+      opts: { filename?: string; ordered?: boolean; transcript?: EpochTranscript; preview?: boolean; transcribe?: boolean } = {},
+    ) =>
+      call<Asset>(userId, "/v1/assets/join", {
+        body: {
+          asset_ids: [...assetIds],
+          filename: (opts.filename ?? "").slice(0, 500) || "takes.mp4",
+          ordered: opts.ordered === true,
+          ...(opts.transcript ? { transcript: opts.transcript } : {}),
+          ...(opts.preview === false ? { preview: false } : {}),
+          // no transcript yet (Era is still making it): Epoch doesn't make one; Era's goes with the edit
+          ...(opts.transcribe === false ? { transcribe: false } : {}),
+        },
+      }),
+
+    /**
+     * A long video Epoch downloads itself from a presigned storage link (POST /v1/assets/import): nothing passes
+     * through Era. Poll the returned asset (waitReady / asset) until it's ready: transcript, faces and scenes done.
+     */
+    importUrl: (
+      userId: string,
+      p: { url: string; filename: string; contentType: string; size?: number; publicLink?: boolean },
+      /** `transcribe: false`: Epoch makes no transcript (Era sends its own with the edit); `analyze: false`: probe only. */
+      opts: { analyze?: boolean; transcribe?: boolean } = {},
+    ) =>
+      call<Asset>(userId, "/v1/assets/import", {
+        body: {
+          url: p.url, filename: p.filename.slice(0, 500) || "video.mp4", content_type: p.contentType, ...(p.size ? { size: p.size } : {}),
+          ...(p.publicLink ? { public_link: true } : {}),
+          ...(opts.analyze === false ? { analyze: false } : {}), ...(opts.transcribe === false ? { transcribe: false } : {}),
+        },
+      }),
+
+    /** The video's best clips (POST /v1/clips): each a timeline to export, strongest first. Same key, same clips. */
+    clips: (userId: string, r: EpochClipsRequest) =>
+      call<{ clips: EpochClipPick[]; found?: number; replayed?: boolean; layout?: ClipLayout }>(userId, "/v1/clips", {
+        body: {
+          asset_id: r.assetId, count: r.count, target_seconds: r.targetSeconds, aspect: r.aspect, style: r.style === MY_STYLE_ID ? "dynamic_captions" : r.style,
+          focus: (r.focus ?? "").slice(0, 2000), music: r.music ?? "auto", idempotency_key: r.idempotencyKey.slice(0, 120),
+          ...(r.brand ? { brand: r.brand } : {}),
+          ...(typeof r.stockBroll === "boolean" ? { stock_broll: r.stockBroll } : {}),
+          ...(r.layout && r.layout !== "auto" ? { layout: r.layout } : {}),
+          ...(r.chat && r.chat.perSecond.length ? { chat: { per_second: r.chat.perSecond, hype_per_second: r.chat.hypePerSecond } } : {}),
+          ...(r.trim ? { trim: { start: r.trim.start, end: r.trim.end } } : {}),
+        },
+      }),
+
+    /** One page of Epoch's style library (1,000 styles a family); pass `next_cursor` back as `cursor`. */
+    styleLibrary: (userId: string, q: { family?: StyleFamily; q?: string; cursor?: string; limit?: number } = {}) => {
+      const params = new URLSearchParams();
+      if (q.family) params.set("family", q.family);
+      if (q.q) params.set("q", q.q.slice(0, 100));
+      if (q.cursor) params.set("cursor", q.cursor.slice(0, 20));
+      if (q.limit) params.set("limit", String(Math.max(1, Math.min(200, Math.trunc(q.limit)))));
+      const qs = params.toString();
+      return call<EpochStyleLibraryPage>(userId, `/v1/styles/library${qs ? `?${qs}` : ""}`);
     },
 
     /** Waits until Epoch has probed the footage (its own analysis keeps running in the background). */
-    async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 2_000 } = {}): Promise<Asset> {
+    async waitReady(userId: string, assetId: string, { timeoutMs = 240_000, everyMs = 1_000 } = {}): Promise<Asset> {
       const until = Date.now() + timeoutMs;
       for (;;) {
-        const a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        let a: Asset;
+        try {
+          a = await call<Asset>(userId, `/v1/assets/${assetId}`);
+        } catch (err) {
+          // polling too fast for the rate limit is no reason to give up on the footage: wait a moment and ask again
+          if (err instanceof EpochError && err.status === 429 && Date.now() < until) {
+            await new Promise((r) => setTimeout(r, 1_000));
+            continue;
+          }
+          throw err;
+        }
         if (a.status === "ready") return a;
-        if (a.status === "failed" || a.status === "deleted") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
+        if (a.status === "failed" || a.status === "deleted" || a.status === "rejected") throw new EpochError(422, "asset_failed", a.error ?? "Epoch couldn't process the footage.");
         if (Date.now() > until) throw new EpochError(504, "asset_timeout", "Epoch took too long to process the footage.");
         await new Promise((r) => setTimeout(r, everyMs));
       }
     },
 
-    async edit(userId: string, req: { assetId: string; style: EpochStyle; platform: EpochPlatform; prompt: string; transcript: EpochTranscript; idempotencyKey: string; targetSeconds?: number }): Promise<EpochEdit> {
+    /**
+     * One edit (POST /v1/edits). `style` is a base pack or a style-library id; `transcript` left out, Epoch uses the
+     * one it made (joined takes); `brand`, `title`, `music` and `editorial` are only sent when given, so Epoch's own
+     * defaults apply otherwise.
+     */
+    async edit(userId: string, req: EpochEditRequest): Promise<EpochEdit> {
       const r = await call<{ edits: EpochEdit[] }>(userId, "/v1/edits", {
         body: {
-          asset_id: req.assetId, style: req.style, platform: req.platform, prompt: req.prompt.slice(0, 20_000), transcript: req.transcript,
+          // the creator's learned style: Epoch fills the pack (and its other saved settings) from it
+          asset_id: req.assetId, ...(req.style === MY_STYLE_ID ? { my_style: MY_STYLE_NAME } : { style: req.style }), platform: req.platform, prompt: req.prompt.slice(0, 20_000),
+          ...(req.transcript ? { transcript: req.transcript } : {}),
           idempotency_key: req.idempotencyKey.slice(0, 120), ...(req.targetSeconds ? { target_seconds: req.targetSeconds } : {}),
+          ...(req.brand ? { brand: req.brand } : {}),
+          ...(req.title ? { title: req.title.slice(0, 300) } : {}),
+          ...(req.music ? { music: req.music } : {}),
+          ...(typeof req.editorial === "boolean" ? { editorial: req.editorial } : {}),
+          ...(typeof req.keepOrder === "boolean" ? { keep_order: req.keepOrder } : {}),
+          ...(req.broll?.length ? { broll: req.broll.slice(0, 20) } : {}),
+          ...(typeof req.stockBroll === "boolean" ? { stock_broll: req.stockBroll } : {}),
         },
       });
       if (!r.edits?.[0]) throw new EpochError(502, "no_edit", "Epoch returned no edit.");
       return r.edits[0];
+    },
+
+    // ── the creator's learned style (Epoch's my-styles: learned from their own finished videos) ──
+
+    /** The saved style `name` (with `learned`: status, card, sliders), or null when there is none. */
+    async myStyle(userId: string, name: string = MY_STYLE_NAME): Promise<EpochMyStyle | null> {
+      try {
+        return await call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}`);
+      } catch (e) {
+        if (e instanceof EpochError && e.status === 404) return null;
+        throw e;
+      }
+    },
+
+    /** Learn `name` from these of the creator's videos (Epoch assets): runs in the background, poll myStyle. */
+    learnStyle: (userId: string, assetIds: readonly string[], tweaks: EpochStyleTweaks = {}, name: string = MY_STYLE_NAME) =>
+      call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}/learn`, { body: { asset_ids: [...assetIds].slice(0, 20), tweaks } }),
+
+    /** Move the learned style's sliders. */
+    tweakStyle: (userId: string, tweaks: EpochStyleTweaks, name: string = MY_STYLE_NAME) =>
+      call<EpochMyStyle>(userId, `/v1/my-styles/${encodeURIComponent(name)}/tweaks`, { method: "PATCH", body: tweaks }),
+
+    deleteMyStyle: (userId: string, name: string = MY_STYLE_NAME) =>
+      call<{ deleted: boolean }>(userId, `/v1/my-styles/${encodeURIComponent(name)}`, { method: "DELETE" }),
+
+    /** A launch film's plan (Era render plan JSON with `launch`) from a prompt: Epoch's own rules, nothing charged. */
+    async launchPlan(userId: string, req: { prompt: string; style?: string; seconds?: number; aspect?: string; brand?: Record<string, unknown> }): Promise<Record<string, unknown>> {
+      return call<Record<string, unknown>>(userId, "/v1/launch/plan", { body: { prompt: req.prompt.slice(0, 4000), ...(req.style ? { style: req.style } : {}),
+        ...(req.seconds ? { seconds: req.seconds } : {}), ...(req.aspect ? { aspect: req.aspect } : {}), ...(req.brand ? { brand: req.brand } : {}) } }); // prettier-ignore
     },
 
     async revise(userId: string, timelineId: string, request: string): Promise<{ timeline: EtsTimeline; explanation: string }> {
@@ -162,7 +372,7 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       call<{ recorded: boolean; reason?: string }>(userId, `/v1/timelines/${encodeURIComponent(timelineId)}/final`, { body: { outcome: "exported" } }),
 
     /** A blind-review pair: Claude's plan and the Epoch timeline for the same request. Comparison only, never training. */
-    reviewPair: (userId: string, p: { timelineId: string; claudePlan: unknown; model: string; prompt: string; platform: EpochPlatform; style: EpochStyle }) =>
+    reviewPair: (userId: string, p: { timelineId: string; claudePlan: unknown; model: string; prompt: string; platform: EpochPlatform; style: EpochStyle | string }) =>
       call<{ id: string }>(userId, "/v1/review/pairs", {
         body: { candidates: [{ system: "claude", model_version: p.model, plan: p.claudePlan }], epoch_timeline_id: p.timelineId, prompt: p.prompt.slice(0, 20_000), platform: p.platform, style: p.style },
       }),
@@ -178,6 +388,13 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
 
     asset: (userId: string, assetId: string) => call<EpochAsset>(userId, `/v1/assets/${encodeURIComponent(assetId)}`),
 
+    /** A one-hour download link to a video or image an edit's timeline uses (a stock or library cutaway). */
+    timelineAssetUrl: (userId: string, timelineId: string, assetId: string) =>
+      call<{ id: string; kind: string; url: string; expires_in: number; license?: string | null; credit?: string | null }>(
+        userId,
+        `/v1/timelines/${encodeURIComponent(timelineId)}/assets/${encodeURIComponent(assetId)}/url`,
+      ),
+
     /** Step 2: the uploaded recording becomes the consent and the voice sample once verification passes. */
     createVoice: (userId: string, p: { challenge: string; recordingAssetId: string }) =>
       call<EpochVoice & { job_id: string }>(userId, "/v1/voices", { body: { challenge: p.challenge, recording_asset_id: p.recordingAssetId } }),
@@ -188,6 +405,24 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
 
     speech: (userId: string, voiceId: number, p: { text: string; language: string; idempotencyKey?: string }) =>
       call<EpochGenJob>(userId, `/v1/voices/${voiceId}/speech`, { body: { text: p.text, language: p.language, ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}) } }),
+
+    voiceLibrary: (userId: string) => call<EpochVoiceLibrary>(userId, "/v1/voices/library"),
+    /** Starts a speech worker ahead of a voiceover (a cold one takes a minute or more to load its model). */
+    voiceWarm: (userId: string, language?: string) =>
+      call<{ warming: boolean }>(userId, `/v1/voices/warm${language ? `?language=${encodeURIComponent(language)}` : ""}`, { body: {} }),
+    /** A voiceover of any length in a library voice (or the user's own verified voice), in a delivery style. */
+    voiceover: (userId: string, p: EpochVoiceoverRequest) =>
+      call<EpochGenJob>(userId, "/v1/voiceover", {
+        body: {
+          text: p.text,
+          ...(p.voice ? { voice: p.voice } : {}),
+          ...(p.voiceId !== undefined ? { voice_id: p.voiceId } : {}),
+          language: (p.language ?? "en").slice(0, 16),
+          ...(p.style ? { style: p.style } : {}),
+          ...(p.speed ? { speed: p.speed } : {}),
+          ...(p.idempotencyKey ? { idempotency_key: p.idempotencyKey.slice(0, 120) } : {}),
+        },
+      }),
 
     dub: (userId: string, assetId: string, p: { voiceId: number; language: string; lipsync: boolean; confirmOwnFace: boolean; keepBackground?: boolean; idempotencyKey?: string }) =>
       call<EpochGenJob>(userId, `/v1/assets/${encodeURIComponent(assetId)}/dubs`, {
@@ -209,6 +444,17 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
     job: (userId: string, jobId: string) => call<EpochJob>(userId, `/v1/jobs/${encodeURIComponent(jobId)}`),
 
     training: (userId: string) => call<{ allowed: boolean; terms_version: string | null }>(userId, "/v1/me/training"),
+    /** One edit signal for Era's own editing engine (kept only for customers who allow it; lib/training). */
+    trainingEvent: (userId: string, event: unknown) => call<{ recorded: boolean }>(userId, "/v1/me/training/events", { body: event }),
+    /** Counts of what Era's editing engine has kept to learn from (service token; no content). */
+    trainingStats: () =>
+      call<{ examples: number; era?: { training_examples: number; usable_exports: number; claude_exports: number; users: number; outcomes: Record<string, number> } }>(
+        "era-admin", "/v1/admin/customer/stats"),
+    /** The customer deleted this export: what was kept of it goes too. */
+    forgetExport: (userId: string, exportId: string) =>
+      call<{ deleted: number }>(userId, `/v1/me/training/exports/${encodeURIComponent(exportId)}`, { method: "DELETE" }),
+    /** The customer deleted their account: every signal, example and the choice itself go. */
+    forgetAccount: (userId: string) => call<{ deleted: number }>(userId, "/v1/me/training", { method: "DELETE" }),
     setTraining: (userId: string, allowed: boolean, termsVersion: string) =>
       call<{ allowed: boolean; deleted: number }>(userId, "/v1/me/training", { method: "PUT", body: { allowed, terms_version: termsVersion } }),
   };

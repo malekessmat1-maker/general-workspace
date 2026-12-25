@@ -14,6 +14,11 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "sandbox/render/bundles/**",
     "sandbox/render/node_modules/**",
+    // Rushes 7.3 engines, vendored as they are (byte-identical copies are checked by tests).
+    "src/lib/engines/rushes/**",
+    "sandbox/render/src/engines/**",
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 

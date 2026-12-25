@@ -32,6 +32,10 @@ import { DnaDrop } from "./DnaDrop";
 import { DnaHelix } from "./DnaHelix";
 import { downloadDnaPdf } from "./downloadDna";
 import { useDnaLibrary } from "./useDnaLibrary";
+import { humanError } from "@/lib/ui/human-error";
+import { dnaEnginesOn } from "@/lib/engines/client-flags";
+import { dnaFromReferences, type Preset } from "@/lib/engines/styleclone";
+import { measureReference } from "./measureReference";
 
 const STEPS = [
   { id: "refs", label: "References" },
@@ -140,7 +144,7 @@ export function DnaStudio() {
       const entry = await library.save(final);
       setSave({ status: "saved", where: entry.where });
     } catch (err) {
-      setSave({ status: "error", message: (err as Error).message || "We couldn’t save your DNA. Try again." });
+      setSave({ status: "error", message: humanError(err, "We couldn’t save your DNA. Try again.") });
     }
   }
 
@@ -276,6 +280,30 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState(0);
   const room = DNA_MAX_REFERENCES - dna.references.length;
+  // The files themselves, while this step is open, for the Style Cloner (they are never uploaded).
+  const [files, setFiles] = useState<ReadonlyMap<string, File>>(() => new Map());
+  const [matching, setMatching] = useState<string | null>(null);
+  const [matched, setMatched] = useState<string[]>([]);
+  const cloner = dnaEnginesOn();
+  const measurable = dna.references.filter((r) => files.has(refKey(r)));
+
+  async function matchReferences() {
+    setError(null);
+    setMatched([]);
+    try {
+      const presets: Preset[] = [];
+      for (const [i, r] of measurable.entries()) {
+        setMatching(`Measuring ${i + 1} of ${measurable.length}…`);
+        presets.push(await measureReference(files.get(refKey(r))!));
+      }
+      update((d) => dnaFromReferences(d, presets).dna);
+      setMatched(dnaFromReferences(dna, presets).lines);
+    } catch (err) {
+      setError(humanError(err));
+    } finally {
+      setMatching(null);
+    }
+  }
 
   async function addFiles(list: FileList | null) {
     setError(null);
@@ -287,6 +315,7 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
     for (const f of take) {
       const { thumb, duration } = await captureFrame(f);
       const ref: DnaReference = { kind: "file", name: f.name.slice(0, 160), note: "", ...(duration ? { duration } : {}) };
+      setFiles((m) => new Map(m).set(refKey(ref), f));
       update((d) => (d.references.length >= DNA_MAX_REFERENCES || d.references.some((r) => refKey(r) === refKey(ref)) ? d : { ...d, references: [...d.references, ref] }));
       if (thumb) setThumbs((t) => ({ ...t, [refKey(ref)]: thumb }));
       setReading((n) => n - 1);
@@ -370,6 +399,18 @@ function ReferencesStep({ dna, update, thumbs, setThumbs }: StepProps & { thumbs
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
         <div className="h-full rounded-full bg-[#FF5A1F] transition-[width] duration-500" style={{ width: `${(Math.min(dna.references.length, DNA_MAX_REFERENCES) / DNA_MAX_REFERENCES) * 100}%` }} />
       </div>
+
+      {cloner && measurable.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+          <button type="button" onClick={() => void matchReferences()} disabled={Boolean(matching)}
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#FF5A1F] px-4 text-sm font-medium text-white disabled:opacity-60">
+            {matching ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
+            {matching ?? `Match my DNA to ${measurable.length === 1 ? "this video" : `these ${measurable.length} videos`}`}
+          </button>
+          <p className="mt-2 text-xs text-white/50">Measured on this device: pacing, zooms, colours and caption highlight. You can change all of it in the next steps.</p>
+          {matched.length > 0 && <ul className="mt-2 space-y-1 text-xs text-white/75">{matched.map((l) => <li key={l}>{l}</li>)}</ul>}
+        </div>
+      )}
 
       <ul className="mt-5 grid gap-3">
         {dna.references.map((r, i) => {

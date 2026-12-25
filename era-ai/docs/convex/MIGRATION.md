@@ -196,7 +196,7 @@ on a local backend (`CONVEX_CLOUD_URL` on 127.0.0.1/localhost) without `RESEND_A
 
 ### Auth (Convex Auth, `@convex-dev/auth` 0.0.96)
 
-- `src/proxy.ts`: on Convex, `convexAuthNextjsMiddleware` (with `shouldHandleCode: false`) refreshes the session
+- `src/middleware.ts`: on Convex, `convexAuthNextjsMiddleware` (with `shouldHandleCode: false`) refreshes the session
   cookies, proxies `/api/auth` (the matcher now includes `/api/auth`, nothing else under `/api`), and redirects signed-out
   visitors from `/settings`, `/projects`, `/admin`, `/chat` to `/login?next=…` as before. Canonical-host redirect and
   the early-access gate run first, unchanged.

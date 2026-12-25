@@ -10,6 +10,7 @@ const LABELS: Record<EpochFeature, string> = {
   lipsync: "Lip sync — on top of a dub",
   languages: "Languages — Epoch’s language list",
   export: "Export — render through Epoch (beside Era’s render)",
+  editing: "Editing — style library, brand kit, music, caption placement, takes",
 };
 
 /** One customer's Epoch features: the default (EPOCH_FEATURES) or their own list. */

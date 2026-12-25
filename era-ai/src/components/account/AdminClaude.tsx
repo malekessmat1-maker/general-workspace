@@ -43,8 +43,8 @@ export function AdminClaude({ overview, costs }: { overview: ClaudeOverview; cos
     setMessage(null);
     try {
       const res = await fetch("/api/admin/claude", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const data = (await res.json()) as { error?: string };
-      setMessage(res.ok ? "Done." : data.error ?? "Failed");
+      const data = (await res.json()) as { error?: string; message?: string };
+      setMessage(res.ok ? data.message ?? "Done." : data.error ?? "Failed");
       router.refresh();
     } catch {
       setMessage("Network error");

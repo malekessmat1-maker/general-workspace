@@ -9,13 +9,27 @@ result, which goes back to Era's callback for this job; no transcription API is 
   4. 12 preview stills, evenly spaced (JPEG, 320 px wide), for the storyboard the customer approves
   5. POST {"ok": true, "transcript": {...}, "thumbnails": [...]} (or {"ok": false, "error": "..."}) to CALLBACK_URL
 
+Several main clips of one shoot (Era's media route answers X-Era-Clips: N): every clip is downloaded
+(MEDIA_URL?clip=<n>), its audio padded to the clip's own length (silence for a clip without sound), and the
+clips are joined end to end in order into one timeline, transcribed once. The result says where each clip
+sits on it ("clips": [{"start", "end", "name"}]); stills and scene cuts are on the same timeline. The limit
+(MAX_SECONDS) is for all the clips together.
+
+Model server (Era Box): ``--serve SOCKET`` keeps the models loaded in one long-lived process per container (started
+when the container is warmed, so a job never pays for loading the model and starting CUDA). A job sends it the path of
+its 16 kHz WAV over the Unix socket ERA_ASR_SOCKET and gets the transcript back; if the server isn't there or fails,
+the job loads the model itself as before. The server runs as its own user (it can't see a job's files, and a job can't
+reach into it), parses only the WAV bytes it is sent (no media decoding) and keeps nothing from one job to the next.
+
 Environment: MEDIA_URL, CALLBACK_URL, JOB_TOKEN, MODEL_DIR (default /opt/era-models),
-MAX_SECONDS (default 1800). Run with --local IN OUT to transcribe a file without any network.
+MAX_SECONDS (default 1800), WHISPER_THREADS (default: every CPU; Era Box sets its CPU limit). Run with --local IN OUT to transcribe a file without any network
+(--local IN1 IN2 … OUT joins several clips).
 """
 
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -41,19 +55,36 @@ def ffmpeg_exe() -> str:
         return "ffmpeg"
 
 
-def download(url: str, token: str, dest: str) -> None:
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+MAX_CLIPS = 20
+# Cloudflare refuses urllib's default "Python-urllib/x" User-Agent (error 1010), so every request names Era Box.
+USER_AGENT = "EraBox/1.0 (+https://era.eraai.workers.dev)"
+
+
+def download(url: str, token: str, dest: str) -> dict:
+    """Downloads one video; returns the answer's headers (lower-case names)."""
+    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=120) as res, open(dest, "wb") as out:
+            headers = {k.lower(): v for k, v in res.headers.items()}
             while chunk := res.read(1 << 20):
                 out.write(chunk)
+        return headers
     except Exception as e:
         raise JobError(f"The footage couldn't be downloaded ({type(e).__name__}).") from e
 
 
+# A WAV has no timestamps, so sound that starts late or stops for a while (a paused recording, clips joined without
+# re-encoding, a wireless microphone cutting out) would close up and every word after it be timed early: the plan then
+# cuts the wrong moments. This keeps the footage's own clock, filling those holes with silence.
+KEEP_CLOCK = "aresample=async=1:first_pts=0"
+
+
 def extract_audio(src: str, wav: str) -> float:
+    # Never longer than the footage itself, so a broken timestamp can't fill the disk with silence.
+    length = probe_seconds(src)
     cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
-           "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav]
+           "-vn", "-ac", "1", "-ar", "16000", "-af", KEEP_CLOCK, *(["-t", f"{length:.3f}"] if length else []),
+           "-c:a", "pcm_s16le", wav]
     run = subprocess.run(cmd, capture_output=True, text=True)
     if run.returncode != 0 or not os.path.exists(wav):
         detail = (run.stderr or "").strip().splitlines()[-1:] or ["unknown error"]
@@ -69,16 +100,19 @@ def extract_audio(src: str, wav: str) -> float:
 THUMBNAILS = 12
 
 
-def thumbnails(src: str, seconds: float, count: int = THUMBNAILS) -> list:
-    """Evenly spaced stills for the storyboard preview. Best effort: a still that fails is left out."""
+def thumbnails(src, seconds: float, count: int = THUMBNAILS) -> list:
+    """Evenly spaced stills for the storyboard preview. Best effort: a still that fails is left out.
+    `src` is a file, or a function from a time on the (joined) timeline to (file, time in that file)."""
     if seconds <= 0:
         return []
+    locate = src if callable(src) else (lambda t: (src, t))
     out = []
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(count):
             t = round(seconds * (i + 0.5) / count, 2)
             jpg = os.path.join(tmp, f"{i}.jpg")
-            cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", str(t), "-i", src,
+            file, local = locate(t)
+            cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{local:.2f}", "-i", file,
                    "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "6", jpg]
             if subprocess.run(cmd, capture_output=True).returncode == 0 and os.path.exists(jpg) and 0 < os.path.getsize(jpg) < 150_000:
                 with open(jpg, "rb") as f:
@@ -86,19 +120,47 @@ def thumbnails(src: str, seconds: float, count: int = THUMBNAILS) -> list:
     return out
 
 
+def gpu_available() -> bool:
+    if os.environ.get("ERA_TRANSCRIBE_DEVICE", "auto") == "cpu":
+        return False
+    try:
+        import ctranslate2
+
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        return False
+
+
 def load(name: str):
+    """On a GPU (Era Box's transcription container has one): float16, several times faster than real time. Anywhere
+    else, or if CUDA can't load: CPU int8."""
     from faster_whisper import WhisperModel
 
-    return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=os.cpu_count() or 2)
+    if gpu_available():
+        try:
+            model = WhisperModel(name, device="cuda", compute_type="float16", download_root=MODEL_DIR)
+            import numpy as np
+
+            # cuBLAS/cuDNN load on first use: prove the GPU path on a second of silence before trusting it
+            list(model.transcribe(np.zeros(16000, dtype=np.float32), language="en", vad_filter=False)[0])
+            return model
+        except Exception as e:  # missing CUDA libraries: fall back rather than fail the job
+            print(f"era-transcribe: GPU unavailable ({type(e).__name__}: {str(e)[:200]}); using the CPU", file=sys.stderr)
+    return WhisperModel(name, device="cpu", compute_type="int8", download_root=MODEL_DIR, cpu_threads=int(os.environ.get("WHISPER_THREADS") or 0) or os.cpu_count() or 2)
 
 
-def read_wav(wav: str):
-    """The ffmpeg output as float32 samples, so faster-whisper never decodes media itself."""
+def log(msg: str) -> None:
+    print(f"era-transcribe: {msg}", file=sys.stderr, flush=True)
+
+
+def read_wav(wav):
+    """The ffmpeg output (a path, or the WAV's bytes) as float32 samples, so faster-whisper never decodes media itself."""
+    import io
     import wave
 
     import numpy as np
 
-    with wave.open(wav, "rb") as w:
+    with wave.open(io.BytesIO(wav) if isinstance(wav, (bytes, bytearray)) else wav, "rb") as w:
         if w.getframerate() != 16000 or w.getnchannels() != 1 or w.getsampwidth() != 2:
             raise JobError("The extracted audio wasn't 16 kHz mono.")
         pcm = w.readframes(w.getnframes())
@@ -120,31 +182,138 @@ def detect_scenes(video_path: str) -> list[dict]:
         return []
 
 
-def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> dict:
-    t0 = time.time()
-    audio = read_wav(wav)
+_MODELS: dict = {}
+
+
+def model_for(name: str):
+    """One loaded model per name for this process (the model server keeps them between jobs)."""
+    if name not in _MODELS:
+        _MODELS[name] = load(name)
+    return _MODELS[name]
+
+
+def decode(audio, model_for=model_for) -> dict:
+    """Speech in 16 kHz float samples → {model, language, language_probability, segments}."""
     model_name = DEFAULT_MODEL
-    model = load(model_name)
+    model = model_for(model_name)
     opts = dict(word_timestamps=True, vad_filter=True, beam_size=5)
     segments, info = model.transcribe(audio, **opts)
     # The language is known before any segment is decoded, so Arabic switches model without wasted work.
     if info.language == "ar":
         model_name = ARABIC_MODEL
-        model = load(model_name)
+        model = model_for(model_name)
         segments, info = model.transcribe(audio, language="ar", **opts)
     out = []
     for i, s in enumerate(segments):
         words = [{"start": round(w.start, 2), "end": round(w.end, 2), "word": w.word.strip(), "probability": round(w.probability, 3)}
                  for w in (s.words or []) if w.word.strip()]
         out.append({"id": i, "start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip(), "words": words})
+    return {"model": model_name, "language": info.language, "language_probability": round(info.language_probability, 3), "segments": out}
+
+
+MAX_WAV_BYTES = (MAX_SECONDS + 5) * 32000 + 1024  # 16 kHz × 2 bytes for the longest job allowed
+SERVER_WAIT_S = float(os.environ.get("ERA_ASR_WAIT_S", "25"))  # how long a job waits for a server that is still loading
+
+
+def ask_server(wav: str) -> dict | None:
+    """The model server's transcript of `wav`, or None when there is no server (or it failed): the job then loads the
+    model itself."""
+    import socket
+
+    path = os.environ.get("ERA_ASR_SOCKET")
+    if not path:
+        return None
+    until = time.time() + SERVER_WAIT_S
+    while not os.path.exists(path):  # the server creates its socket once the model is loaded
+        if time.time() > until:
+            log("model server not ready; loading the model here")
+            return None
+        time.sleep(0.05)
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(max(60.0, MAX_SECONDS / 2))
+            c.connect(path)
+            with open(wav, "rb") as f:
+                data = f.read()
+            c.sendall(json.dumps({"size": len(data)}).encode() + b"\n" + data)
+            c.shutdown(socket.SHUT_WR)
+            buf = b""
+            while chunk := c.recv(1 << 20):
+                buf += chunk
+        reply = json.loads(buf or b"{}")
+        if not reply.get("ok"):
+            log(f"model server failed ({str(reply.get('error'))[:200]}); loading the model here")
+            return None
+        return reply["result"]
+    except Exception as e:  # a dead or busy server never fails the job
+        log(f"model server unavailable ({type(e).__name__}); loading the model here")
+        return None
+
+
+def serve(path: str) -> int:
+    """The model server: loads the default model (and CUDA) up front, then answers one job at a time on `path`."""
+    import socket
+
+    t0 = time.time()
+    model_for(DEFAULT_MODEL)
+    log(f"model server: {DEFAULT_MODEL} loaded in {time.time() - t0:.1f} s")
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    tmp = path + ".tmp"
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+        srv.bind(tmp)
+        os.chmod(tmp, 0o666)  # the jobs run as another user; the socket's directory decides who may reach it
+        srv.listen(4)
+        os.rename(tmp, path)  # the socket appears only once the model is ready
+        while True:
+            conn, _ = srv.accept()
+            with conn:
+                try:
+                    conn.settimeout(30)
+                    buf = b""
+                    while b"\n" not in buf and len(buf) < 4096:
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        buf += chunk
+                    head, _, data = buf.partition(b"\n")
+                    size = int(json.loads(head or b"{}").get("size") or 0)
+                    if not 44 < size <= MAX_WAV_BYTES:
+                        raise JobError("bad WAV size")
+                    while len(data) < size:
+                        chunk = conn.recv(min(1 << 20, size - len(data)))
+                        if not chunk:
+                            raise JobError("short WAV")
+                        data += chunk
+                    t1 = time.time()
+                    result = decode(read_wav(bytes(data[:size])))
+                    del data
+                    log(f"model server: {result['model']} decoded in {time.time() - t1:.1f} s")
+                    body = {"ok": True, "result": result}
+                except Exception as e:
+                    body = {"ok": False, "error": f"{type(e).__name__}: {str(e)[:200]}"}
+                try:
+                    conn.settimeout(120)
+                    conn.sendall(json.dumps(body).encode())
+                except Exception:
+                    pass
+
+
+def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> dict:
+    t0 = time.time()
+    decoded = ask_server(wav)
+    if decoded is None:
+        decoded = decode(read_wav(wav))
     payload = {
         "version": 1,
         "engine": "faster-whisper",
-        "model": model_name,
-        "language": info.language,
-        "language_probability": round(info.language_probability, 3),
+        "model": decoded["model"],
+        "language": decoded["language"],
+        "language_probability": decoded["language_probability"],
         "duration": round(seconds, 2),
-        "segments": out,
+        "segments": decoded["segments"],
         "elapsed_seconds": round(time.time() - t0, 1),
     }
     if scenes:
@@ -152,10 +321,101 @@ def transcribe(wav: str, seconds: float, scenes: list[dict] | None = None) -> di
     return payload
 
 
+def probe_seconds(src: str) -> float | None:
+    """The container's duration (ffmpeg's "Duration:" line), or None when it can't be read."""
+    run = subprocess.run([ffmpeg_exe(), "-nostdin", "-hide_banner", "-i", src], capture_output=True, text=True)
+    m = re.search(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)", run.stderr or "")
+    if not m:
+        return None
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+
+
+def clip_audio(src: str, wav: str, seconds: float) -> bool:
+    """One clip's audio at exactly its own length (padded with silence); silence when it has no sound. True if it had sound."""
+    base = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+    run = subprocess.run(base + ["-i", src, "-vn", "-ac", "1", "-ar", "16000", "-af", f"{KEEP_CLOCK},apad", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
+                         capture_output=True, text=True)
+    if run.returncode == 0 and os.path.exists(wav) and os.path.getsize(wav) > 44:
+        return True
+    silent = subprocess.run(base + ["-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
+                            capture_output=True, text=True)
+    if silent.returncode != 0:
+        raise JobError("One of the clips couldn't be read.")
+    return False
+
+
+def join_clips(files: list, wav: str) -> tuple:
+    """Every clip's audio end to end in one 16 kHz WAV. Returns (total seconds, spans, locate) for the joined timeline."""
+    import wave
+
+    import numpy as np
+
+    spans, chunks, offset, any_sound = [], [], 0.0, False
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, (src, name) in enumerate(files):
+            seconds = probe_seconds(src)
+            if not seconds or seconds <= 0:
+                raise JobError(f"Clip {k + 1} couldn't be read.")
+            part = os.path.join(tmp, f"{k}.wav")
+            any_sound = clip_audio(src, part, seconds) or any_sound
+            samples = read_wav(part)
+            n = int(round(seconds * 16000))
+            samples = samples[:n] if len(samples) >= n else np.pad(samples, (0, n - len(samples)))
+            chunks.append(samples)
+            span = {"start": round(offset, 2), "end": round(offset + n / 16000, 2)}
+            if name:
+                span["name"] = name[:255]
+            spans.append(span)
+            offset += n / 16000
+            if offset > MAX_SECONDS:
+                raise JobError(f"The clips are over {MAX_SECONDS // 60} minutes long in total; the limit is {MAX_SECONDS // 60} minutes.")
+    if not any_sound:
+        raise JobError("The footage has no audio track to transcribe.")
+    joined = (np.concatenate(chunks) * 32767).clip(-32768, 32767).astype(np.int16)
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(joined.tobytes())
+    starts = [sp["start"] for sp in spans]
+
+    def locate(t: float):
+        k = max(i for i, s in enumerate(starts) if s <= t + 1e-6) if t >= 0 else 0
+        return files[k][0], max(0.0, t - starts[k])
+
+    return offset, spans, locate
+
+
+def transcribe_clips(files: list, wav: str) -> tuple:
+    """Several main clips: joined, transcribed once. Returns (transcript, stills)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    t0 = time.time()
+    seconds, spans, locate = join_clips(files, wav)
+    log(f"{len(files)} clips joined ({seconds:.0f} s of audio) in {time.time() - t0:.1f} s")
+    # Scene detection (CPU, per clip, in parallel) runs while the speech is transcribed (GPU).
+    with ThreadPoolExecutor(max_workers=min(4, len(files)) + 1) as pool:
+        found = [pool.submit(detect_scenes, src) for src, _ in files]
+        shots = pool.submit(thumbnails, locate, seconds)
+        t1 = time.time()
+        result = transcribe(wav, seconds)
+        log(f"speech transcribed in {time.time() - t1:.1f} s ({result.get('model')})")
+        scenes = []
+        for f, sp in zip(found, spans):
+            for sc in f.result():
+                scenes.append({"start": round(sc["start"] + sp["start"], 2), "end": round(min(sc["end"] + sp["start"], sp["end"]), 2)})
+        stills = shots.result()
+    if scenes:
+        result["scenes"] = scenes[:2000]
+    result["clips"] = spans
+    log(f"done in {time.time() - t0:.1f} s")
+    return result, stills
+
+
 def post(url: str, token: str, body: dict) -> None:
     data = json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST",
-                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", "User-Agent": USER_AGENT})
     for attempt in range(4):
         try:
             with urllib.request.urlopen(req, timeout=300) as res:
@@ -170,6 +430,15 @@ def post(url: str, token: str, body: dict) -> None:
 
 
 def main() -> int:
+    if len(sys.argv) == 3 and sys.argv[1] == "--serve":
+        return serve(sys.argv[2])
+    if len(sys.argv) >= 5 and sys.argv[1] == "--local":  # --local IN1 IN2 … OUT: several clips, joined
+        with tempfile.TemporaryDirectory() as tmp:
+            files = [(p, os.path.basename(p)) for p in sys.argv[2:-1]]
+            result, _ = transcribe_clips(files, os.path.join(tmp, "audio.wav"))
+        with open(sys.argv[-1], "w", encoding="utf-8") as f:
+            json.dump(result, f, ensure_ascii=False)
+        return 0
     if len(sys.argv) == 4 and sys.argv[1] == "--local":
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, "audio.wav")
@@ -184,12 +453,36 @@ def main() -> int:
     try:
         with tempfile.TemporaryDirectory() as tmp:
             src, wav = os.path.join(tmp, "footage"), os.path.join(tmp, "audio.wav")
-            download(media, token, src)
-            seconds = extract_audio(src, wav)
-            stills = thumbnails(src, seconds)
-            scenes = detect_scenes(src)
-            os.remove(src)
-            result = transcribe(wav, seconds, scenes)
+            headers = download(media, token, src)
+            try:
+                count = max(1, min(MAX_CLIPS, int(headers.get("x-era-clips") or 1)))
+            except ValueError:
+                count = 1
+            if count > 1:
+                from urllib.parse import unquote
+
+                files = [(src, unquote(headers.get("x-era-clip-name") or ""))]
+                sep = "&" if "?" in media else "?"
+                from concurrent.futures import ThreadPoolExecutor
+
+                t0 = time.time()
+                paths = [os.path.join(tmp, f"footage-{k}") for k in range(1, count)]
+                with ThreadPoolExecutor(max_workers=4) as pool:  # the other clips download in parallel
+                    got = list(pool.map(lambda kp: download(f"{media}{sep}clip={kp[0]}", token, kp[1]), enumerate(paths, 1)))
+                files += [(p, unquote(h.get("x-era-clip-name") or "")) for p, h in zip(paths, got)]
+                log(f"{count} clips downloaded in {time.time() - t0:.1f} s")
+                result, stills = transcribe_clips(files, wav)
+            else:
+                from concurrent.futures import ThreadPoolExecutor
+
+                seconds = extract_audio(src, wav)
+                with ThreadPoolExecutor(max_workers=2) as pool:  # scenes and stills (CPU) while the GPU transcribes
+                    scenes_f, stills_f = pool.submit(detect_scenes, src), pool.submit(thumbnails, src, seconds)
+                    result = transcribe(wav, seconds)
+                    scenes, stills = scenes_f.result(), stills_f.result()
+                if scenes:
+                    result["scenes"] = scenes
+                os.remove(src)
         post(callback, token, {"ok": True, "transcript": result, "thumbnails": stills})
         return 0
     except JobError as e:

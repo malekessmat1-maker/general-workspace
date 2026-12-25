@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Uploading now lives in the composer's "Edit my footage" mode. */
+/** Uploading footage lives on the Edit page. */
 export default function UploadPage() {
-  redirect("/create?mode=edit");
+  redirect("/edit");
 }

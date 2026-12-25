@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_MAIN_CLIPS, clipLines } from "./clips.ts";
 
 /**
  * Transcripts made in the job's sandbox by sandbox/transcribe/transcribe.py (faster-whisper):
@@ -6,7 +7,7 @@ import { z } from "zod";
  * The JSON is stored on the job; transcriptText() is what goes into the Claude edit prompt.
  */
 
-/** Footage longer than this is refused in the sandbox (and bounds the cost reserved before the call). */
+/** Footage longer than this is refused in the sandbox (and bounds the cost reserved before the call). With several main clips it is their total. */
 export const MAX_FOOTAGE_SECONDS = 30 * 60;
 /** Up to ~4 words a second at ~24 characters each in transcriptText(), ~2 characters a token. */
 export const TRANSCRIPT_TOKENS_PER_SECOND = 48;
@@ -27,6 +28,8 @@ export const transcriptSchema = z.object({
   duration: time,
   segments: z.array(segment).max(20_000),
   scenes: z.array(z.object({ start: time, end: time })).max(2_000).optional(),
+  /** Several main clips (lib/claude/clips.ts): where each one sits on the joined timeline, in order. */
+  clips: z.array(z.object({ start: time, end: time, name: z.string().max(255).optional() })).min(2).max(MAX_MAIN_CLIPS).optional(),
   elapsed_seconds: z.number().min(0).optional(),
 });
 export type Transcript = z.infer<typeof transcriptSchema>;
@@ -54,7 +57,8 @@ export function transcriptText(tr: Transcript, maxChars = MAX_CHARS): string {
   const sceneSummary = tr.scenes?.length
     ? `\nVisual scene boundaries (PySceneDetect): ${tr.scenes.slice(0, 60).map((sc) => `${t(sc.start)}–${t(sc.end)}s`).join(", ")}`
     : "";
-  const head = `Language: ${tr.language} (detected, ${Math.round(tr.language_probability * 100)}%) · duration ${t(tr.duration)} s · faster-whisper ${tr.model}${sceneSummary}`;
+  const clips = tr.clips?.length ? `\n${clipLines(tr.clips).join("\n")}` : "";
+  const head = `Language: ${tr.language} (detected, ${Math.round(tr.language_probability * 100)}%) · duration ${t(tr.duration)} s · faster-whisper ${tr.model}${clips}${sceneSummary}`;
   if (!tr.segments.length) return `${head}\nNo speech was detected in the footage.`;
   const span = (s: Transcript["segments"][number]) => `[${t(s.start)}–${t(s.end)}]`;
   const timed = [head, ...tr.segments.map((s) => `${span(s)} ${s.words.length ? s.words.map((w) => `${w.word}@${t(w.start)}`).join(" ") : s.text}`)].join("\n");

@@ -5,6 +5,7 @@ import { getRenderService } from "@/lib/render/server";
 import { renderNotInstalled } from "@/lib/render/supabase-store";
 import type { RenderSpec } from "../../../../../sandbox/render/src/types";
 import { isRowId } from "@/lib/ids";
+import { brollIndex } from "@/lib/claude/broll";
 
 export const maxDuration = 60;
 
@@ -21,11 +22,22 @@ export async function GET(req: Request) {
   try {
     const r = await getRenderService().preview(account.id, jobId!);
     if (!r.ok) return jsonError(r.code === "not_found" ? 404 : 409, r.reason, { code: r.code });
+    const asset = (key: string) => `/api/claude/asset?key=${encodeURIComponent(key)}`;
+    const vo = r.spec.voiceover;
     const spec: RenderSpec = {
       ...r.spec,
-      scenes: r.spec.scenes.map((s) =>
-        s.media && !s.media.url && s.media.key ? { ...s, media: { ...s.media, url: `/api/claude/asset?key=${encodeURIComponent(s.media.key)}` } } : s,
-      ),
+      ...(vo?.key ? { voiceover: { text: vo.text, ...(vo.voice ? { voice: vo.voice } : {}), url: asset(vo.key) } } : {}),
+      scenes: r.spec.scenes.map((s) => {
+        if (!s.media) return s;
+        // The customer's own b-roll plays from their footage route (the plan's own b-roll list), never by key.
+        const n = brollIndex(s.media.url);
+        if (n !== null) {
+          const { key: _key, ...media } = s.media;
+          void _key;
+          return { ...s, media: { ...media, url: `/api/claude/footage?jobId=${encodeURIComponent(r.brollJobId)}&broll=${n}` } };
+        }
+        return !s.media.url && s.media.key ? { ...s, media: { ...s.media, url: asset(s.media.key) } } : s;
+      }),
     };
     return NextResponse.json(
       { spec, footage: r.mediaKey ? `/api/claude/footage?jobId=${r.exportId}` : null },

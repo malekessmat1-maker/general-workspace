@@ -1,0 +1,8 @@
+{
+  "name": "era-box-runner",
+  "private": true,
+  "type": "module",
+  "description": "Runs Era's render and transcription jobs in locked-down Docker containers. See docs/era-box.md.",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs" }
+}

@@ -1,0 +1,95 @@
+import { AbsoluteFill, View, Text, Svg, Circle, Ellipse, Path, useStage, fitSize, Icon, pop, ease, shake, drift } from 'rushes';
+
+// A reaction split screen: the clip plays on one side, a drawn face watches on the other, and at the
+// twist the face drops its jaw and the reaction slams across the frame.
+const TWIST = 54;
+
+export const meta = {
+  title: 'Reaction Split', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 110,
+  sound: [[4, 'whoosh|swish', 3], [TWIST - 6, 'dun-dun|suspense-hit', 6], [TWIST + 12, 'slam|impact-metal|stomp', 6], [TWIST + 52, 'boing|spring', 3]],
+};
+
+export const props = {
+  clipLabel: 'The clip',
+  clipCaption: 'He cut a three-hour shoot in ten minutes',
+  meLabel: 'Me',
+  reaction: 'Wait. What?',
+  background: '#0E0E12',
+  clip: '#3A2E8C',
+  clipTwo: '#E25D9C',
+  me: '#1E1E26',
+  face: '#F2C94C',
+  feature: '#1B1B1B',
+  slam: '#FFE14D',
+  slamInk: '#111111',
+  captionInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#0E0E12', clip: '#3A2E8C', clipTwo: '#E25D9C', me: '#1E1E26', face: '#F2C94C', feature: '#1B1B1B', slam: '#FFE14D', slamInk: '#111111', captionInk: '#FFFFFF' },
+  { background: '#F2EFE9', clip: '#1F6E8C', clipTwo: '#84D2C5', me: '#E2DCD2', face: '#F4A261', feature: '#2B2118', slam: '#D62828', slamInk: '#FFFFFF', captionInk: '#FFFFFF' },
+  { background: '#0B1A12', clip: '#2D6A4F', clipTwo: '#B7E4C7', me: '#132A1F', face: '#FFD6A5', feature: '#1B1B1B', slam: '#FF7AA2', slamInk: '#111111', captionInk: '#FFFFFF' },
+];
+
+// A drawn face, calm until the twist, then wide-eyed with its jaw dropped.
+function Face({ size, shock, color, feature, f }: any) {
+  const blink = !shock && f % 70 > 66 ? 0.15 : 1;
+  const eyeR = size * (0.07 + 0.05 * shock);
+  const mouthH = size * (0.03 + 0.2 * shock);
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <Circle cx={size / 2} cy={size / 2} r={size * 0.46} fill={color} />
+      <Ellipse cx={size * 0.35} cy={size * 0.42} rx={eyeR} ry={eyeR * blink} fill={feature} />
+      <Ellipse cx={size * 0.65} cy={size * 0.42} rx={eyeR} ry={eyeR * blink} fill={feature} />
+      <Path d={`M${size * 0.27} ${size * (0.29 - 0.06 * shock)}Q${size * 0.35} ${size * (0.25 - 0.08 * shock)} ${size * 0.43} ${size * (0.29 - 0.06 * shock)}`} fill="none" stroke={feature} strokeWidth={size * 0.03} strokeLinecap="round" />
+      <Path d={`M${size * 0.57} ${size * (0.29 - 0.06 * shock)}Q${size * 0.65} ${size * (0.25 - 0.08 * shock)} ${size * 0.73} ${size * (0.29 - 0.06 * shock)}`} fill="none" stroke={feature} strokeWidth={size * 0.03} strokeLinecap="round" />
+      <Ellipse cx={size / 2} cy={size * (0.66 + 0.05 * shock)} rx={size * (0.12 - 0.02 * shock)} ry={mouthH} fill={feature} />
+    </Svg>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const round = S.vary('round', [3, 1.2, 5])!;
+  const { f, u, box, W, H, portrait, wide } = S;
+  const shock = pop(f, TWIST, 'elastic');
+  const hit = shake(f, TWIST + 12, 12, u * 1.6, 'react');
+  const slam = pop(f, TWIST + 10, 'punch');
+  const enter = pop(f, -8, 'soft');
+  // Split along the long side: one above the other in a tall frame, side by side otherwise.
+  const half = portrait ? { w: box.w, h: (box.h - u * 2) / 2 } : { w: (box.w - u * 2) / 2, h: box.h };
+  const pos2 = portrait ? { x: box.x, y: box.y + half.h + u * 2 } : { x: box.x + half.w + u * 2, y: box.y };
+  const capFs = fitSize(p.clipCaption, half.w - u * 8, portrait ? u * 5.6 : u * 4.6, 3, { font: 'Inter', weight: 700 });
+  const faceS = Math.min(half.w, half.h) * 0.62;
+  const rFs = fitSize(p.reaction.toUpperCase(), box.w * 0.92 - u * 8, portrait ? u * 16 : u * 12, 1, { font: 'Anton', weight: 400, upper: true });
+  // In a tall frame the reaction lands on the seam, so the second label sits at the bottom of its panel.
+  const label = (t: string, low: boolean) => (
+    <View style={{ position: 'absolute', left: u * 2.4, ...(low ? { bottom: u * 2.4 } : { top: u * 2.4 }), backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: u * 1.2, paddingHorizontal: u * 1.6, paddingVertical: u * 0.6 }}>
+      <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: portrait ? u * 3.6 : u * 3.2, color: p.captionInk, textTransform: 'uppercase' }}>{t}</Text>
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: hit.x }, { translateY: hit.y }] }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: half.w, height: half.h, borderRadius: u * round, overflow: 'hidden', background: `linear-gradient(${140 + f * 0.6}deg, ${p.clip} 0%, ${p.clipTwo} 100%)`, opacity: Math.min(1, enter * 1.5), justifyContent: 'flex-start', padding: u * 4, paddingTop: u * 12 }}>
+        {label(p.clipLabel, false)}
+        <View style={{ position: 'absolute', left: half.w / 2 - u * 8, top: half.h / 2 - u * 10, width: u * 16, height: u * 16, borderRadius: u * 8, backgroundColor: 'rgba(0,0,0,0.3)', alignItems: 'center', justifyContent: 'center', opacity: 1 - ease(f, 6, 14) }}>
+          <Icon name="play" size={u * 8} color={p.captionInk} weight={2.6} />
+        </View>
+        <View style={{ backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: u * 1.6, padding: u * 2 }}>
+          <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: capFs, lineHeight: 1.2, color: p.captionInk }}>{p.clipCaption}</Text>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: pos2.x, top: pos2.y, width: half.w, height: half.h, borderRadius: u * round, overflow: 'hidden', backgroundColor: p.me, alignItems: 'center', justifyContent: 'center', opacity: Math.min(1, enter * 1.5) }}>
+        {label(p.meLabel, portrait)}
+        <View style={{ transform: [{ translateY: drift(f, 0.3, u * 0.6) }, { scale: 1 + 0.08 * shock }] }}>
+          <Face size={faceS} shock={Math.max(0, Math.min(1.2, shock))} color={p.face} feature={p.feature} f={f} />
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: portrait ? box.y + half.h - rFs * 0.55 : box.y + box.h - rFs * 1.3, alignItems: 'center', opacity: f < TWIST + 10 ? 0 : Math.min(1, slam * 2), transform: [{ scale: 1 + (1 - slam) * 1.6 }, { rotate: -4 }] }}>
+        <View style={{ backgroundColor: p.slam, paddingHorizontal: u * 4, paddingVertical: u * 0.6, borderRadius: u * 1.6 }}>
+          <Text style={{ fontFamily: 'Anton', fontSize: rFs, lineHeight: 1.1, color: p.slamInk, textTransform: 'uppercase' }}>{p.reaction}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

@@ -5,7 +5,9 @@ import { FEATURE_MIN_PLAN, UPGRADE_CODE, planAllows, upgradeMessage, type PlanFe
 import { isRowId, rowId } from "../ids.ts";
 import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
-import { transcriptFromText } from "./convert.ts";
+import { epochStyleFor, transcriptFromText } from "./convert.ts";
+import { BrandLinkError, brandFromLink } from "./brand-link.ts";
+import { LOGO_TYPES, MAX_LOGO_BYTES, brandKitSchema, isOwnLogoKey, isStyleFamily, logoKeyFor, parseBrandKit, styleLabel, type BrandKit } from "./editing.ts";
 import type { EpochFeature } from "./features.ts";
 import { publicGenJob, type EpochGen, type GenJob, type GenKind, type GenStore, type StartRefusal } from "./jobs.ts";
 import type { EpochRun } from "./planner.ts";
@@ -44,7 +46,45 @@ export type RouteDeps = {
   webhookSecrets: () => string[];
   nowSeconds?: () => number;
   siteUrl?: string;
+  /** The creator's brand kit (server_brand_kit_get / _set). Left out, the brand kit routes answer 404. */
+  brand?: { get: (userId: string) => Promise<unknown>; set: (userId: string, kit: BrandKit | null) => Promise<unknown> };
+  /** Era's storage, for brand logos. */
+  files?: {
+    put: (key: string, body: Uint8Array, contentType: string) => Promise<void>;
+    open: (key: string) => Promise<{ stream: ReadableStream; contentType: string } | null>;
+    remove: (keys: readonly string[]) => Promise<void>;
+  };
+  newId?: () => string;
+  /** Era's storage, for the creator's own videos (learning their style): a signed read link and the object's size. */
+  readUrl?: (key: string, seconds: number) => Promise<string | null>;
+  objectSize?: (key: string) => Promise<number | null>;
+  /** Reading a brand kit from a pasted link (tests inject a fetch); a YouTube Data API key when Era has one. */
+  fetcher?: (url: string, init?: RequestInit) => Promise<Response>;
+  youtubeKey?: () => string | undefined;
 };
+
+/** The learned style as the browser sees it: its progress, what was learned and the sliders (no internals). */
+function publicMyStyle(s: import("./client.ts").EpochMyStyle | null) {
+  const l = s?.learned;
+  if (!l) return null;
+  return {
+    status: l.status, progress: l.progress, videos: l.videos.length, measured: l.measured, card: l.card ?? [], notes: l.notes ?? [],
+    error: l.status === "failed" ? "Your videos couldn't be read. Try other videos, or fewer at once." : null,
+    tweaks: l.tweaks ?? {}, musicDb: typeof l.pack?.music?.gain_db === "number" ? l.pack.music.gain_db : null,
+  }; // prettier-ignore
+}
+
+const styleTweaksSchema = z
+  .object({
+    pace: z.number().min(0.5).max(1.6).optional(),
+    caption_size: z.number().min(0.7).max(1.4).optional(),
+    zooms: z.number().min(0).max(2).optional(),
+    music_db: z.number().min(-32).max(-12).optional(),
+    sfx: z.enum(["learned", "off", "cuts", "pops", "both"]).optional(),
+  })
+  .strict();
+
+const VIDEO_EXT: Record<string, string> = { mp4: "video/mp4", mov: "video/quicktime", m4v: "video/mp4", webm: "video/webm", mkv: "video/x-matroska" };
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 export const MAX_RECORDING_BYTES = 4_000_000; // ~10 s of speech is well under 1 MB; Vercel functions take ≤ 4.5 MB
@@ -107,6 +147,14 @@ const RECORDING_TYPES: Record<string, { type: string; ext: string }> = {
   "audio/aac": { type: "audio/aac", ext: "aac" },
 };
 
+/** The file starts the way its type does (PNG, JPEG, WebP), so a renamed file isn't stored as an image. */
+function imageMatches(b: Uint8Array, ext: string): boolean {
+  if (ext === "png") return b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (ext === "jpg") return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (ext === "webp") return b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
+  return false;
+}
+
 export function createEpochRoutes(d: RouteDeps) {
   let languageCache: { at: number; list: EpochLanguage[] } | null = null;
 
@@ -163,6 +211,12 @@ export function createEpochRoutes(d: RouteDeps) {
     const thread = (await d.thread(job.parent_job_id ?? job.id, userId).catch(() => null)) ?? [];
     const latest = thread.filter((j) => j.status === "succeeded" && j.job_type !== "analysis").sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     return latest?.id === job.id ? run.epoch_timeline_id : null;
+  }
+
+  /** A style whose look Era's own renderer can't draw, so the finished video comes from Era's engine export. */
+  function isEngineOnlyStyle(root: JobRow | null): boolean {
+    if (!root) return false;
+    return epochStyleFor({ kind: root.kind, epoch: root.input.epoch, prompt: root.input.prompt }).startsWith("cinematic_");
   }
 
   async function rootOf(job: JobRow, userId: string): Promise<JobRow | null> {
@@ -383,7 +437,7 @@ export function createEpochRoutes(d: RouteDeps) {
       const [rows, timeline, root] = await Promise.all([
         d.store.list(g.account.id, { sourceJobId: job.id }),
         g.features.includes("export") ? exportableTimeline(job, g.account.id) : Promise.resolve(null),
-        g.features.includes("dub") ? rootOf(job, g.account.id) : Promise.resolve(null),
+        rootOf(job, g.account.id),
       ]);
       const visible = rows.filter((r) => g.features.includes(FEATURE_FOR_KIND[r.kind]));
       const src = dubbable(root);
@@ -392,6 +446,11 @@ export function createEpochRoutes(d: RouteDeps) {
       return json({
         jobs: (await Promise.all(visible.map((r) => d.gen.refresh(r)))).map(publicGenJob),
         canExport: Boolean(timeline),
+        /**
+         * The edit uses a look only Era's engine draws (the cinematic levels: frame, cards, serif titles, grade). The
+         * page starts that export itself and shows it as the finished video; the quick preview shows the cut only.
+         */
+        engineFirst: Boolean(timeline) && isEngineOnlyStyle(root),
         canDub: dubReady && dubPlan,
         dubSeconds: src?.seconds ?? null,
         lipsync: g.features.includes("lipsync") && lipPlan,
@@ -459,6 +518,207 @@ export function createEpochRoutes(d: RouteDeps) {
         return new Response(null, { status: 302, headers: { Location: a.download_url, ...NO_STORE } });
       } catch (e) {
         return epochFailure(e);
+      }
+    },
+
+    // ── editing: the style library and the brand kit (feature `editing`) ──
+
+    /** One page of Epoch's style library: `?family=captions|popups|motion|full_motion|hybrid&q=&cursor=&limit=`. */
+    async styles(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      const q = new URL(req.url).searchParams;
+      const family = q.get("family") || undefined;
+      if (family !== undefined && !isStyleFamily(family)) return err(400, "Pick a style family.");
+      const cursor = q.get("cursor") || undefined;
+      if (cursor !== undefined && !/^\d{1,6}$/.test(cursor)) return err(400, "Start from the first page.");
+      const limit = Math.max(1, Math.min(100, Number(q.get("limit") ?? 40) || 40));
+      const text = (q.get("q") ?? "").trim().slice(0, 100);
+      try {
+        const page = await d.client.styleLibrary(g.account.id, { family, q: text || undefined, cursor, limit });
+        const styles = (page.styles ?? []).map((st) => ({ id: st.id, family: st.family, name: styleLabel(st), font: st.font, palette: (st.palette ?? []).slice(0, 6),
+                                                            templates: st.templates ?? [], popups: st.popups ?? [], captionPreset: st.caption_preset })); // prettier-ignore
+        return json({ styles, total: page.total ?? styles.length, nextCursor: page.next_cursor ?? null }, 200, { "Cache-Control": "private, max-age=300" });
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /** The creator's brand kit, or null. */
+    async getBrand(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      if (!d.brand) return notFound();
+      try {
+        const kit = parseBrandKit(await d.brand.get(g.account.id));
+        return json({ kit, logoUrl: kit?.logoKey ? `/api/epoch/brand/logo?v=${encodeURIComponent(kit.logoKey.split("/").pop() ?? "")}` : null });
+      } catch {
+        return err(503, "Your brand kit can't be read right now.", { code: "unavailable" });
+      }
+    },
+
+    /** Saves the brand kit (`{ kit: null }` removes it, and its logo). A logo must be one this customer uploaded. */
+    async putBrand(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      if (!d.brand) return notFound();
+      const busy = limited(req, "brand", g.account.id, 20);
+      if (busy) return busy;
+      const b = await body(req, z.object({ kit: brandKitSchema.nullable() }).strict());
+      if (b instanceof Response) return b;
+      if (b.kit?.logoKey && !isOwnLogoKey(b.kit.logoKey, g.account.id)) return err(403, "That logo doesn't belong to your account.");
+      try {
+        const before = parseBrandKit(await d.brand.get(g.account.id).catch(() => null));
+        await d.brand.set(g.account.id, b.kit);
+        const old = before?.logoKey;
+        if (old && old !== b.kit?.logoKey && d.files) await d.files.remove([old]).catch(() => undefined);
+        return json({ kit: b.kit });
+      } catch {
+        return err(503, "Your brand kit couldn't be saved. Try again in a moment.", { code: "unavailable" });
+      }
+    },
+
+    /** A logo for the brand kit: the image as the raw body (PNG, JPEG or WebP, up to 2 MB). Answers its key. */
+    async uploadLogo(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      if (!d.files) return notFound();
+      const busy = limited(req, "logo", g.account.id, 10);
+      if (busy) return busy;
+      const type = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      const ext = LOGO_TYPES[type];
+      if (!ext) return err(415, "Upload a PNG, JPEG or WebP image.");
+      const declared = Number(req.headers.get("content-length") ?? "0");
+      if (declared > MAX_LOGO_BYTES) return err(413, "That image is too large (2 MB at most).");
+      const bytes = new Uint8Array(await req.arrayBuffer());
+      if (!bytes.byteLength) return err(400, "The image is empty.");
+      if (bytes.byteLength > MAX_LOGO_BYTES) return err(413, "That image is too large (2 MB at most).");
+      if (!imageMatches(bytes, ext)) return err(415, "That file isn't the image type it says it is.");
+      const key = logoKeyFor(g.account.id, (d.newId ?? (() => crypto.randomUUID()))(), ext);
+      try {
+        await d.files.put(key, bytes, type);
+        return json({ logoKey: key }, 201);
+      } catch {
+        return err(503, "The logo couldn't be stored. Try again in a moment.", { code: "unavailable" });
+      }
+    },
+
+    /** The saved kit's logo, for the settings preview (owner only). */
+    async logo(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      if (!d.brand || !d.files) return notFound();
+      // `?key=logo-….png`: a logo read from a link (brandFromLink), shown before the kit is saved; else the saved kit's
+      const picked = new URL(req.url).searchParams.get("key");
+      let key: string | null = null;
+      if (picked) {
+        if (!/^logo-[\w-]+\.(png|jpg|webp)$/.test(picked)) return notFound();
+        key = `brand/${g.account.id.replace(/[^\w-]/g, "")}/${picked}`;
+      } else {
+        key = parseBrandKit(await d.brand.get(g.account.id).catch(() => null))?.logoKey ?? null;
+      }
+      if (!key || !isOwnLogoKey(key, g.account.id)) return notFound();
+      const file = await d.files.open(key).catch(() => null);
+      if (!file) return notFound();
+      return new Response(file.stream, { headers: { "Content-Type": file.contentType || "image/png", "Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff" } });
+    },
+
+    // ── the creator's own style, learned from their finished videos (feature `editing`) ──
+
+    /** `{ style }`: the learned style (progress, what was learned, sliders), or null before they teach it. */
+    async getMyStyle(req: Request): Promise<Response> {
+      const g = await gate(req, "editing");
+      if (g instanceof Response) return g;
+      try {
+        return json({ style: publicMyStyle(await d.client.myStyle(g.account.id)) });
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /**
+     * `{ keys }`: 1-20 of the creator's finished videos, uploaded to Era's storage (/api/uploads). Each goes to Epoch
+     * (it downloads them itself from a signed link), then Epoch learns the style from them in the background.
+     */
+    async learnMyStyle(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      if (!d.readUrl) return notFound();
+      const busy = limited(req, "mystyle", g.account.id, 5);
+      if (busy) return busy;
+      const b = await body(req, z.object({ keys: z.array(z.string().min(1).max(500)).min(1).max(20), tweaks: styleTweaksSchema.optional() }).strict(), 20_000);
+      if (b instanceof Response) return b;
+      const mine = `uploads/${g.account.id}/`;
+      if (b.keys.some((k) => !k.startsWith(mine) || k.includes(".."))) return err(403, "Those videos aren't yours.");
+      try {
+        const ids: string[] = [];
+        for (const key of [...new Set(b.keys)]) {
+          const url = await d.readUrl(key, 6 * 3600);
+          if (!url) return err(409, "A video hasn't finished uploading. Try again in a moment.", { code: "not_uploaded" });
+          const name = key.split("/").pop() || "video.mp4";
+          const ext = name.split(".").pop()?.toLowerCase() ?? "mp4";
+          const size = d.objectSize ? await d.objectSize(key).catch(() => null) : null;
+          const asset = await d.client.importUrl(g.account.id, { url, filename: name.slice(0, 200), contentType: VIDEO_EXT[ext] ?? "video/mp4", ...(size ? { size } : {}) });
+          ids.push(asset.id);
+        }
+        const s = await d.client.learnStyle(g.account.id, ids, b.tweaks ?? {});
+        return json({ style: publicMyStyle(s) }, 202);
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /** The sliders: pace, caption size, zooms, music level, sound effects. */
+    async tweakMyStyle(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      const busy = limited(req, "mystyle-tweak", g.account.id, 60);
+      if (busy) return busy;
+      const b = await body(req, styleTweaksSchema);
+      if (b instanceof Response) return b;
+      try {
+        return json({ style: publicMyStyle(await d.client.tweakStyle(g.account.id, b)) });
+      } catch (e) {
+        return epochFailure(e);
+      }
+    },
+
+    /** Forgets the learned style. */
+    async deleteMyStyle(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      try {
+        await d.client.deleteMyStyle(g.account.id);
+        return json({ deleted: true });
+      } catch (e) {
+        if (e instanceof EpochError && e.status === 404) return json({ deleted: false });
+        return epochFailure(e);
+      }
+    },
+
+    /**
+     * `{ url }`: the creator's website, YouTube channel or TikTok. Answers a suggested brand kit (colours, fonts, the
+     * logo stored as theirs), which they review and save with PUT /api/epoch/brand. Nothing is saved to the kit here.
+     */
+    async brandFromLink(req: Request): Promise<Response> {
+      const g = await gate(req, "editing", true);
+      if (g instanceof Response) return g;
+      const busy = limited(req, "brand-link", g.account.id, 6);
+      if (busy) return busy;
+      const b = await body(req, z.object({ url: z.string().min(3).max(500) }).strict());
+      if (b instanceof Response) return b;
+      try {
+        const found = await brandFromLink(b.url, { fetcher: d.fetcher, youtubeKey: d.youtubeKey?.() });
+        let logoKey: string | null = null;
+        if (found.logo && d.files && imageMatches(found.logo.bytes, LOGO_TYPES[found.logo.type])) {
+          logoKey = logoKeyFor(g.account.id, (d.newId ?? (() => crypto.randomUUID()))(), LOGO_TYPES[found.logo.type]);
+          await d.files.put(logoKey, found.logo.bytes, found.logo.type);
+        }
+        return json({ kit: { ...found.kit, logoKey }, name: found.name, source: found.source, found: found.found,
+                      logoUrl: logoKey ? `/api/epoch/brand/logo?key=${encodeURIComponent(logoKey.split("/").pop() ?? "")}` : null }); // prettier-ignore
+      } catch (e) {
+        if (e instanceof BrandLinkError) return err(e.status, e.message);
+        return err(502, "That link couldn't be read right now. Try again, or set your colours by hand.");
       }
     },
 

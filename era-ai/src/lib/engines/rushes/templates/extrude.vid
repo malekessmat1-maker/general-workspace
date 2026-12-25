@@ -1,0 +1,65 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, plain, Extrude, pop, ease, drift } from 'rushes';
+
+// Block letters in 3D: each letter drops in and lands with a bounce, its side growing deep as it settles,
+// and the whole word sways a little in space.
+const DROP = 5;
+
+export const meta = (p: typeof props) => {
+  const n = plain(p.word).replace(/\s+/g, '').length;
+  const end = -4 + n * DROP + 16;
+  return {
+    title: 'Extruded Type', width: 1080, height: 1920, fps: 30, durationInFrames: Math.max(140, end + 80), poster: Math.max(100, end + 40),
+    sound: [[0, 'thump|wood-hit', 4], [Math.round(n * DROP * 0.6), 'thump|wood-hit', 4], [end, 'impact-deep|thud-big', 6], [end + 30, 'whoosh|swish', 3]],
+  };
+};
+
+export const props = {
+  word: 'Bold',
+  sub: 'Make it impossible to scroll past',
+  background: '#FFD23F',
+  face: '#FFFFFF',
+  side: '#EE4266',
+  ink: '#1B1B1B',
+};
+
+export const palettes = [
+  { background: '#FFD23F', face: '#FFFFFF', side: '#EE4266', ink: '#1B1B1B' },
+  { background: '#0E0E10', face: '#F2F2F2', side: '#6C63FF', ink: '#F2F2F2' },
+  { background: '#BDE0FE', face: '#FFFFFF', side: '#023E8A', ink: '#03045E' },
+  { background: '#2D6A4F', face: '#FEFAE0', side: '#BC6C25', ink: '#FEFAE0' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const word = plain(p.word).trim().toUpperCase();
+  const letters = word.split('');
+  const angle = S.vary('angle', [45, 135, 60])!;
+  const n = letters.filter((c) => c !== ' ').length;
+  const end = -4 + n * DROP + 16;
+  const size = fitSize(word, box.w * 0.9, portrait ? u * 34 : u * 28, 1, { font: 'Anton', weight: 400 });
+  const depthMax = Math.round(size * 0.12);
+  const sub = pop(f, end + 6, 'snappy');
+  const sway = drift(f, 0.08, 5);
+  let k = 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', tilt: [8, sway], tiltDepth: 1.6 }}>
+          {letters.map((c, i) => {
+            if (c === ' ') return <View key={i} style={{ width: size * 0.3 }} />;
+            const at = -4 + (k++) * DROP;
+            const s = pop(f, at, 'bouncy');
+            const deep = Math.round(depthMax * ease(f, at + 4, at + 18));
+            return (
+              <View key={i} style={{ opacity: f < at ? 0 : 1, transform: [{ translateY: (1 - s) * -size * 1.2 }, { scaleY: f >= at && f < at + 8 ? 1 - 0.12 * Math.sin(((f - at) / 8) * Math.PI) : 1 }] }}>
+                <Extrude text={c} depth={Math.max(1, deep)} shade={p.side} angle={angle} style={{ fontFamily: 'Anton', fontSize: size, lineHeight: 1, color: p.face }} />
+              </View>
+            );
+          })}
+        </View>
+        <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: fitSize(p.sub, box.w, portrait ? u * 6.4 : u * 5, 2, { font: 'Archivo', weight: 800 }), color: p.ink, textAlign: 'center', opacity: f < end + 6 ? 0 : Math.min(1, sub * 1.6), transform: [{ translateY: (1 - sub) * u * 6 }] }}>{p.sub}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

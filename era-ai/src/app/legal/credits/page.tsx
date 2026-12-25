@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/LegalPage";
+import { STOCK_SOURCES } from "@/components/legal/StockCredit";
 import { looks } from "@/content/looks";
 import { stockClips } from "@/content/stock";
 
@@ -20,6 +21,24 @@ export default function CreditsPage() {
               {c.alt}
             </a>{" "}
             on Pexels
+          </li>
+        ))}
+      </ul>
+      <h2 id="stock-b-roll">Stock b-roll in your edits</h2>
+      <p>
+        When stock b-roll is on, short cutaways are found for your edit from these sources, each under its own licence. Every clip placed in an edit keeps its credit
+        (author, licence and page), so you can list it with your video.
+      </p>
+      <ul>
+        {STOCK_SOURCES.map((s) => (
+          <li key={s.name}>
+            <a className="underline" href={s.href} target="_blank" rel="noreferrer">
+              {s.label}
+            </a>
+            {s.name === "Pixabay" ? " (Pixabay Content License)" : null}
+            {s.name === "Pexels" ? " (Pexels License)" : null}
+            {s.name === "Wikimedia Commons" ? " (public domain, CC0 or CC BY only; CC BY clips credit their author)" : null}
+            {s.name === "Prelinger Archives" ? " (public domain)" : null}
           </li>
         ))}
       </ul>

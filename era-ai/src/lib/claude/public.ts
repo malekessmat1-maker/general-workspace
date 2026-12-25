@@ -34,6 +34,8 @@ export function publicJob(job: JobRow) {
     type: job.job_type,
     parentJobId: job.parent_job_id,
     prompt: job.input.prompt,
+    /** The sound pack picked in the chat's menu, so a chat opened again shows (and sends) the same one. */
+    sfxPack: job.input.sfxPack ?? null,
     tier: publicTier(job.model),
     /** Display credits ("40", "60", "0"): the web app's own API, so it carries what the customer sees. */
     credits: formatDisplayCredits(job.credits_tenths).replace(/,/g, ""),
@@ -43,6 +45,8 @@ export function publicJob(job: JobRow) {
     /** Footage is being transcribed in the job's sandbox; the plan follows when it's done. */
     transcribing: job.status === "running" && job.transcript_status === "pending",
     footage: job.input.media?.name ?? (job.input.media ? "Uploaded video" : null),
+    /** How many main clips the export joins into one video (absent: one, or none). */
+    ...(job.input.clips && job.input.clips.length > 1 ? { clips: job.input.clips.length } : {}),
     plan,
     text: plan === null ? job.output : null,
     /** The export this plan belongs to (its preview stills are the export's). */

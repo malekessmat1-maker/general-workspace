@@ -204,4 +204,38 @@ describe("premium shots: charge, dedupe, limits, refund", () => {
     await call("server_premium_finish", { p_id: a.shot.id, p_status: "failed", p_error: "x" });
     expect(await t.query(internal.premiumSweep.pending, {})).toBe(false);
   });
+
+  test("camera move and template: valid ids are stored, unknown ones refused, and neither changes the price", async () => {
+    const t = setup();
+    const call = rpc(t);
+    const user = await newUser(t);
+    await fund(t, user, 300);
+    const plain = await call("server_premium_start", shot(user));
+    const styled = await call("server_premium_start", shot(user, { p_preset: "drone_flyover", p_template: "cinematic_broll" }));
+    expect(styled.ok).toBe(true);
+    expect(styled.shot).toMatchObject({ preset: "drone_flyover", template: "cinematic_broll", credits_tenths: 30, cost_micro: 420000 });
+    expect(styled.shot.credits_tenths).toBe(plain.shot.credits_tenths);
+    expect(plain.shot).toMatchObject({ preset: null, template: null });
+    // a template suggesting another tier doesn't change what this tier and length cost
+    const ultra = await call("server_premium_start", shot(user, { p_tier: "ultra", p_duration_s: 8, p_preset: "orbit", p_template: "product_ad" }));
+    expect(ultra.shot.credits_tenths).toBe(80);
+    expect((await wallet(t, user)).balance_tenths).toBe(300 - 30 - 30 - 80);
+    // older rows without the fields still read fine
+    const got = await call("server_premium_get", { p_user_id: user, p_id: plain.shot.id });
+    expect(got.id).toBe(plain.shot.id);
+  });
+
+  test("unknown camera moves or templates, or a prompt too long with the camera direction, are refused before anything is written", async () => {
+    const t = setup();
+    const call = rpc(t);
+    const user = await newUser(t);
+    await fund(t, user, 100);
+    await expect(call("server_premium_start", shot(user, { p_preset: "barrel_roll" }))).rejects.toThrow(/invalid preset/);
+    await expect(call("server_premium_start", shot(user, { p_template: "music_video" }))).rejects.toThrow(/invalid template/);
+    await expect(call("server_premium_start", shot(user, { p_preset: "" }))).rejects.toThrow(/invalid preset/);
+    await expect(call("server_premium_start", shot(user, { p_prompt: "x".repeat(1490), p_preset: "orbit" }))).rejects.toThrow(/invalid prompt/);
+    expect((await call("server_premium_start", shot(user, { p_prompt: "x".repeat(1490) }))).ok).toBe(true);
+    expect((await wallet(t, user)).balance_tenths).toBe(70);
+    expect((await history(t, user)).filter((h) => h.entry === "shot")).toHaveLength(1);
+  });
 });
