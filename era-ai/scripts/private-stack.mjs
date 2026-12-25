@@ -37,7 +37,7 @@ const CONVEX_PORT = Number(process.env.CONVEX_PORT ?? 3210);
 const SITE = `http://localhost:${ERA_PORT}`;
 const CONVEX = `http://127.0.0.1:${CONVEX_PORT}`;
 const INSTANCE = "era-private";
-const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,angles_v9,customer_v9,audio_v9,speed_v9,ending_v9,captions_v9,visuals_v9,kinetic_v1,words_v1,ascension_steps_v1,ascension_speaker_v1,ascension_music_v1,editorial_watch_v1,ascension_room_v1";
+const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,angles_v9,customer_v9,audio_v9,speed_v9,ending_v9,captions_v9,visuals_v9,kinetic_v1,words_v1,ascension_steps_v1,ascension_speaker_v1,ascension_music_v1,editorial_watch_v1";
 const PROD = process.argv.includes("--prod");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
