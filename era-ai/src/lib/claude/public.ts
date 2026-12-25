@@ -34,6 +34,8 @@ export function publicJob(job: JobRow) {
     type: job.job_type,
     parentJobId: job.parent_job_id,
     prompt: job.input.prompt,
+    /** The sound pack picked in the chat's menu, so a chat opened again shows (and sends) the same one. */
+    sfxPack: job.input.sfxPack ?? null,
     tier: publicTier(job.model),
     /** Display credits ("40", "60", "0"): the web app's own API, so it carries what the customer sees. */
     credits: formatDisplayCredits(job.credits_tenths).replace(/,/g, ""),

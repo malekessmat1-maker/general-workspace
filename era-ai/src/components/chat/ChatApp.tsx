@@ -116,6 +116,10 @@ type OutOfCredits = { need: number; have: number; prompt?: string };
  * Follow-up messages change the plan (the first two changes per export are free). Each finished plan
  * can be rendered into a video right here (RenderPanel), included in the export's credits.
  */
+/** The sound pack a chat was last sent with. Back at the default, the next message looked like another pack had been
+ * picked, which brought back sound effects the customer had turned off. */
+const packOf = (thread: PublicClaudeJob[]) => thread.findLast((j) => j.sfxPack)?.sfxPack ?? "whoosh_hit";
+
 export function ChatApp({
   initialThread,
   history,
@@ -147,7 +151,7 @@ export function ChatApp({
   const motionStyle = "";
   const captionTemplate = "";
   const [transitions, setTransitions] = useState<string[]>([]);
-  const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
+  const [sfxPack, setSfxPack] = useState<string>(() => packOf(initialThread));
   const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
   const [sampleId, setSampleId] = useState<string | null>(null);
   const [samplePickerOpen, setSamplePickerOpen] = useState(false);
@@ -374,6 +378,7 @@ export function ChatApp({
     setExportId(null);
     setTitle(null);
     setTurns([]);
+    setSfxPack(packOf([]));
     setText("");
     setFootage(null);
     setPhotos([]);
@@ -398,6 +403,7 @@ export function ChatApp({
           setExportId(thread[0].id);
           setTitle(chatTitle || cleanPromptText(thread[0].prompt).slice(0, 70));
           setTurns(turnsFrom(thread));
+          setSfxPack(packOf(thread));
           window.history.pushState(null, "", `/chat/${id}`);
           return;
         }
@@ -593,6 +599,7 @@ export function ChatApp({
         kind: style,
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
+        sfxPack,
         status: "succeeded",
         tier: "medium",
         ownKey: false,
@@ -629,6 +636,7 @@ export function ChatApp({
         kind: style,
         type: exportId ? "revision" : "export",
         parentJobId: exportId,
+        sfxPack,
         status: "succeeded",
         tier: "medium",
         ownKey: false,

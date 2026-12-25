@@ -289,6 +289,28 @@ test("service: a revision inherits the export's kind and transcript, runs on Son
   assert.deepEqual(other, { ok: false, code: "invalid_parent", reason: "that export was not found" });
 });
 
+test("service: a revision knows whether the chat so far asks for no sound effects", async () => {
+  const store = fakeStore();
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const exp = await service.submit({ userId: "u", kind: "full_motion", type: "export", prompt: "an explainer, no sfx", sfxPack: "whoosh_hit" });
+  assert.ok(exp.ok);
+  const revise = (prompt: string) => service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt, sfxPack: "whoosh_hit" });
+  assert.ok((await revise("make the title bigger")).ok);
+  assert.ok((await revise("add sfx on the cuts")).ok);
+  assert.deepEqual(store.starts.map((s) => s.input.noSfx), [undefined, true, false]);
+});
+
+test("service: a change sent without a sound pack keeps the chat's last one, not the export's", async () => {
+  const store = fakeStore();
+  const service = createClaudeService({ store, client: createMockClaude() });
+  const exp = await service.submit({ userId: "u", kind: "full_motion", type: "export", prompt: "an explainer", sfxPack: "whoosh_hit" });
+  assert.ok(exp.ok);
+  const revise = (prompt: string, sfxPack?: string) => service.submit({ userId: "u", kind: "other", type: "revision", parentJobId: exp.job.id, prompt, sfxPack });
+  assert.ok((await revise("yellow captions", "none")).ok);
+  assert.ok((await revise("bigger captions")).ok);
+  assert.deepEqual(store.starts.map((s) => [s.input.sfxPack, s.input.noSfx]), [["whoosh_hit", undefined], ["none", true], ["none", true]]);
+});
+
 test("service: frames are only sent for reference-video analysis", async () => {
   const store = fakeStore();
   const service = createClaudeService({ store, client: createMockClaude() });

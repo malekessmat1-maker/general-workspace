@@ -35,10 +35,13 @@ export function busOfCue(cue) {
 export function sixBusInputs({ base, music = null, cueInputs = [], duration, bed = -30, fadeIn = 1, musicVolume = 1, preLevelVoice = false }) {
   const parts = [];
   const d = Math.max(0.1, Number(duration) || 0).toFixed(3);
-  parts.push(`[${base}]${FMT}${preLevelVoice ? ",loudnorm=I=-16:TP=-2" : ""},apad=whole_dur=${d}[A1]`);
+  // The voice and the music are exactly the edit's length: cut when longer, then padded when shorter. In this order: on
+  // the renderer's FFmpeg 6.0 a voice even one sample longer than the padding never let the graph end (the render hung).
+  const exact = `atrim=duration=${d},apad=whole_dur=${d}`;
+  parts.push(`[${base}]${FMT}${preLevelVoice ? ",loudnorm=I=-16:TP=-2" : ""},${exact}[A1]`);
   if (music !== null) {
     const fadeOut = Math.max(0, Number(duration) - 2).toFixed(3);
-    parts.push(`[${music}:a]${FMT},loudnorm=I=${bed}:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=${fadeIn},afade=t=out:st=${fadeOut}:d=2,apad=whole_dur=${d}[A2]`);
+    parts.push(`[${music}:a]${FMT},loudnorm=I=${bed}:TP=-8,${musicVolume !== 1 ? `volume=${musicVolume.toFixed(3)},` : ""}afade=t=in:d=${fadeIn},afade=t=out:st=${fadeOut}:d=2,${exact}[A2]`);
   } else {
     parts.push(`anullsrc=r=48000:cl=stereo,atrim=duration=${d}[A2]`);
   }

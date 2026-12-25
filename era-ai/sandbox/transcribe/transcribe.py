@@ -73,9 +73,18 @@ def download(url: str, token: str, dest: str) -> dict:
         raise JobError(f"The footage couldn't be downloaded ({type(e).__name__}).") from e
 
 
+# A WAV has no timestamps, so sound that starts late or stops for a while (a paused recording, clips joined without
+# re-encoding, a wireless microphone cutting out) would close up and every word after it be timed early: the plan then
+# cuts the wrong moments. This keeps the footage's own clock, filling those holes with silence.
+KEEP_CLOCK = "aresample=async=1:first_pts=0"
+
+
 def extract_audio(src: str, wav: str) -> float:
+    # Never longer than the footage itself, so a broken timestamp can't fill the disk with silence.
+    length = probe_seconds(src)
     cmd = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
-           "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav]
+           "-vn", "-ac", "1", "-ar", "16000", "-af", KEEP_CLOCK, *(["-t", f"{length:.3f}"] if length else []),
+           "-c:a", "pcm_s16le", wav]
     run = subprocess.run(cmd, capture_output=True, text=True)
     if run.returncode != 0 or not os.path.exists(wav):
         detail = (run.stderr or "").strip().splitlines()[-1:] or ["unknown error"]
@@ -324,7 +333,7 @@ def probe_seconds(src: str) -> float | None:
 def clip_audio(src: str, wav: str, seconds: float) -> bool:
     """One clip's audio at exactly its own length (padded with silence); silence when it has no sound. True if it had sound."""
     base = [ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
-    run = subprocess.run(base + ["-i", src, "-vn", "-ac", "1", "-ar", "16000", "-af", "apad", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
+    run = subprocess.run(base + ["-i", src, "-vn", "-ac", "1", "-ar", "16000", "-af", f"{KEEP_CLOCK},apad", "-t", f"{seconds:.3f}", "-c:a", "pcm_s16le", wav],
                          capture_output=True, text=True)
     if run.returncode == 0 and os.path.exists(wav) and os.path.getsize(wav) > 44:
         return True

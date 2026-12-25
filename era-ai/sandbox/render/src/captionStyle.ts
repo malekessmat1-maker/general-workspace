@@ -88,6 +88,12 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
     maxHeight: l.size * 1.12 * 2 + l.size * 0.08,
     overflow: "hidden",
   };
+  if (caption.style !== "clean_block" && caption.style !== "depth") {
+    // Room under the second line for the tails of g, y and p (and Arabic letters), which the clipping cut off flat. The
+    // words stay where they were: the box only reaches lower, no further than where a third line would start.
+    const tails = l.size * 0.08;
+    Object.assign(box, { boxSizing: "content-box", paddingBottom: tails, bottom: Number(box.bottom) - tails });
+  }
   if (caption.style === "clean_block") {
     // A calm phrase on a soft dark block, nothing jumps (Rushes "Clean Phrase Block").
     Object.assign(box, {

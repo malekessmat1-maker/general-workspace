@@ -9,6 +9,7 @@ import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 import { cleanBroll, type BrollItem } from "./broll.ts";
 import { engineOn } from "../engines/flags.ts";
+import { withoutSfx } from "../render/sfx.ts";
 
 /**
  * A short brief gets a direction from Era's editing brain (Rushes 7.3, lib/engines/director.ts) when the "director"
@@ -440,7 +441,11 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         }
         if (!input.sampleId && parent.input.sampleId) input.sampleId = parent.input.sampleId;
         if (!input.transitions?.length && parent.input.transitions?.length) input.transitions = parent.input.transitions;
-        if (!input.sfxPack && parent.input.sfxPack) input.sfxPack = parent.input.sfxPack;
+        // The pack last used in the chat, not the export's: a change that names none isn't a new pick from the menu.
+        const lastPack = thread.findLast((j) => j.input.sfxPack)?.input.sfxPack ?? parent.input.sfxPack;
+        if (!input.sfxPack && lastPack) input.sfxPack = lastPack;
+        // What the whole chat says about sound effects: "no sfx" two messages ago still holds for this change.
+        input.noSfx = withoutSfx([...thread.map((j) => j.input), input]);
         if (parent.input.attachments?.length || req.attachments?.length) {
           input.attachments = [...(parent.input.attachments ?? []), ...(req.attachments ?? [])];
         }

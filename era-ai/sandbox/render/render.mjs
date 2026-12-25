@@ -158,6 +158,13 @@ const segFile = (i, kind = "av") => path.join(WORK, `seg${kind === "av" ? "" : k
 /** A piece's line in a join's list, with its exact length (see segmentArgs). */
 const joinEntry = (spec, i, file) => `file '${file}'\nduration ${(spec.segments[i].frames / spec.fps).toFixed(6)}`;
 
+/**
+ * Puts a piece's picture on the seek's clock, as its sound is: the first picture read plays from its own time, held
+ * back to 0. A first picture within a frame and a half of 0 is simply the frame there. One further off (a clip trimmed
+ * without re-encoding, a still stretch of a screen recording) was pulled to 0 and played ahead of its sound.
+ */
+const onClock = (spec, retime = "") => `setpts='if(gt(STARTT,${(1.5 / spec.fps).toFixed(6)}),PTS,PTS-STARTPTS)',${retime}fps=${spec.fps}:start_time=0`;
+
 /** The picture of a piece with picture runs (`seg.pic`: J/L cuts, speaker switching): each run read from its own clip
  * (`partFiles[j]`), cropped, filled to the frame like any piece and cut to its frames, the runs joined in order. */
 function pictureRuns(seg, spec, partFiles, w, h, grade, firstInput) {
@@ -166,10 +173,10 @@ function pictureRuns(seg, spec, partFiles, w, h, grade, firstInput) {
   seg.pic.forEach((part, j) => {
     const [l, t, r, b] = part.crop ?? [0, 0, 0, 0];
     const crop = part.crop ? `crop=trunc(iw*${(1 - l - r).toFixed(5)}/2)*2:trunc(ih*${(1 - t - b).toFixed(5)}/2)*2:trunc(iw*${l.toFixed(5)}):trunc(ih*${t.toFixed(5)}),` : "";
-    chains.push(`[${firstInput + j}:v]setpts=PTS-STARTPTS,fps=${spec.fps},${crop}scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=1,trim=end_frame=${part.frames},setpts=PTS-STARTPTS[p${j}]`);
+    chains.push(`[${firstInput + j}:v]${onClock(spec)},${crop}scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=${(part.frames / spec.fps + 1).toFixed(3)},trim=end_frame=${part.frames},setpts=PTS-STARTPTS[p${j}]`);
     labels.push(`[p${j}]`);
   });
-  chains.push(`${labels.join("")}concat=n=${labels.length}:v=1:a=0,tpad=stop_mode=clone:stop_duration=2[v]`);
+  chains.push(`${labels.join("")}concat=n=${labels.length}:v=1:a=0,tpad=stop_mode=clone:stop_duration=2,trim=end_frame=${seg.frames}[v]`);
   const inputs = seg.pic.flatMap((part, j) => ["-ss", part.srcIn.toFixed(6), "-i", partFiles[j]]);
   return { chains, inputs };
 }
@@ -189,8 +196,12 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av", partFile
   // the pieces then sit at their planned frames. Before, a piece began wherever the seek left its first frame and
   // the join placed it by its file's own timing: about a frame late per cut (a held frame at the cut, the footage
   // and its sound drifting behind the captions by up to a frame per cut, the last frames cut off).
-  const video = `[0:v]setpts=PTS-STARTPTS,${retime}fps=${spec.fps},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2[v]`;
-  const audio = `${audioIn}asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`;
+  const video = `[0:v]${onClock(spec, retime)},scale=w=${w}:h=${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${spec.width}:${spec.height},${grade},setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=${(len + 2).toFixed(3)},trim=end_frame=${seg.frames}[v]`;
+  // The sound keeps the footage's own clock: where it stops for a while or starts late (a paused recording, clips joined
+  // without re-encoding) the hole is filled with silence. Left as a hole, the mix closed it up and everything after it
+  // played ahead of the picture. The pieces' frames are counted in the picture's filters (trim above), not with
+  // "-frames:v", which dropped the last ~10 ms of every piece's sound: the sound crept ahead with each cut.
+  const audio = `${audioIn}aresample=48000:async=1:first_pts=0:min_hard_comp=0.02,aformat=channel_layouts=stereo,${speed !== 1 ? `${atempo(speed)},` : ""}${vol !== 1 ? `volume=${vol.toFixed(3)},` : ""}apad,atrim=0:${len.toFixed(6)},afade=t=in:d=${fade},afade=t=out:st=${(len - fade).toFixed(6)}:d=${fade}[a]`;
   const v = kind !== "a";
   const a = true;
   // Picture runs (J/L cuts, speaker switching) replace the piece's own picture; its sound is unchanged.
@@ -201,7 +212,7 @@ function segmentArgs(src, seg, i, spec, hasAudio, threads, kind = "av", partFile
     ...(hasAudio || !a ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
     ...(runs ? runs.inputs : []),
     "-filter_complex", [...(v ? (runs ? runs.chains : [video]) : []), ...(a ? [audio] : [])].join(";"), ...(v ? ["-map", "[v]"] : []), ...(a ? ["-map", "[a]"] : []),
-    ...(v ? ["-frames:v", String(seg.frames)] : []), "-t", len.toFixed(6),
+    "-t", len.toFixed(6),
     ...(v ? ["-c:v", "libx264", "-preset", CUT_PRESET, "-crf", "16", "-g", String(spec.fps * 2), "-threads", String(threads)] : []),
     ...(a ? ["-c:a", "pcm_s16le"] : []),
     segFile(i, kind),
@@ -266,9 +277,10 @@ async function cutPiece(ffmpeg, clips, spec, i, kind) {
     ? await Promise.all(seg.pic.map(async (part) => (await clips[Math.min(clips.length - 1, Math.max(0, part.src ?? seg.src ?? 0))]).file))
     : null;
   let r = await run(ffmpeg, segmentArgs(clip.file, seg, i, spec, clip.audio, 2, kind, partFiles));
-  // Still nothing (a clip whose length was misreported): the piece from the clip's start, so the join never stops.
+  // Still nothing (the sound outlasts the picture, or a misreported length): the picture from the clip's start, so the
+  // join never stops, under the piece's own sound.
   if (kind !== "a" && r.code === 0 && (await frameCount(segFile(i, kind))) < 1) {
-    r = await run(ffmpeg, segmentArgs(clip.file, { ...spec.segments[i], srcIn: 0, pic: undefined }, i, spec, clip.audio, 2, kind));
+    r = await run(ffmpeg, segmentArgs(clip.file, { ...seg, pic: [{ srcIn: 0, frames: seg.frames }] }, i, spec, clip.audio, 2, kind, [clip.file]));
   }
   if (r.code !== 0) throw new JobError(`The footage couldn't be cut: ${r.stderr.trim().split("\n").pop()?.slice(0, 160) ?? "ffmpeg failed"}`);
 }
@@ -1427,8 +1439,9 @@ async function layOverlay(out, spec, videoFile, [a, b], dir, { whole, sound = wh
     await writeFile(path.join(dir, "parts.txt"), pieces.map((x) => `file '${x.file}'`).join("\n"));
     const j = await run(ffmpeg, [
       "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "parts.txt"),
-      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-shortest"] : ["-an"]),
-      // Exactly n pictures (a "-t" cut rounded the last one away now and then); the sound ends with them.
+      ...(hasSound ? ["-i", cut] : []), "-map", "0:v:0", ...(hasSound ? ["-map", "1:a:0", "-c:a", "aac", "-b:a", "192k"] : ["-an"]),
+      // Exactly n pictures (a "-t" cut rounded the last one away now and then); the sound ends with them. No "-shortest":
+      // a sound a few milliseconds shorter than the picture took the last pictures with it.
       "-c:v", "copy", "-frames:v", String(n), "-movflags", "+faststart", out,
     ]);
     if (j.code !== 0) throw new Error(`overlay join: ${j.stderr.trim().split("\n").pop()?.slice(0, 160)}`);

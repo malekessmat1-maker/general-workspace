@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
+import { withoutSfx } from "./sfx.ts";
 import { startDecision, type RenderRow } from "./status.ts";
 import { applyStudioMedia } from "../studio/media.ts";
 import { MAX_MAIN_CLIPS, type ClipSpan } from "../claude/clips.ts";
@@ -124,8 +125,11 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
     const transcript = mediaKey ? asTranscript(await store.getTranscript(exportJob.id, userId).catch(() => null)) : null;
     try {
       const brollAllowed = job.input.brollAllowed ?? exportJob.input.brollAllowed;
-      const sfxPack = job.input.sfxPack ?? exportJob.input.sfxPack;
       const combinedPrompt = job.id === exportJob.id ? exportJob.input.prompt : `${exportJob.input.prompt}\n${job.input.prompt}`;
+      // "no sfx" in the customer's words wins over the pack the chat sends by itself (a revision has the answer for the
+      // whole chat, from when it was asked for; one from before that has the export's words and its own).
+      const quiet = job.input.noSfx ?? withoutSfx(job.id === exportJob.id ? [job.input] : [exportJob.input, job.input]);
+      const sfxPack = quiet ? "none" : job.input.sfxPack ?? exportJob.input.sfxPack;
       const spec = buildRenderSpec({
         plan: plan.plan,
         kind,

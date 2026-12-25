@@ -1,12 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { busOfCue, masterSixBus, parseR128, sixBusInputs } from "../sandbox/render/src/master.mjs";
+import { fileURLToPath } from "node:url";
+import { busOfCue, masterSixBus, parseR128, sixBusGraph, sixBusInputs } from "../sandbox/render/src/master.mjs";
 
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
+// The renderer's own FFmpeg (ffmpeg-static 6.0) where it is installed: newer ones don't hang on a sound that is too long.
+const OWN = fileURLToPath(new URL("../sandbox/render/node_modules/ffmpeg-static/ffmpeg", import.meta.url));
+const FFMPEG = process.env.ERA_TEST_FFMPEG || (existsSync(OWN) ? OWN : "ffmpeg");
 
 function run(cmd: string, args: string[]): Promise<{ code: number; stderr: string }> {
   return new Promise((resolve, reject) => {
@@ -65,5 +70,21 @@ test("a real file comes out at -14 LUFS with its true peak at or under -1 dBTP",
     assert.ok((done.got.truePeak ?? 0) <= -1, `true peak ${done.got.truePeak}`);
   } finally {
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("the mix ends, at the edit's length, whether the voice and the music are shorter or longer than it", { skip: spawnSync(FFMPEG, ["-version"]).status !== 0 && "ffmpeg not installed" }, async () => {
+  const D = 3;
+  const mix = (voice: number, music: number | null, cue: boolean) => {
+    const inputs = ["-f", "lavfi", "-i", `sine=f=300:r=48000:d=${voice}`];
+    if (music !== null) inputs.push("-f", "lavfi", "-i", `anoisesrc=r=48000:a=0.1:d=${music}`);
+    if (cue) inputs.push("-f", "lavfi", "-i", "sine=f=80:r=48000:d=0.4");
+    const parts = sixBusInputs({ base: "0:a", music: music === null ? null : 1, cueInputs: cue ? [{ index: music === null ? 1 : 2, cues: [{ at: 1, bus: "A6" }] }] : [], duration: D, preLevelVoice: !cue });
+    const r = spawnSync(FFMPEG, ["-nostdin", "-hide_banner", "-loglevel", "error", ...inputs, "-filter_complex", sixBusGraph(parts, "measure", { target: -14 }), "-map", "[out]", "-ar", "48000", "-f", "s16le", "-"], { timeout: 10_000, maxBuffer: 1 << 26 });
+    return r.signal ? "never ended" : r.stdout.length / 4 / 48000;
+  };
+  for (const [voice, music, cue] of [[D - 0.1, null, false], [D, null, true], [D + 1 / 48000, null, false], [D + 0.01, null, true], [D + 2, null, false], [D, D + 0.01, false], [D + 0.01, D + 2, true], [D - 0.1, 1, true]] as [number, number | null, boolean][]) {
+    const got = mix(voice, music, cue);
+    assert.ok(typeof got === "number" && Math.abs(got - D) < 0.03, `voice ${voice} s, music ${music} s, cue ${cue}: ${got}`);
   }
 });

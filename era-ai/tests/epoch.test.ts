@@ -60,6 +60,22 @@ test("an Epoch timeline becomes an Era plan in source seconds", () => {
   assert.ok(parsePlan(JSON.stringify(plan)).ok, "Era's renderer reads it");
 });
 
+test("a number's call-out and its counter are drawn once, and different texts still take turns", () => {
+  const tl = (graphics: unknown[]) => ({
+    id: "tl_1", title: "t", metadata: { created_by: "heuristic" },
+    tracks: [
+      { kind: "video", items: [{ type: "clip", timeline_start: r(0), source_in: r(0), source_out: r(10) }] },
+      { kind: "motion_graphics", items: graphics },
+    ],
+  }) as unknown as EtsTimeline;
+  const callout = (text: string, at: number, d: number) => ({ type: "motion_graphic", kind: "callout", timeline_start: r(at), duration: r(d), params: { text } });
+  const shown = (g: unknown[]) => planFromTimeline(tl(g)).overlays.map((o) => [o.detail, o.start, o.end]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("3", 2, 1.7)]), [["'3'", 2, 3.999]]);
+  assert.deepEqual(shown([callout("3", 2, 1), callout("3", 2.1, 2)]), [["'3'", 2, 4.099]]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("5", 3, 2)]), [["'3'", 2, 3], ["'5'", 3, 4.999]]);
+  assert.deepEqual(shown([callout("3", 1, 1), callout("3", 5, 1)]), [["'3'", 1, 1.999], ["'3'", 5, 5.999]]);
+});
+
 test("platform and mode parsing", () => {
   assert.equal(platformFor("Captions please\n\nFormat: 16:9"), "youtube");
   assert.equal(platformFor("for my reels"), "reels");

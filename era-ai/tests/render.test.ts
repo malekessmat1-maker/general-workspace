@@ -318,6 +318,24 @@ test("service: repeat clicks start one render; a failure is retried free on the 
   assert.ok(again.ok && !again.started && again.render.status === "done");
 });
 
+test("service: \"no sfx\" in the customer's words wins over the sound pack the chat sends by itself", async () => {
+  const input = (prompt: string, extra = {}) => ({ kind: "full_motion" as const, type: "export" as const, prompt: `${prompt}\n\nSFX slot: whoosh_hit\n\nFormat: 16:9`, sfxPack: "whoosh_hit", media: { key: "uploads/u1/2026-10-19/a.mov" }, ...extra });
+  const rev = (id: string, parent: string, prompt: string, extra = {}) => job({ id, job_type: "revision", parent_job_id: parent, input: { ...input(prompt, extra), type: "revision" } });
+  const { store } = fakeStore([
+    job({ id: "loud", input: input("cut the dead air") }), job({ id: "quiet", input: input("cut the dead air, i dont want any sfx") }),
+    rev("quiet-more", "quiet", "bigger captions"), rev("quiet-back", "quiet", "add sfx on the cuts"),
+    rev("later-more", "loud", "bigger captions", { noSfx: true }), // "no sfx" was said in a change between these two
+  ]);
+  const sounds: Record<string, number> = {};
+  const service = createRenderService({ store, runner: async (r, _t, spec) => {
+    sounds[r.plan_job_id] = spec.sfx?.length ?? 0;
+    return { sandbox: "s" };
+  } });
+  for (const id of ["loud", "quiet", "quiet-more", "quiet-back", "later-more"]) assert.ok((await service.start("u1", id)).ok, id);
+  assert.ok(sounds.loud > 0 && sounds["quiet-back"] > 0, JSON.stringify(sounds));
+  assert.deepEqual([sounds.quiet, sounds["quiet-more"], sounds["later-more"]], [0, 0, 0]);
+});
+
 test("service: a revision renders its own plan with the export's footage and shape; refusals say why", async () => {
   const revisedPlan = JSON.stringify({ ...realPlan, captions: realPlan.captions.slice(0, 3) });
   const jobs = [

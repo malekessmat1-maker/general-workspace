@@ -178,13 +178,19 @@ function toSourceSpan(pieces: Piece[], t0: number, t1: number): [number, number]
 }
 
 /** Text pops that overlap one another take turns (each ends where the next begins) instead of drawing on top of each
- * other; a bare tick or punctuation mark (a checklist's ticks) isn't drawn on its own. */
+ * other; the same words twice at once (a number's call-out and its counter) are one; a bare tick or punctuation mark
+ * (a checklist's ticks) isn't drawn on its own. */
 function untangleText(overlays: RenderPlan["overlays"]): RenderPlan["overlays"] {
   const kept = overlays.filter((o) => o.type !== "text" || /[\p{L}\p{N}]/u.test(o.detail ?? ""));
   const texts = kept.filter((o) => o.type === "text").sort((a, b) => a.start - b.start);
   for (let k = 0; k + 1 < texts.length; k++) {
     const a = texts[k], b = texts[k + 1];
-    if (b.start < a.end) a.end = round(Math.max(a.start + 0.25, b.start));
+    if (b.start >= a.end) continue;
+    if (b.detail === a.detail) {
+      b.start = a.start;
+      b.end = Math.max(a.end, b.end);
+      a.end = a.start; // dropped below
+    } else a.end = round(Math.max(a.start + 0.25, b.start));
   }
   return kept.filter((o) => o.end > o.start);
 }

@@ -191,6 +191,8 @@ export type JobInput = {
   transitions?: string[];
   /** Selected SFX pack or custom uploaded SFX key. */
   sfxPack?: string;
+  /** Revisions: the chat so far asks for no sound effects, whatever pack is sent (render/sfx.ts withoutSfx). */
+  noSfx?: boolean;
   /** Additional mid-chat or in-prompt media attachments (extra footage, photos to use/reference, SFX, reference video). */
   attachments?: PromptAttachment[];
   /** A voiceover already recorded for this edit: the plan times the video to it (the render lays the audio in). */
