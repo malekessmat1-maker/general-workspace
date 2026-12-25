@@ -1,5 +1,5 @@
 import type { Timeline } from "./engine";
-import { isArabic } from "./language";
+import { isArabic } from "./language.ts";
 
 /** Changes worth suggesting for a film: nothing about zooms where the picture stands still, no captions to enlarge where there are none. */
 const IDEAS: { needs?: string; without?: string; en: string; ar: string }[] = [
