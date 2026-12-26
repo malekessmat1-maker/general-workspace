@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   if (!sameOrigin(req)) return jsonError(403, "Not allowed.");
-  const limited = limit(req, "genesis-dna", 10);
+  const limited = limit(req, "genesis-dna", 10, 60_000, account.id);
   if (limited) return limited;
   const action = parseCreate(await req.json().catch(() => null));
   if (!action) return jsonError(400, "Give the profile a name.");

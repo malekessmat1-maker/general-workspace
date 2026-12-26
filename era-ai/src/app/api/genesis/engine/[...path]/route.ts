@@ -19,7 +19,7 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
   if (req.method !== "GET" && !sameOrigin(req)) return jsonError(403, "Not allowed.");
   const ok = allow(req.method, (await ctx.params).path, new URL(req.url).searchParams);
   if (!ok) return jsonError(404, "Not found.");
-  const limited = limit(req, `genesis-${ok.rule.bucket}`, ok.rule.perMinute);
+  const limited = limit(req, `genesis-${ok.rule.bucket}`, ok.rule.perMinute, 60_000, account.id);
   if (limited) return limited;
   return forward(req, ok, cfg, account.id);
 }

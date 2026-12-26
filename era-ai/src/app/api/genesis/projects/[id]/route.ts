@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAccount } from "@/lib/account";
-import { jsonError, limit } from "@/lib/http";
+import { jsonError, limit, sameOrigin } from "@/lib/http";
 import { genesisFor, manage, parseAction } from "@/lib/genesis/manage";
 
 /**
@@ -22,7 +22,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
-  const limited = limit(req, "genesis-manage", 20);
+  if (!sameOrigin(req)) return jsonError(403, "Not allowed.");
+  const limited = limit(req, "genesis-manage", 20, 60_000, account.id);
   if (limited) return limited;
   const action = parseAction(await req.json().catch(() => null));
   if (!action) return jsonError(400, "Say what to do.");

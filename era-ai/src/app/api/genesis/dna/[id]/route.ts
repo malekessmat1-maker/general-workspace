@@ -25,7 +25,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   if (!sameOrigin(req)) return jsonError(403, "Not allowed.");
-  const limited = limit(req, "genesis-dna-edit", 60);
+  const limited = limit(req, "genesis-dna-edit", 60, 60_000, account.id);
   if (limited) return limited;
   const { id } = await ctx.params;
   const action = parseProfileAction(id, await req.json().catch(() => null));

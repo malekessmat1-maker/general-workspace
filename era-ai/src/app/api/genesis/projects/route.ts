@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   // A multipart form can be posted cross-site without a CORS preflight, so refuse other origins outright.
   if (!sameOrigin(req)) return jsonError(403, "Not allowed.");
-  const limited = limit(req, "genesis-start", 5);
+  const limited = limit(req, "genesis-start", 5, 60_000, account.id);
   if (limited) return limited;
   const client = genesisFor(account);
   if (!client) return jsonError(404, "Not found."); // before reading the body: no Genesis, no upload

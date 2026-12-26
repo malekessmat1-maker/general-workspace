@@ -19,3 +19,11 @@ export function rateLimit(key: string, limit: number, windowMs: number): { ok: b
   current.count += 1;
   return { ok: current.count <= limit, retryAfter: Math.ceil((current.resetAt - now) / 1000) };
 }
+
+/** The caller's address, as the network in front of this site gives it. */
+export function clientIp(req: Request): string {
+  const seen = req.headers.get("cf-connecting-ip")?.trim();
+  if (seen) return seen;
+  const fwd = req.headers.get("x-forwarded-for");
+  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+}
