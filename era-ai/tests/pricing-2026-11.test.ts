@@ -63,7 +63,7 @@ test("plan card: what isn't built yet says so", () => {
   assert.deepEqual(soon, [
     "scene: Brand kit (logo, colours, fonts)",
     "sequence: 1080p + 4K exports",
-    "feature: Ultra AI video shots: 1080p, with sound",
+    "feature: Ultra AI video shots: 1080p",
     "feature: Priority GPU queue",
     "feature: 2 team seats",
     "studio: 5 team seats (+$25 per extra seat)",
@@ -89,7 +89,7 @@ test("what things cost: display credits from the constants the server charges wi
   assert.equal(rows["Dub into another language"], "40 credits a minute");
   assert.equal(rows["Lip sync"], "+80 credits a minute");
   assert.equal(rows["Premium AI video shot"], "24 credits a second (5 seconds = 120)");
-  assert.equal(rows["Ultra AI video shot, with sound"], "40 credits a second (8 seconds = 320)");
+  assert.equal(rows["Ultra AI video shot, 1080p"], "40 credits a second (8 seconds = 320)");
   assert.equal(rows["Clone your voice"], "Free");
   assert.equal(rows["Extra credits"], "400 for $25");
   assert.equal(costRows.find((r) => r.label === "Extra credits")?.soon, true, "top-ups aren't on sale yet");
