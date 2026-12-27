@@ -9,8 +9,11 @@
  * spaces or new lines. Only the first GENESIS_INVITED_MOST of them count (25 when unset, 0 closes the door).
  * GENESIS_PRIVATE_TESTING=1 lets "on" work before the gates pass, but only on one machine: the site and Genesis
  * must both be on loopback addresses, so the switch does nothing on a deployed site.
- * Genesis is configured only when GENESIS_API_URL and GENESIS_SERVICE_KEY are both set.
+ * Genesis is configured only when GENESIS_API_URL is set and there is a key: GENESIS_SERVICE_KEY, or, when the engine
+ * runs on the same computer as Era Box, one worked out from the secret the two already share (engineKeyFrom).
  */
+import { createHmac } from "node:crypto";
+
 export type GenesisMode = "off" | "shadow" | "invite" | "on";
 export const GENESIS_MODES: readonly GenesisMode[] = ["off", "shadow", "invite", "on"];
 export type GenesisConfig = { url: string; key: string; mode: GenesisMode; timeoutMs: number; invited?: ReadonlySet<string> };
@@ -57,9 +60,19 @@ export function privateTesting(env: Record<string, string | undefined> = process
   );
 }
 
+/**
+ * The engine's key from Era Box's secret: a key of its own (knowing it does not give the box's secret), so nobody has to
+ * carry a second secret between the owner's computer and the site. scripts/genesis-local/launch.py (Epoch repository,
+ * engine_key) works out the same one; both sides test it against the same example.
+ */
+export function engineKeyFrom(boxSecret: string | undefined): string {
+  const secret = boxSecret?.trim() ?? "";
+  return secret.length >= 32 ? createHmac("sha256", secret).update("era-engine-service-key/1").digest("hex") : "";
+}
+
 export function genesisConfig(env: Record<string, string | undefined> = process.env): GenesisConfig | null {
   const url = env.GENESIS_API_URL?.trim().replace(/\/+$/, "");
-  const key = env.GENESIS_SERVICE_KEY?.trim();
+  const key = env.GENESIS_SERVICE_KEY?.trim() || engineKeyFrom(env.ERA_BOX_SECRET);
   if (!url || !key) return null;
   let parsed: URL;
   try {

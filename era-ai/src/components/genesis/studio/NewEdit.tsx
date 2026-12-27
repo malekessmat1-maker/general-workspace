@@ -6,7 +6,7 @@ import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { MyMedia, useOwnMedia } from "./MyMedia";
-import { ReferencePicker } from "./ReferencePicker";
+import { ReferencePicker, type ExampleState } from "./ReferencePicker";
 import { Dropzone, unheard, useUploads } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 import { whichFilm } from "./likethis";
@@ -35,6 +35,8 @@ export function NewEdit() {
   const [without, setWithout] = useState<string | null>(null); // words they want to go on with although no example is there
   const [stopped, setStopped] = useState(false); // they pressed the button and were asked for the example instead
   const [starting, setStarting] = useState(false);
+  const [exampleState, setExampleState] = useState<ExampleState>("none");
+  const [waiting, setWaiting] = useState(false); // they pressed the button while the example was still being studied
   const [error, setError] = useState<string | null>(null);
   const key = useRef("");
   const restored = useRef(false);
@@ -89,32 +91,6 @@ export function NewEdit() {
     if (videos.length) up.add(videos);
   }
 
-  function start(e: FormEvent) {
-    e.preventDefault();
-    if (starting) return;
-    if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
-    if (unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
-    if (which) {
-      setRested(words);
-      setStopped(true);
-      setError(which.arabic ? "اختار المثال الأول، أو كمّل من غيره." : "Choose the example first, or go on without one.");
-      return;
-    }
-    void make();
-  }
-
-  function addExample() {
-    setExample(true);
-    setError(null);
-    document.getElementById("reference-title")?.scrollIntoView({ block: "center" });
-  }
-
-  function goOn() {
-    setWithout(words);
-    setError(null);
-    if (stopped && ready.length && !moving) void make();
-  }
-
   async function make() {
     setStarting(true);
     setError(null);
@@ -131,10 +107,56 @@ export function NewEdit() {
       return;
     }
     setStarting(false);
-    if (r.status === 404) {
+    if (r.status === 404 && !reference) {
       setItems([]);
       setError("These uploads are no longer on the server (they are kept for a day). Add your videos again.");
     } else setError(r.error);
+  }
+
+  function start(e: FormEvent) {
+    e.preventDefault();
+    if (starting) return;
+    if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
+    if (unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
+    if (which) {
+      setRested(words);
+      setStopped(true);
+      setError(which.arabic ? "اختار المثال الأول، أو كمّل من غيره." : "Choose the example first, or go on without one.");
+      return;
+    }
+    if (exampleState === "rights") return setError("Tick the box under your example film, or cancel the example.");
+    if (exampleState === "failed") return setError("Your example film could not be used. Remove it to go on without it, or add another one.");
+    if (exampleState === "sending" || exampleState === "studying") {
+      setError(null);
+      return setWaiting(true); // the edit starts by itself as soon as the example is learned
+    }
+    void make();
+  }
+
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => {
+      if (exampleState === "ready") {
+        setWaiting(false);
+        void make();
+      } else if (exampleState === "failed" || exampleState === "none" || exampleState === "rights") {
+        setWaiting(false);
+        if (exampleState !== "none") setError("Your example film could not be used, so the edit has not started. Remove it to go on without it, or add another one.");
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [waiting, exampleState]); // eslint-disable-line react-hooks/exhaustive-deps -- make() reads the latest form
+
+  function addExample() {
+    setExample(true);
+    setError(null);
+    document.getElementById("reference-title")?.scrollIntoView({ block: "center" });
+  }
+
+  function goOn() {
+    setWithout(words);
+    setError(null);
+    if (stopped && ready.length && !moving) void make();
   }
 
   return (
@@ -211,12 +233,13 @@ export function NewEdit() {
           </div>
         )}
 
-        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} disabled={starting} />
+        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} onState={setExampleState} disabled={starting} />
 
         <div>
-          <Button type="submit" size="lg" disabled={starting || moving || !ready.length} aria-busy={starting} arrow className="w-full">
-            {starting ? "Starting" : moving ? "Uploading your video" : "Make my edit"}
+          <Button type="submit" size="lg" disabled={starting || waiting || moving || !ready.length} aria-busy={starting || waiting} arrow className="w-full">
+            {starting ? "Starting" : waiting ? "Learning from your example first" : moving ? "Uploading your video" : "Make my edit"}
           </Button>
+          {waiting ? <p role="status" className="field-hint">Your edit starts by itself as soon as Era has learned the style. <button type="button" className="underline underline-offset-4" onClick={() => setWaiting(false)}>Stop waiting</button></p> : null}
           {error ? <p role="alert" dir="auto" className="field-error">{error}</p> : null}
         </div>
       </div>

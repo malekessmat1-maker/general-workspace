@@ -24,16 +24,21 @@ function said(choice: string, value: unknown): string {
   return Array.isArray(value) ? "" : String(value);
 }
 
+/** Where the example stands. An edit never starts without an example that was given: it waits for it, or says why not. */
+export type ExampleState = "none" | "sending" | "rights" | "studying" | "ready" | "failed";
+
 /**
  * "Edit it like this film": the customer adds an example they may use, Genesis measures how it is edited and forgets the
  * film. Shown only when the engine offers it.
  */
-export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, disabled }: {
+export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, onState, disabled }: {
   value: string | null; onChange: (id: string | null) => void;
   /** The form for a new example is open. */
   adding: boolean; onAdding: (open: boolean) => void;
   /** Called when examples can be used here. */
-  onOffered: () => void; disabled?: boolean;
+  onOffered: () => void;
+  /** Told each time the example gets one step further. */
+  onState: (s: ExampleState) => void; disabled?: boolean;
 }) {
   const [list, setList] = useState<References | null>(null);
   const [agreed, setAgreed] = useState(false);
@@ -59,23 +64,38 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
     };
   }, [load, measuring]);
 
-  if (!list) return null;
   const film = up.items[0];
-  const chosen = list.references.find((r) => r.reference_id === value);
-
-  async function measure() {
-    if (!film?.uploadId || !agreed || sending) return;
+  const mineNow = list?.waiting.find((w) => w.reference_id === value);
+  const state: ExampleState = film
+    ? film.state === "failed" || film.sound === false || error ? "failed" : film.state !== "ready" ? "sending" : agreed ? "studying" : "rights"
+    : mineNow ? (mineNow.status === "failed" ? "failed" : "studying") : value ? "ready" : "none";
+  useEffect(() => onState(state), [state, onState]);
+  async function measure(uploadId: string, title: string) {
     setSending(true);
     setError(null);
-    const r = await engine<Reference>("references", "POST", { upload_id: film.uploadId, name: film.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Example film", rights: true });
+    const r = await engine<Reference>("references", "POST", { upload_id: uploadId, name: title.replace(/\.[^.]+$/, "").slice(0, 60) || "Example film", rights: true });
+    if (!r.ok) {
+      setSending(false);
+      return setError(r.error);
+    }
+    await load(); // first the list that says it is being studied, so that it is never taken for finished
     setSending(false);
-    if (!r.ok) return setError(r.error);
     setItems([]);
     onAdding(false);
     setAgreed(false);
     onChange(r.data.reference_id);
-    await load();
   }
+  // the film is here and they may use it: nothing else to press
+  const go = film?.state === "ready" && film.sound !== false && agreed && !sending && !error ? film.uploadId : undefined;
+  const title = film?.name ?? "";
+  useEffect(() => {
+    if (!go) return;
+    const t = setTimeout(() => void measure(go, title), 0);
+    return () => clearTimeout(t);
+  }, [go]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each film
+
+  if (!list) return null;
+  const chosen = list.references.find((r) => r.reference_id === value);
 
   async function forget(id: string) {
     const r = await engine<{ deleted: boolean }>(`references/${id}`, "DELETE");
@@ -134,9 +154,10 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 accent-[var(--accent)]" data-testid="reference-rights" />
             <span>{list.rights_text}</span>
           </label>
+          {state === "rights" ? <p className="field-hint" role="status">Tick the box and Era starts learning from it.</p> : null}
           <div className="mt-4 flex gap-2">
-            <Button variant="outline" type="button" disabled={film?.state !== "ready" || film.sound === false || !agreed || sending} aria-busy={sending} onClick={() => void measure()}>Learn from it</Button>
-            <Button variant="ghost" type="button" onClick={() => { up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>Cancel</Button>
+            {error ? <Button variant="outline" type="button" onClick={() => setError(null)}>Try again</Button> : null}
+            <Button variant="ghost" type="button" onClick={() => { setError(null); setAgreed(false); up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>Cancel</Button>
           </div>
         </div>
       ) : (

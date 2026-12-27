@@ -10,7 +10,7 @@ const words = "So this weekend I'm trying to build a project in just 48 hours".s
 test("kinetic beats are short phrases, in order, that lose no word", () => {
   const beats = kineticBeats([{ start: 0, end: 5.2, text: words.map((w) => w.text).join(" ") }]);
   assert.ok(beats.length >= 3);
-  assert.ok(beats.every((b) => b.text.split(" ").length <= 6 && b.template === "kinetic" && b.end > b.start));
+  assert.ok(beats.every((b) => b.text.split(" ").length <= 6 && (b as { template?: string }).template === "kinetic" && b.end > b.start));
   assert.equal(beats.map((b) => b.text).join(" "), words.map((w) => w.text).join(" "));
   assert.ok(beats.every((b, i) => !i || b.start >= beats[i - 1].end - 1e-6));
 });

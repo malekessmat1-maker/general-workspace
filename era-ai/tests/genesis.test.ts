@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { signServiceToken, genesisOwnerId, SERVICE_TOKEN_MAX_S } from "../src/lib/genesis/token.ts";
-import { effectiveMode, genesisConfig, parseGenesisMode } from "../src/lib/genesis/config.ts";
+import { effectiveMode, engineKeyFrom, genesisConfig, parseGenesisMode } from "../src/lib/genesis/config.ts";
 import { GenesisClient, GenesisError } from "../src/lib/genesis/client.ts";
 import { startShadowEdit } from "../src/lib/genesis/shadow.ts";
 import { genesisFor, manage, parseAction } from "../src/lib/genesis/manage.ts";
@@ -138,4 +138,16 @@ test("manage: actions are parsed strictly and Genesis errors become plain answer
   assert.equal((await manage(null, "gp_1", { kind: "get" })).status, 404);
   await assert.rejects(c!.media("gp_1", "../project.json"), (e: GenesisError) => e.status === 400);
   await assert.rejects(c!.useVersion("gp_1", 1.5), (e: GenesisError) => e.status === 400);
+});
+
+test("the engine's key comes from Era Box's secret when it has none of its own", () => {
+  const box = "0123456789abcdef".repeat(3);
+  // the same example as in the Epoch repository (tests/unit/test_genesis_launcher.py): both sides work out the same key
+  assert.equal(engineKeyFrom(`${box}\n`), "b3a89bf983070514ddbbb53cb0d2798afca1fb59bb3292b8fbe424f7d47cd787");
+  assert.equal(engineKeyFrom("short"), "");
+  assert.equal(engineKeyFrom(undefined), "");
+  const env = { GENESIS_API_URL: "https://g.example", GENESIS_MODE: "off", ERA_BOX_SECRET: box };
+  assert.equal(genesisConfig(env)?.key, engineKeyFrom(box));
+  assert.equal(genesisConfig({ ...env, GENESIS_SERVICE_KEY: "own" })?.key, "own");
+  assert.equal(genesisConfig({ ...env, ERA_BOX_SECRET: "" }), null);
 });
