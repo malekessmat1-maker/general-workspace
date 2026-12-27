@@ -21,6 +21,7 @@ import type * as migrate_import from "../migrate/import.js";
 import type * as migrate_smoke from "../migrate/smoke.js";
 import type * as migrate_staging from "../migrate/staging.js";
 import type * as premiumSweep from "../premiumSweep.js";
+import type * as rpc_assistant from "../rpc/assistant.js";
 import type * as rpc_billing from "../rpc/billing.js";
 import type * as rpc_claude from "../rpc/claude.js";
 import type * as rpc_epoch from "../rpc/epoch.js";
@@ -57,6 +58,7 @@ declare const fullApi: ApiFromModules<{
   "migrate/smoke": typeof migrate_smoke;
   "migrate/staging": typeof migrate_staging;
   premiumSweep: typeof premiumSweep;
+  "rpc/assistant": typeof rpc_assistant;
   "rpc/billing": typeof rpc_billing;
   "rpc/claude": typeof rpc_claude;
   "rpc/epoch": typeof rpc_epoch;

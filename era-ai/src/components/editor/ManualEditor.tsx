@@ -67,6 +67,7 @@ import { humanError } from "@/lib/ui/human-error";
 import { PER_SHEET, criticPrompt, criticTimes } from "@/lib/engines/critic";
 import { contactSheets } from "./contactSheets";
 import { PreviewMixer } from "./previewMixer";
+import { classify } from "@/lib/assistant";
 
 type Loaded = { spec: RenderSpec; footage: string | null; jobId: string; projectId: string; title: string };
 type Clip = { kind: "segments"; seg: RenderSegment; items: ReturnType<typeof linkedItems> } | { kind: Exclude<ItemKind, "zooms">; item: unknown };
@@ -494,11 +495,44 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [ask, setAsk] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const stopAsk = useRef(false);
-  async function askAi(override?: string, frames?: () => Promise<string[]>) {
-    const text = (override ?? ask).trim();
-    if (!text || asking) return;
-    setAsking(frames ? "Looking at the video…" : "Sending…");
+  /** An answer's "Apply this as a change" button: the message the customer may choose to send as a change. */
+  const [applyAsk, setApplyAsk] = useState<{ label: string; text: string; wrap?: (t: string) => string } | null>(null);
+  /**
+   * Ask Era. Every typed message (the box, the command palette, the right-click menu) goes to VIVI's assistant first:
+   * a question is answered for free in the notice bar, and only a clear change order becomes a revision. `direct` is
+   * a button the customer pressed to make a change (Apply, the render check), so it goes straight to the revision.
+   * `wrap` turns the customer's words into the revision prompt (the right-click menu scopes it to one item).
+   */
+  async function askAi(override?: string, frames?: () => Promise<string[]>, opts: { direct?: boolean; wrap?: (t: string) => string } = {}) {
+    const said = (override ?? ask).trim();
+    if (!said || asking) return;
     stopAsk.current = false;
+    setApplyAsk(null);
+    if (!opts.direct) {
+      setAsking("Thinking…");
+      let reply: { intent: string; text: string; action?: { label: string; message: string } } | null = null;
+      try {
+        const res = await fetch("/api/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: said, jobId: loaded.projectId, page: "editor", hasProject: true }),
+        });
+        if (res.ok) reply = await res.json();
+      } catch {
+        reply = null;
+      }
+      if (stopAsk.current) return setAsking(null);
+      const intent = reply?.intent ?? classify(said, true);
+      if (intent !== "revise") {
+        setAsking(null);
+        if (override === undefined) setAsk("");
+        setNotice(reply?.text ?? "I couldn't look that up just now — nothing was charged. Please ask again in a moment.");
+        if (reply?.action) setApplyAsk({ label: reply.action.label, text: said, wrap: opts.wrap });
+        return;
+      }
+    }
+    const text = opts.wrap ? opts.wrap(said) : said;
+    setAsking(frames ? "Looking at the video…" : "Sending…");
     try {
       const changed = h.version !== 0 || Boolean(restored);
       const prompt = changed ? `${text}\n\n${timelineSummary(h.present)}` : text;
@@ -587,7 +621,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [menuAsk, setMenuAsk] = useState("");
   const askAbout = (sel: Exclude<Selection, null>, text: string) => {
     const what = describeItem(h.present, sel);
-    if (what && text.trim()) void askAi(`Change only ${what}, and leave the rest of the edit as it is: ${text.trim()}`);
+    if (what && text.trim()) void askAi(text.trim(), undefined, { wrap: (t) => `Change only ${what}, and leave the rest of the edit as it is: ${t}` });
   };
 
   const saveLabel = saved.state === "saving" ? "Saving…" : saved.state === "error" ? "Not saved — retrying" : dirty ? "Unsaved" : saved.at ? "Saved" : "No changes";
@@ -620,13 +654,23 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
 
       {(notice || exportError) && (
         <div role="status" className="flex shrink-0 items-center gap-3 border-b border-stage-line bg-stage-overlay px-4 py-2 text-xs short:col-span-2 short:row-start-2">
-          <span className={cn("flex-1", exportError ? "text-stage-danger" : "text-stage-ink")}>{exportError ?? notice}</span>
+          <span dir="auto" className={cn("flex-1 whitespace-pre-wrap", exportError ? "text-stage-danger" : "text-stage-ink")}>{exportError ?? notice}</span>
           {restored && notice?.startsWith("Your unsaved") && (
             <button type="button" className="underline underline-offset-2" onClick={() => { h.reset(original, false); setNotice(null); }}>
               Discard them
             </button>
           )}
-          <button type="button" className="text-stage-muted hover:text-white" onClick={() => { setNotice(null); setExportError(null); }} aria-label="Dismiss">✕</button>
+          {applyAsk && !exportError && (
+            <button
+              type="button"
+              disabled={Boolean(asking)}
+              className="shrink-0 rounded-full border border-stage-line-strong px-2.5 py-1 font-medium text-white hover:bg-white/10 disabled:opacity-50"
+              onClick={() => { const a = applyAsk; setApplyAsk(null); setNotice(null); void askAi(a.text, undefined, { direct: true, wrap: a.wrap }); }}
+            >
+              {applyAsk.label}
+            </button>
+          )}
+          <button type="button" className="text-stage-muted hover:text-white" onClick={() => { setNotice(null); setExportError(null); setApplyAsk(null); }} aria-label="Dismiss">✕</button>
         </div>
       )}
 
@@ -693,7 +737,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
                 const now = h.present;
                 const times = criticTimes(now);
                 const sheets = Math.ceil(times.length / PER_SHEET);
-                void askAi(criticPrompt(now, times, sheets), () => contactSheets(url, times));
+                void askAi(criticPrompt(now, times, sheets), () => contactSheets(url, times), { direct: true });
               } : undefined} />
             </div>
           )}

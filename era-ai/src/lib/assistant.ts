@@ -5,13 +5,17 @@ import { MAX_FILES_PER_PROJECT } from "./storage/config.ts";
 
 /**
  * VIVI as an assistant inside Era: answers questions about Era (plans, credits, styles, uploads,
- * exports, privacy, Arabic) for free, and recognises when a message is an edit request so the chat
- * can plan it. Answers come only from Era's own content (plans, FAQ, credit rules), so they never
- * contradict the pricing page. Runs on the server and in tests; no model call, no credits.
+ * exports, privacy, Arabic) and about the customer's own edit (lib/assistant/facts.ts) for free, and
+ * recognises when a message is a clear edit request so the chat can plan it. A question is never an
+ * edit: anything that asks (a "?" anywhere, or a question word in English, Arabic or Franco-Arabic) is
+ * answered, and an unclear message is answered with an "Apply this as a change" button instead of
+ * being charged. Answers come only from Era's own content and the job's facts. No model call, no credits.
  */
 
 export type Intent = "answer" | "edit" | "revise";
-export type AssistantReply = { intent: Intent; text: string; topics: string[]; suggestions: string[] };
+/** A button under an answer: "Apply this as a change" sends the message as an edit, only when the customer presses it. */
+export type AssistantAction = { type: "apply"; label: string; message: string };
+export type AssistantReply = { intent: Intent; text: string; topics: string[]; suggestions: string[]; action?: AssistantAction };
 
 const usd = (cents: number | null) => (cents === null ? "" : `$${(cents / 100).toLocaleString("en-US")}`);
 const planLine = plans
@@ -79,44 +83,102 @@ export const KNOWLEDGE: readonly Entry[] = [
   { topic: "priority", keys: ["priority", "faster", "queue", "wait", "أولوية", "استنى"], answer: `${priority.detail} It costs ${formatUsd(priority.priceCents)}, once, and applies to every project on your account.` },
 ];
 
-const QUESTION = /[?؟]\s*$|^(how|what|why|when|where|which|who|do|does|is|are|should|will|ازاي|إزاي|ليه|ايه|إيه|امتى|فين|هل|مين|كام|بكام)\b/i;
-const POLITE_REQUEST = /^(can|could|would) you\b|^(please|pls)\b|^ممكن (ت|ن)/i;
-const EDIT = /\b(edits?|cut|trim|captions?|subtitles?|make (it|this|the|a|me)|turn (it|this)|add|remove|zooms?|reels?|tiktok|hook|music|transitions?|faster|slower|shorter|longer|bigger|smaller|colou?rs?|yellow|red|blue|green|white|pauses?|silence|intro|outro|professional|cinematic|hype|viral|generate|voice[- ]?overs?|narrat\w*|ai (?:clips?|shots?|videos?|footage|b-?roll))\b|عدل|اقطع|قص|كابشن|اعمل|اعملي|ضيف|شيل|زووم|ريلز|اسرع|أسرع|أكبر|اكبر|أصفر|احمر|أحمر|بروفيشنال/i;
-const GREETING = /^(hi|hey|hello|yo|salam|thanks|thank you|ok|okay|السلام|سلام|اهلا|أهلا|مرحبا|شكرا|تمام)\b[!. ]*$/i;
+// ── Intent ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A question mark anywhere (Latin or Arabic). */
+const QMARK = /[?؟]/;
+/** English question openers (did/have/was/can/could/would included: "can you cut the pause?" is still asked, not ordered). */
+const Q_START_EN =
+  /^(how|what|whats|why|when|where|which|who|whom|whose|do|does|did|is|are|am|was|were|have|has|had|should|shall|will|would|can|could|may|might|any|isn'?t|aren'?t|didn'?t|doesn'?t|don'?t|won'?t|wasn'?t|weren'?t|haven'?t|hasn'?t|can'?t|couldn'?t|wouldn'?t|shouldn'?t|tell me|explain|is there|are there)\b/i;
+/** Question words anywhere in the message: English, Franco-Arabic (eh, leh, ezay, emta, fen, hal, 3amalt, enta…) and Arabic. */
+const Q_ANYWHERE_EN =
+  /\b(why|how come|what (is|was|were|are|did|does|do|happened|went)|did (you|u|ya|it|era|vivi|the|my|this|that)|have (you|u)|was (it|this|that|the)|or not|do (you|u) (know|think|have|use|support)|can (i|u|you|we)|could (i|you|u)|would (it|you|u)|is it (possible|free|normal)|wh?ich one)\b/i;
+const Q_FRANCO = /(^|\s)(eh|eih|ehh|leh|leih|lih|ezay|ezzay|izay|izzay|emta|imta|fen|fein|feen|hal|mein|meen|kam|bkam|be?kam|3amalt|3amalto|3malt|enta|enty|enti|mesh 3aref|ma3lesh leh)(\s|$|[.!,])/i;
+const Q_ARABIC = /(^|[^\u0600-\u06FF])(هل|ليه|لية|ليش|لماذا|ازاي|إزاي|ازّاي|كيف|ايه|إيه|ايش|شو|فين|وين|أين|اين|امتى|إمتى|متى|مين|كام|بكام|ماذا|عملت|مستخدمتش|ماستخدمتش|استخدمت|انت|إنت|انتي|ممكن اعرف)([^\u0600-\u06FF]|$)/;
+
+export function isQuestion(message: string): boolean {
+  const m = message.trim();
+  return QMARK.test(m) || Q_START_EN.test(m) || Q_ANYWHERE_EN.test(m) || Q_FRANCO.test(` ${m} `) || Q_ARABIC.test(m);
+}
+
+const EDIT = /\b(edits?|cut|trim|captions?|subtitles?|make (it|this|the|a|me)|turn (it|this)|add|remove|zooms?|reels?|tiktok|hook|music|transitions?|faster|slower|shorter|longer|bigger|smaller|colou?rs?|yellow|red|blue|green|white|pauses?|silence|intro|outro|professional|cinematic|hype|viral|generate|voice[- ]?overs?|narrat\w*|ai (?:clips?|shots?|videos?|footage|b-?roll)|b-?roll|graphics?|titles?|font|sfx|shorts?|podcast|trailer|vertical|horizontal)\b|عدل|اقطع|قص|كابشن|اعمل|اعملي|ضيف|شيل|زووم|ريلز|اسرع|أسرع|أكبر|اكبر|أصفر|احمر|أحمر|بروفيشنال|غير|خلي|حط/i;
+/** A clear order: starts with an imperative (after "please", "ok", "now", "also"…), or says what the customer wants. */
+const IMPERATIVE =
+  /^(?:(?:please|pls|plz|ok|okay|now|also|and|just|then|vivi|era)[,!.]?\s+)*(make|add|remove|cut|trim|turn|change|put|use|give|speed|slow|zoom|caption|edit|delete|replace|move|shorten|extend|swap|set|apply|crop|colou?r|mute|fix|tighten|insert|include|drop|keep|try|redo|create|generate|do|bring|lower|raise|increase|decrease|center|centre|highlight|translate|reframe|resize|split|join|merge|reorder|start|end|open|close|show|hide|get rid|lose|switch|go)\b|\b(i want|i'?d like|i need|i wanna|let'?s|lets)\b|^(?:(?:لو سمحت|من فضلك|يلا)\s+)?(اعمل|اعملي|اعملها|ضيف|ضيفي|شيل|شيلي|غير|غيري|عدل|عدلي|اقطع|قص|قصي|خلي|خليه|خليها|حط|حطي|زود|قلل|كبر|صغر|سرع|بطأ|ترجم|استخدم)|^(e3mel|e3mly|e3mli|7ot|7otly|sheel|sheely|ghayar|ghayyar|3adel|zawed|kabar|sa3'?ar|khaly|khalli|khalih|esta5dem)\b|\b(3ayez|3ayz|3awz|3ayza|عايز|عاوز|عايزة|محتاج)\b/i;
+const GREETING = /^(hi|hey|hello|yo|salam|thanks|thank you|thx|ok|okay|cool|nice|great|السلام|سلام|اهلا|أهلا|مرحبا|شكرا|تمام|ماشي)\b[!. ]*$/i;
 
 export function classify(message: string, hasProject: boolean): Intent {
   const m = message.trim();
-  if (GREETING.test(m)) return "answer";
-  const asks = QUESTION.test(m) && !POLITE_REQUEST.test(m);
-  if (asks && !(hasProject && /^(can|could) you\b/i.test(m))) return "answer";
-  if (EDIT.test(m) || m.length > 160) return hasProject ? "revise" : "edit";
-  return "answer";
+  if (!m || GREETING.test(m) || isQuestion(m)) return "answer";
+  const ordered = IMPERATIVE.test(m);
+  // A new edit: an order, or a brief that names what to make ("30s TikTok with yellow captions").
+  if (!hasProject) return ordered || EDIT.test(m) ? "edit" : "answer";
+  // A change to an existing edit costs a revision after the free ones: only a clear order counts.
+  return ordered ? "revise" : "answer";
+}
+
+/** True when a message answered as a question still reads like a change the customer may want ("can you cut the pause?"). */
+export function looksLikeChange(message: string): boolean {
+  const m = message.trim();
+  return !GREETING.test(m) && (EDIT.test(m) || IMPERATIVE.test(m.replace(/^(can|could|would|will) (you|u)( please)?\s+/i, "")));
+}
+
+// ── FAQ ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ARABIC = /[\u0600-\u06FF]/;
+/** Whole-word key matchers: "plan" matches "plans" but not "explain"; Arabic keys allow و/ب/ال/لل in front. */
+const KEY_RE = new Map<string, RegExp>();
+function keyRe(k: string): RegExp {
+  let re = KEY_RE.get(k);
+  if (!re) {
+    re = ARABIC.test(k)
+      ? new RegExp(`(^|[^\\u0600-\\u06FF])(?:و|ب|ف|ال|لل|بال|وال)?${esc(k)}([^\\u0600-\\u06FF]|$)`)
+      : new RegExp(`(^|[^a-z0-9])${esc(k)}(s|es)?([^a-z0-9]|$)`, "i");
+    KEY_RE.set(k, re);
+  }
+  return re;
+}
+
+export function faqMatches(message: string): Entry[] {
+  const text = message.toLowerCase();
+  const scored = KNOWLEDGE.map((e) => ({ e, hits: e.keys.filter((k) => keyRe(k).test(text)).length })).filter((x) => x.hits > 0);
+  scored.sort((a, b) => b.hits - a.hits);
+  return scored.slice(0, 2).map((x) => x.e);
 }
 
 const DEFAULT_SUGGESTIONS = ["How do credits work?", "Make this professional for LinkedIn", "What can I upload?"];
+export const FALLBACK_TEXT =
+  "I can edit your videos and answer questions about Era — plans, credits, styles, uploads and exports — and about your edit: what it used, what it contains and what it cost. Tell me what you're making, or attach footage and describe the edit.";
+export const APPLY_LABEL = "Apply this as a change";
+export const MAKE_LABEL = "Make this edit";
 
-export function answer(message: string, hasProject = false): AssistantReply {
+/**
+ * VIVI's free answer from Era's own content. `grounded` is an answer about the customer's edit from its fact sheet
+ * (lib/assistant/facts.ts answerFromFacts), which wins over the FAQ. Never charges: an edit intent only tells the
+ * chat to plan it.
+ */
+export function answer(message: string, hasProject = false, grounded: string | null = null, opts: { hasFootage?: boolean } = {}): AssistantReply {
   const intent = classify(message, hasProject);
   if (intent !== "answer") return { intent, text: intent === "edit" ? "On it — planning that edit now." : "Updating your edit.", topics: [], suggestions: [] };
-  const text = message.toLowerCase();
+  // Footage attached and no edit yet: a message that isn't a question may be the brief, so offer to make it.
+  const offer = looksLikeChange(message) || (Boolean(opts.hasFootage) && !hasProject && !isQuestion(message));
+  const action: AssistantAction | undefined = offer ? { type: "apply", label: hasProject ? APPLY_LABEL : MAKE_LABEL, message: message.trim() } : undefined;
+  const withAction = (r: AssistantReply): AssistantReply => (action ? { ...r, action } : r);
   if (GREETING.test(message.trim())) {
     return {
       intent,
-      text: "Hey! I'm VIVI. Attach a video and tell me the edit you want, or ask me anything about Era — plans, credits, styles, uploads or exports.",
+      text: "Hey! I'm VIVI. Attach a video and tell me the edit you want, or ask me anything about Era or your edit — plans, credits, styles, uploads, exports, or what I did and why.",
       topics: [],
       suggestions: DEFAULT_SUGGESTIONS,
     };
   }
-  const scored = KNOWLEDGE.map((e) => ({ e, hits: e.keys.filter((k) => text.includes(k)).length })).filter((x) => x.hits > 0);
-  scored.sort((a, b) => b.hits - a.hits);
-  if (!scored.length) {
-    return {
-      intent,
-      text: "I can edit your videos and answer questions about Era — plans, credits, styles, uploads and exports. Tell me what you're making, or attach footage and describe the edit.",
-      topics: [],
-      suggestions: DEFAULT_SUGGESTIONS,
-    };
+  if (grounded) return withAction({ intent, text: grounded, topics: ["job"], suggestions: [] });
+  const top = faqMatches(message);
+  if (!top.length && action) {
+    const text = `If you want me to do that, press “${action.label}” — or tell me exactly what to do (for example “make the intro faster”). Nothing changes and nothing is charged unless you press it.`;
+    return withAction({ intent, text, topics: [], suggestions: [] });
   }
-  const top = scored.slice(0, 2).map((x) => x.e);
-  return { intent, text: top.map((e) => e.answer).join(" "), topics: top.map((e) => e.topic), suggestions: [] };
+  if (!top.length) return { intent, text: FALLBACK_TEXT, topics: [], suggestions: DEFAULT_SUGGESTIONS };
+  return withAction({ intent, text: top.map((e) => e.answer).join(" "), topics: top.map((e) => e.topic), suggestions: [] });
 }

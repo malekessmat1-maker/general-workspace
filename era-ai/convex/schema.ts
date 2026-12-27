@@ -890,6 +890,8 @@ export default defineSchema({
   }).index("by_link_created", ["link_id", "created_at"]),
 
   // ── public status page (rpc/status.ts) ──────────────────────────────────────
+  // VIVI's daily free-model budget (rpc/assistant.ts): one row per UTC day.
+  assistant_usage: defineTable({ day: S, count: N }).index("by_day", ["day"]),
   status_checks: defineTable({ service: S, state: lit("operational", "degraded", "down"), latency_ms: n(N), detail: n(S), checked_at: S })
     .index("by_service_checked", ["service", "checked_at"])
     .index("by_checked", ["checked_at"]),

@@ -206,6 +206,8 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_review_comment_resolve: ["mutation", internal.rpc.review.server_review_comment_resolve],
   server_review_comment_delete: ["mutation", internal.rpc.review.server_review_comment_delete],
   server_review_decide: ["mutation", internal.rpc.review.server_review_decide],
+  // rpc/assistant.ts (VIVI's daily free-model budget)
+  server_assistant_llm_take: ["mutation", internal.rpc.assistant.server_assistant_llm_take],
   // rpc/status.ts (public status page)
   server_status_record: ["mutation", internal.rpc.status.server_status_record],
   server_status_nightly: ["mutation", internal.rpc.status.server_status_nightly],

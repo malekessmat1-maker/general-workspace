@@ -18,6 +18,10 @@
   // Vercel Cron's schedule (UTC): sweep at 06:17, Kashier renewals at 07:41 (worker.ts CRON_ROUTES).
   "triggers": { "crons": ["17 6 * * *", "41 7 * * *"] },
   "observability": { "enabled": true },
+  // Workers AI, for VIVI's free answers to questions Era's own facts can't answer (src/lib/assistant/llm.ts). Off until
+  // ERA_ASSISTANT_LLM=workers-ai is set, and capped per day (ERA_ASSISTANT_LLM_DAILY_CAP, default 150) by a durable
+  // counter in Convex (server_assistant_llm_take); the code runs the same with no binding.
+  "ai": { "binding": "AI" },
   // Workers Paid: Epoch planning of a multi-clip edit makes far more than the free plan's 50 fetches per request.
   "limits": { "subrequests": 10000, "cpu_ms": 60000 },
   // Non-secret settings. Secrets are set in the dashboard (Settings → Variables and Secrets), never here.

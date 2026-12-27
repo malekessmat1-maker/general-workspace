@@ -409,7 +409,7 @@ export function PromptAssetsBar({
                   [
                     { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },
                     { key: "footage", icon: Film, label: "B-roll footage", hint: "Cutaways, not your main clips" },
-                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "VIVI copies its pacing and cuts" },
+                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "Era studies its pacing, captions and look" },
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
                     { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },

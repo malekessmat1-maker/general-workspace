@@ -65,6 +65,7 @@ import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } 
 import { MAX_BROLL } from "@/lib/claude/broll";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
 import { humanError } from "@/lib/ui/human-error";
+import { classify } from "@/lib/assistant";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -76,7 +77,7 @@ type Turn =
   | { id: string; kind: "job"; job: PublicClaudeJob }
   | { id: string; kind: "error"; text: string; code?: string }
   /** A free answer from VIVI (a question, not an edit). */
-  | { id: string; kind: "reply"; text: string; suggestions: string[] }
+  | { id: string; kind: "reply"; text: string; suggestions: string[]; action?: { label: string; message: string } }
   /** One prompt that needs more than an edit (AI clips, a voiceover): its plan, then its progress. */
   | { id: string; kind: "studio"; gated: GatedPlan; state: StudioRunState; body: Record<string, unknown>; display: string };
 
@@ -660,49 +661,69 @@ export function ChatApp({
     }
   }
 
-  /** Questions are answered for free; only edit requests go to the planner (and spend credits). */
-  async function send() {
-    const value = text.trim();
+  /**
+   * Every message goes to VIVI's assistant first: questions are answered for free (from this chat's own edit, Era's
+   * FAQ), and only a clear edit order goes to the planner (and may spend credits). `apply` is the "Apply this as a
+   * change" / "Make this edit" button under an answer: the customer chose to send that message as an edit.
+   */
+  async function send(apply?: string) {
+    const value = (apply ?? text).trim();
     if (!value || busy) return;
-    if (!(footage && !exportId)) {
+    let intent: string = apply ? (exportId ? "revise" : "edit") : "answer";
+    if (!apply) {
       setSending(true);
-      let intent = "edit";
       const ctrl = new AbortController();
       stopRef.current = ctrl;
       setStoppable(true);
+      const history = turns
+        .filter((t): t is Extract<Turn, { kind: "user" | "reply" }> => t.kind === "user" || t.kind === "reply")
+        .slice(-6)
+        .map((t) => ({ role: t.kind === "user" ? ("user" as const) : ("assistant" as const), text: t.text.slice(0, 4_000) }));
+      let reply: { intent: string; text: string; suggestions?: string[]; action?: { label: string; message: string } } | null = null;
       try {
         const res = await fetch("/api/assistant", {
           method: "POST",
           signal: ctrl.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: value, hasProject: Boolean(exportId) }),
+          body: JSON.stringify({
+            message: value,
+            jobId: exportId && !exportId.startsWith("free-") ? exportId : null,
+            page: "chat",
+            hasProject: Boolean(exportId),
+            hasFootage: Boolean(footage),
+            history,
+          }),
         });
-        if (res.ok) {
-          const r = (await res.json()) as { intent: string; text: string; suggestions: string[] };
-          intent = r.intent;
-          if (r.intent === "answer") {
-            setText("");
-            setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "reply", text: r.text, suggestions: r.suggestions ?? [] }]);
-            return;
-          }
-        }
+        if (res.ok) reply = await res.json();
       } catch {
-        // Stopped: the message is still in the box. Otherwise offline for a moment: treat it as an edit request below.
+        // Stopped: the message is still in the box.
         if (ctrl.signal.aborted) return;
       } finally {
         setSending(false);
         setStoppable(false);
         stopRef.current = null;
       }
-      if (intent === "revise" && exportId && !canRevise) {
+      // Offline for a moment: decide here, the same way, so a question still never becomes a paid edit.
+      intent = reply?.intent ?? classify(value, Boolean(exportId));
+      if (intent === "answer") {
         setText("");
+        const textOut = reply?.text ?? "I couldn't look that up just now — nothing was charged. Please ask again in a moment.";
         setTurns((list) => [
           ...list,
           { id: uid(), kind: "user", text: value },
-          { id: uid(), kind: "reply", text: "Wait for the current plan to finish, then tell me what to change — or start a new chat for another video.", suggestions: [] },
+          { id: uid(), kind: "reply", text: textOut, suggestions: reply?.suggestions ?? [], ...(reply?.action ? { action: { label: reply.action.label, message: reply.action.message } } : {}) },
         ]);
         return;
       }
+    }
+    if (intent === "revise" && exportId && !canRevise) {
+      setText("");
+      setTurns((list) => [
+        ...list,
+        { id: uid(), kind: "user", text: value },
+        { id: uid(), kind: "reply", text: "Wait for the current plan to finish, then tell me what to change — or start a new chat for another video.", suggestions: [] },
+      ]);
+      return;
     }
     if (!enabled) {
       setText("");
@@ -1150,6 +1171,16 @@ export function ChatApp({
                   {t.kind === "reply" && (
                     <Assistant>
                       <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
+                      {t.action && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void send(t.action!.message)}
+                          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/10 px-3.5 text-sm font-medium text-ink transition hover:bg-accent/20 disabled:opacity-50"
+                        >
+                          <Sparkles className="size-3.5" aria-hidden /> {t.action.label}
+                        </button>
+                      )}
                       {t.suggestions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {t.suggestions.map((q) => (
@@ -1556,7 +1587,7 @@ function buildClientZeroCostPlan(rawPrompt: string): Plan {
       voice: "adam",
     },
     music: "upbeat electronic",
-    notes: "Compiled at $0.00 with Era vector motion primitives, 3D cinema camera rigs, optical VFX, and Neural Voiceover.",
+    notes: "A free starter plan made from your message: a template layout with placeholder captions and graphics, not an edit planned from your footage.",
   };
 }
 
@@ -1626,6 +1657,16 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
     );
   }
   const rawPlan = (job.plan ?? null) as Plan | null;
+  const replyText = rawPlan && typeof (rawPlan as { reply?: unknown }).reply === "string" ? (rawPlan as { reply: string }).reply : null;
+  if (replyText) {
+    // The planner answered a question instead of planning: show it as VIVI's message, not as an edit.
+    return (
+      <Assistant>
+        <p dir="auto" className="whitespace-pre-wrap">{replyText}</p>
+        <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}${job.refunded ? " (refunded)" : ""}`}</p>
+      </Assistant>
+    );
+  }
   const isRefusal =
     Boolean(rawPlan?.error) ||
     !rawPlan ||
@@ -1649,7 +1690,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
+            {plan.notes && <PlanNotes notes={plan.notes} />}
           </>
         ) : (
           <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
@@ -1663,6 +1704,22 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
       {epochFeatures?.some((f) => f === "dub" || f === "export") && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
       <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
+  );
+}
+
+/** A plan's notes, in full: long notes start collapsed and open with "Show more". */
+function PlanNotes({ notes }: { notes: string }) {
+  const [open, setOpen] = useState(false);
+  const long = notes.length > 220;
+  return (
+    <div className="mt-2 text-sm text-ink-2">
+      <p dir="auto" className={cn("whitespace-pre-wrap", long && !open && "line-clamp-3")}>{notes}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-1 text-xs font-medium text-accent-ink underline-offset-4 hover:underline">
+          {open ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
   );
 }
 
