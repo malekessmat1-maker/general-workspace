@@ -7,10 +7,15 @@ const film = (...ids: string[]) => ids.map((id) => ({ id, label: id, items: [{ s
 test("only what a film has can be made bigger, fewer or quieter", () => {
   const full = ideas("Make it fire.", film("cut", "camera", "captions", "music"));
   assert.ok(full.includes("Make the captions bigger") && full.includes("Use fewer zooms") && full.includes("Keep everything but remove the music"));
-  assert.ok(!full.includes("Add captions") && !full.includes("Add calm music"));
+  assert.ok(!full.includes("Add captions"));
   const bare = ideas("Add nothing", film("cut"));
-  assert.ok(bare.includes("Add captions") && bare.includes("Add calm music"));
+  assert.ok(bare.includes("Add captions"));
   for (const x of ["Make the captions bigger", "Use fewer zooms", "Keep everything but remove the music"]) assert.ok(!bare.includes(x), x);
+});
+
+test("no music is offered while there is none to add", () => {
+  for (const ask of ["Make it fire.", "خلي الفيديو جامد"])
+    for (const x of ideas(ask, film("cut", "captions"))) assert.doesNotMatch(x, /music|موسيقى|مزيكا/i);
 });
 
 test("a layer without anything on it is no layer", () => {

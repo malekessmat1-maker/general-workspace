@@ -44,10 +44,10 @@ export function whichFilm(text: string, offered: boolean): { arabic: boolean; as
   const arabic = ARABIC.test(text);
   if (arabic) {
     const start = points === "link" ? "إيرا مش بتقدر تفتح لينكات." : "زي أنهي فيديو؟ لسه مفيش مثال متضاف.";
-    const way = offered ? "ضيف الفيديو نفسه كمثال، أو اكتب إيه اللي عاجبك فيه." : "اكتب إيه اللي عاجبك فيه: السرعة، الكتابة، الألوان، المزيكا.";
+    const way = offered ? "ضيف الفيديو نفسه كمثال، أو اكتب إيه اللي عاجبك فيه." : "اكتب إيه اللي عاجبك فيه: السرعة، الكتابة، الألوان.";
     return { arabic, ask: `${start} ${way}`, add: "ضيف الفيديو المثال", without: "كمّل من غير مثال" };
   }
   const start = points === "link" ? "Era cannot open links." : "Like which video? No example is added yet.";
-  const way = offered ? "Add the video itself as an example, or write what you like about it." : "Write what you like about it: the pace, the lettering, the colours, the music.";
+  const way = offered ? "Add the video itself as an example, or write what you like about it." : "Write what you like about it: the pace, the lettering, the colours.";
   return { arabic, ask: `${start} ${way}`, add: "Add the example video", without: "Go on without an example" };
 }
