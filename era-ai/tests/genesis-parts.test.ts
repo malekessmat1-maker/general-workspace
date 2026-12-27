@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { about, moment, type Part, trim, wishes } from "../src/components/genesis/studio/parts.ts";
+
+const shot: Part = { layer: "cut", start: 8.27, end: 17.6, label: "Shot 4" };
+const graphic: Part = { layer: "visuals", start: 4.47, end: 8.27, label: "course" };
+
+test("a moment is written as somebody reads it off the player", () => {
+  assert.deepEqual([0, 6.47, 59.96, 61.04, 125].map(moment), ["0:00", "0:06.5", "1:00", "1:01", "2:05"]);
+});
+
+test("what is said about a block names the block and its time", () => {
+  assert.equal(about(graphic, "remove this"), "remove the graphic at 0:06.4");
+  assert.equal(about(shot, "Make it more exciting."), "Make the shot more exciting at 0:12.9");
+  assert.equal(about(graphic, "why is this graphic here?"), "why is the graphic here at 0:06.4?");
+  assert.equal(about(shot, "cut out 0:09 to 0:10"), "cut out 0:09 to 0:10");
+  assert.equal(about(graphic, "شيل الرسمة"), "شيل الرسمة عند 0:06.4");
+  assert.equal(about(graphic, "  "), "");
+});
+
+test("a shot is made shorter at either end, and never to nothing", () => {
+  assert.equal(trim(shot, 8.27, 17.6), null);
+  assert.equal(trim(shot, 10, 17.6), "cut out 0:08.3 to 0:10");
+  assert.equal(trim(shot, 10, 16), "cut out 0:08.3 to 0:10 and cut out 0:16 to 0:17.6");
+  assert.equal(trim(shot, 12, 12.2), null);
+});
+
+test("only what can be done is offered", () => {
+  for (const layer of ["cut", "visuals", "camera", "captions", "title", "music", "effects", "voice", "something new"]) {
+    const w = wishes({ ...shot, layer });
+    assert.ok(w.length > 0 && new Set(w.map((x) => x.id)).size === w.length, layer);
+  }
+  assert.ok(wishes({ ...shot, layer: "captions" }).every((x) => x.asks));
+});

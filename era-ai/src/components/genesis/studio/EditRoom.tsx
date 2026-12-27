@@ -185,6 +185,10 @@ export function EditRoom({ id }: { id: string }) {
     player.current.currentTime = s;
     void player.current.play().catch(() => {});
   };
+  /** Shows a moment without starting the film: for looking around on the timeline. */
+  const look = (s: number) => {
+    if (player.current) player.current.currentTime = s;
+  };
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -484,8 +488,8 @@ export function EditRoom({ id }: { id: string }) {
           {timeline && ready ? (
             <div className="mt-6">
               <TimelineView
-                timeline={timeline.data} now={at}
-                onSeek={seek}
+                key={p.version} timeline={timeline.data} now={at} onSeek={look} onPlay={seek} film={uri ? mediaUrl(id, uri) : null}
+                onAsk={askFor} disabled={!idle || (watching !== null && watching !== p.version)}
               />
             </div>
           ) : null}
