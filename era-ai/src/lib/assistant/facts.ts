@@ -1,5 +1,6 @@
 import { FREE_REVISIONS_PER_EXPORT, formatDisplayCredits } from "../claude/credits.ts";
 import type { JobRow } from "../claude/service.ts";
+import { parseEpochMediaRef } from "../epoch/media-ref.ts";
 
 /**
  * VIVI's fact sheet for one chat: everything Era actually knows about the customer's edit (what was attached, which
@@ -50,6 +51,8 @@ export type JobFacts = {
   photos: string[];
   reference: { attached: boolean; name: string | null; used: boolean; reason: string | null };
   planner: Planner;
+  /** Era's own editing engine should have planned this but didn't, so the backup planner did (a simpler edit). */
+  fellBack: boolean;
   plan: PlanSummary | null;
   /** The planner answered with a chat reply instead of a plan. */
   reply: string | null;
@@ -102,6 +105,9 @@ function plannerFrom(job: JobRow, plan: Obj | null, run: RunFacts): Planner {
   return plan ? "era" : null;
 }
 
+/** The engine's own tracks are stored as an internal link name: customers see plain words instead. */
+const musicName = (m: string | null): string | null => (m && parseEpochMediaRef(m) ? "a track picked to fit the cut" : m);
+
 function summarise(plan: Obj): PlanSummary {
   const arr = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
   const clips = arr(plan.clips);
@@ -112,6 +118,7 @@ function summarise(plan: Obj): PlanSummary {
   let transitions = 0;
   let cameraMoves = 0;
   let sfx = 0;
+  for (const c of clips) if (Array.isArray(c.fx)) transitions += c.fx.length; // accents on the cuts themselves
   for (const o of overlays) {
     const t = str(o.type) ?? "other";
     if (t === "text" || t === "zoom" || t === "broll" || t === "graphic") counts[t]++;
@@ -135,7 +142,7 @@ function summarise(plan: Obj): PlanSummary {
     transitions,
     cameraMoves,
     sfx,
-    music: str(plan.music),
+    music: musicName(str(plan.music)),
     voiceover: isObj(plan.voiceover) && Boolean(str(plan.voiceover.text)),
     notes: str(plan.notes)?.slice(0, 1_500) ?? null,
   };
@@ -194,6 +201,7 @@ export function buildFacts(thread: readonly JobRow[], run: RunFacts = null, jobI
       reason: refReason,
     },
     planner: plannerFrom(job, planObj, run),
+    fellBack: Boolean(str(planObj?.plannerFallbackReason)),
     plan: isPlan && planObj ? summarise(planObj) : null,
     reply,
     revisionsUsed: revisions.length,
@@ -249,11 +257,14 @@ function referenceAnswer(f: JobFacts): string {
   return `${named} was attached, but this edit did not use it: ${why}. I'm sorry that wasn't clear. If you want it matched, ask for a change like “match the pacing and captions of my reference” — I'll tell you before anything is charged.`;
 }
 
+const FELL_BACK = "Era's main editing engine wasn't available for this one, so the backup planner made it. That usually means a simpler edit than you should get.";
+
 function explainAnswer(f: JobFacts): string {
   if (f.reply) return `This message got an answer instead of an edit: “${f.reply.slice(0, 300)}”. Tell me the edit you want (for example “add captions and cut the pauses”) and I'll plan it.`;
   if (!f.plan) return statusAnswer(f);
   const p = f.plan;
   const lines = [`This edit was planned by ${plannerName(f.planner)}. It has ${describePlan(p)}.`];
+  if (f.fellBack) lines.push(FELL_BACK);
   if (onlyCaptions(p)) {
     lines.push(
       "It's captions only because the plan didn't add any graphics, zooms or b-roll" +
@@ -299,6 +310,7 @@ function styleAnswer(f: JobFacts): string {
   if (!f.plan) return statusAnswer(f);
   const p = f.plan;
   const bits = [`It was planned by ${plannerName(f.planner)}.`];
+  if (f.fellBack) bits.push(FELL_BACK);
   bits.push(p.captionStyles.length ? `Caption style: ${p.captionStyles.join(", ")}.` : p.captionCount ? "Captions use the default style." : "There are no captions.");
   if (f.dna) bits.push(`Your DNA “${f.dna.name}” was sent with the request.`);
   if (f.reference.attached) bits.push(f.reference.used ? "Your reference video was used." : "Your reference video was attached but not used.");
@@ -379,7 +391,7 @@ export function factsText(x: JobFacts | null): string {
     x.extraVideos.length ? `Extra videos: ${x.extraVideos.join(", ")}` : null,
     x.photos.length ? `Photos: ${x.photos.join(", ")}` : null,
     `Reference video: ${x.reference.attached ? `attached${x.reference.name ? ` (${x.reference.name})` : ""}; ${x.reference.used ? "USED" : `NOT USED (${x.reference.reason ?? "the editing engine didn't receive it"})`}` : "none attached"}`,
-    `Planned by: ${plannerName(x.planner)}`,
+    `Planned by: ${plannerName(x.planner)}${x.fellBack ? " (the main engine wasn't available; this is the simpler backup)" : ""}`,
     x.plan ? `Plan: ${describePlan(x.plan)}` : "Plan: none",
     notesText(x.plan) ? `Planner notes: ${notesText(x.plan)}` : null,
     x.reply ? `The planner replied instead of planning: ${x.reply.slice(0, 300)}` : null,

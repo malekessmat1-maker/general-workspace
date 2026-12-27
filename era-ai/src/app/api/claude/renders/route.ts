@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     // (when the plan finished) is already running or done when the customer asks for it.
     epochExported(r.render.export_id, account.id);
     exportUsed(account.id, r.render.export_id, parsed.data.jobId, "render");
-    return NextResponse.json({ render: publicRender(r.render) }, { status: r.started ? 202 : 200 });
+    return NextResponse.json({ render: publicRender(r.render), droppedLayers: r.droppedLayers ?? [] }, { status: r.started ? 202 : 200 });
   } catch (err) {
     if (renderNotInstalled(err)) return jsonError(503, NOT_SET_UP, { code: "not_installed" });
     console.error("[claude/renders] start failed:", (err as Error).message);

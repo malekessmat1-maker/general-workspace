@@ -1,17 +1,19 @@
 import type { JobRow } from "./service.ts";
 
 /**
- * A job whose footage is still "transcribing" this long after it started will never finish: the sandbox stops itself
- * at 44 minutes (sandbox.ts), so a result can't arrive later. This happens when the box was lost (a provider outage,
- * a spend limit). Without it the chat waited forever.
+ * A job whose footage is still "transcribing" this long after it started is given up on and refunded. A healthy
+ * transcription of a normal clip finishes in a few minutes; when it hasn't after ten, the transcriber is almost always
+ * unreachable (it runs on Era's own machine, which is sometimes offline), and making the customer wait the sandbox's
+ * 44-minute backstop (sandbox.ts) for a result that won't come is worse than refunding and asking them to retry.
  */
-export const TRANSCRIBE_GIVE_UP_MS = 50 * 60 * 1000;
+export const TRANSCRIBE_GIVE_UP_MS = 10 * 60 * 1000;
 export const STUCK_TRANSCRIPT_ERROR =
   "Analysing your footage took too long, so this edit was stopped and your credits were refunded. Please send it again.";
 
-/** Planning (Epoch or Claude, after the transcript is in) takes minutes; a job still running this long after its
- *  transcript arrived lost its plan (a failure while storing it, or the request was cut off), so it's closed too. */
-export const PLAN_GIVE_UP_MS = 50 * 60 * 1000;
+/** Planning (Epoch or Claude, after the transcript is in) takes a minute or two; a job still running this long after
+ *  it was created (transcription included) lost its plan (the engine went offline, a failure while storing it, or the
+ *  request was cut off), so it's closed and refunded too. */
+export const PLAN_GIVE_UP_MS = 12 * 60 * 1000;
 export const STUCK_PLAN_ERROR =
   "Planning your edit didn't finish, so it was stopped and your credits were refunded. Please send it again.";
 

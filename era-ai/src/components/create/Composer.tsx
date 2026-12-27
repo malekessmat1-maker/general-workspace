@@ -158,8 +158,10 @@ export function Composer({
   const [epochEditing, setEpochEditing] = useState(false);
   const [epochStyle, setEpochStyle] = useState<{ id: string; name: string } | null>(null);
   const [styleLib, setStyleLib] = useState(false);
+  const signedIn = ready && Boolean(account);
   useEffect(() => {
-    if (!studio) return;
+    // Signed out: the route answers 401 (a console error on public pages), so it isn't asked.
+    if (!studio || !signedIn) return;
     let live = true;
     // Answers 404 at once (nothing looked up) unless Era's engine is configured and editing is on for this account.
     fetch("/api/epoch/styles?limit=1")
@@ -168,7 +170,7 @@ export function Composer({
     return () => {
       live = false;
     };
-  }, [studio]);
+  }, [studio, signedIn]);
   const [effort, setEffort] = useState<EffortTier>("medium");
   // No style picker: VIVI takes B-roll, motion, captions and transitions from the prompt.
   const brollMode: BrollChoice = "no";
@@ -547,6 +549,7 @@ export function Composer({
         optionsActive={(sampleId ? 1 : 0) + (lookId ? 1 : 0) + (epochStyle ? 1 : 0) + (aspect !== "9:16" ? 1 : 0)}
         renderAttach={(open) => (
           <PromptAssetsBar
+                    signedIn={signedIn}
                     onUploadFiles={open}
                     uploadLabel={focus === "edit" ? "Your footage (required)" : "Your footage, photos or SFX"}
             effort={effort}

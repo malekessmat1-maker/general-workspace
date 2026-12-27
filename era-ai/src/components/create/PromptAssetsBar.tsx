@@ -25,6 +25,8 @@ export const EFFORT_OPTIONS: readonly { id: EffortTier; label: string; modelLabe
 ] as const;
 
 export type PromptAssetsBarProps = {
+  /** False for a signed-out visitor (or while the account is loading): account-only lookups are skipped. */
+  signedIn?: boolean;
   effort: EffortTier;
   onEffortChange: (tier: EffortTier) => void;
   photos: PhotoItem[];
@@ -64,6 +66,7 @@ export function PromptAssetsBar({
   compact = false,
   onUploadFiles,
   uploadLabel = "Upload files",
+  signedIn = true,
 }: PromptAssetsBarProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const extraVideoInputRef = useRef<HTMLInputElement>(null);
@@ -95,6 +98,8 @@ export function PromptAssetsBar({
   const [premium, setPremium] = useState<PremiumAvailability | null>(null);
   const [premiumOpen, setPremiumOpen] = useState(false);
   useEffect(() => {
+    // Signed out: the route would only answer 401 (a console error on every public page), so don't ask.
+    if (!signedIn) return;
     let live = true;
     void fetchPremiumAvailability().then((a) => {
       if (live) setPremium(a);
@@ -102,7 +107,7 @@ export function PromptAssetsBar({
     return () => {
       live = false;
     };
-  }, []);
+  }, [signedIn]);
   const premiumFrom = premium ? Math.min(...premium.tiers.flatMap((t) => t.durations.map((d) => d.credits))) : 0;
 
   const handleGenerateShortFilm = async () => {

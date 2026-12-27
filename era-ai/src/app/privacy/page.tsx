@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BusinessIdentity } from "@/components/legal/Business";
 import { LegalPage, LegalTable } from "@/components/legal/LegalPage";
 import { site } from "@/content/site";
+import { RENDER_RETENTION_HOURS } from "@/lib/render/status";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -84,6 +85,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Account data:</strong> while your account is open; deleted within 30 days after you close it.</li>
           <li><strong>Footage, transcripts, plans and projects:</strong> until you delete them or close your account. The transcription environment keeps nothing after a job.</li>
+          <li><strong>Rendered video files:</strong> deleted automatically {RENDER_RETENTION_HOURS} hours after the render finishes (the plan stays, so the same edit can be rendered again).</li>
           <li><strong>Your own API key:</strong> until you remove it or close your account.</li>
           <li><strong>Payment and billing records:</strong> as long as tax and accounting law requires (up to 10 years).</li>
           <li><strong>Server and security logs:</strong> up to 90 days.</li>

@@ -66,7 +66,7 @@ export const KNOWLEDGE: readonly Entry[] = [
   {
     topic: "export",
     keys: ["export", "download", "render", "resolution", "4k", "1080", "quality", "approve", "storyboard", "تحميل", "نزل", "تصدير"],
-    answer: "Each plan comes with a storyboard. Nothing is rendered until you approve it, and it renders once, exactly as approved. Download within 7 days; the file is deleted 24 hours after your first download.",
+    answer: "Each plan comes with a storyboard. Nothing is rendered until you approve it, and it renders once, exactly as approved. Download it within 24 hours of the render finishing: the file is deleted after that, and you can render the same edit again at no extra cost.",
   },
   {
     topic: "arabic",
@@ -78,7 +78,7 @@ export const KNOWLEDGE: readonly Entry[] = [
   {
     topic: "privacy",
     keys: ["private", "privacy", "delete", "data", "safe", "secure", "خصوصية", "امسح", "احذف", "أمان"],
-    answer: "Your footage is only used to make your edit. Source footage is deleted after your video is rendered, and exports are deleted 24 hours after your first download (7 days at most). See the privacy policy for details.",
+    answer: "Your footage, transcripts and plans stay private to your account until you delete the chat or project, or close your account. Rendered videos are deleted automatically 24 hours after the render finishes. See the privacy policy for how your edits are used.",
   },
   { topic: "priority", keys: ["priority", "faster", "queue", "wait", "أولوية", "استنى"], answer: `${priority.detail} It costs ${formatUsd(priority.priceCents)}, once, and applies to every project on your account.` },
 ];

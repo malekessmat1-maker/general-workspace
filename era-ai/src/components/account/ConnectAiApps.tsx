@@ -39,7 +39,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
           Apps that support sign-in only need this URL: they open Era, you click{" "}
           <b>Allow</b>, and the app appears in your keys list (revoke it to
           disconnect). Others take an API key as{" "}
-          <code className="font-mono">Authorization: Bearer era_sk_…</code>.
+          <code className="font-mono [overflow-wrap:anywhere]">Authorization: Bearer era_sk_…</code>.
         </p>
       </div>
 
@@ -65,7 +65,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
         </Guide>
         <Guide title="Claude Code">
           <p>
-            Run this, then type <code className="font-mono">/mcp</code> in
+            Run this, then type <code className="font-mono [overflow-wrap:anywhere]">/mcp</code> in
             Claude Code and choose <b>Authenticate</b>:
           </p>
           <CopyField
@@ -75,7 +75,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
           />
           <p className="mt-2 text-sm text-muted">
             Or with a key:{" "}
-            <code className="font-mono">
+            <code className="font-mono [overflow-wrap:anywhere]">
               claude mcp add --transport http era {mcp} --header
               &quot;Authorization: Bearer era_sk_YOUR_KEY&quot;
             </code>
@@ -103,7 +103,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
         </Guide>
         <Guide title="Cursor">
           <p>
-            Add to <code className="font-mono">~/.cursor/mcp.json</code>, then
+            Add to <code className="font-mono [overflow-wrap:anywhere]">~/.cursor/mcp.json</code>, then
             click <b>Connect</b> next to Era AI in <b>Settings → MCP</b>:
           </p>
           <CopyField
@@ -113,7 +113,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
           />
           <p className="mt-2 text-sm text-muted">
             With a key instead, add{" "}
-            <code className="font-mono">
+            <code className="font-mono [overflow-wrap:anywhere]">
               &quot;headers&quot;: {"{"} &quot;Authorization&quot;: &quot;Bearer
               era_sk_YOUR_KEY&quot; {"}"}
             </code>
@@ -122,7 +122,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
         </Guide>
         <Guide title="VS Code (Copilot agent mode)">
           <p>
-            Add to <code className="font-mono">.vscode/mcp.json</code> and click{" "}
+            Add to <code className="font-mono [overflow-wrap:anywhere]">.vscode/mcp.json</code> and click{" "}
             <b>Start</b> (it asks you to sign in):
           </p>
           <CopyField
@@ -134,7 +134,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
         <Guide title="Windsurf">
           <p>
             Add to{" "}
-            <code className="font-mono">
+            <code className="font-mono [overflow-wrap:anywhere]">
               ~/.codeium/windsurf/mcp_config.json
             </code>
             :
@@ -157,7 +157,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
             <p>
               Use an <b>MCP Client</b> node with transport{" "}
               <b>HTTP Streamable</b>, the URL above and a header{" "}
-              <code className="font-mono">
+              <code className="font-mono [overflow-wrap:anywhere]">
                 Authorization: Bearer era_sk_YOUR_KEY
               </code>
               . Any MCP client works the same way.
@@ -178,7 +178,7 @@ export function ConnectAiApps({ compact = false }: { compact?: boolean }) {
         <p className="mt-2 text-xs text-muted">
           Tools:{" "}
           {MCP_TOOL_NAMES.map((t) => (
-            <code key={t} className="me-1.5 font-mono">
+            <code key={t} className="me-1.5 inline-block font-mono [overflow-wrap:anywhere]">
               {t}
             </code>
           ))}

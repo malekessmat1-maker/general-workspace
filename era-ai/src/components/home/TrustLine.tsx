@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
+import { RENDER_RETENTION_HOURS } from "@/lib/render/status";
 
 /**
  * The privacy promise, in one band. Every sentence is from the Privacy Policy (src/app/privacy/page.tsx): video is never
  * used for training (the opt-in "Help improve Era's editor" covers edit timelines and transcripts, never the video),
- * footage is kept until the customer deletes it, account data is deleted within 30 days of closing the account.
+ * footage is kept until the customer deletes it, account data is deleted within 30 days of closing the account, and
+ * rendered video files are deleted RENDER_RETENTION_HOURS after the render finishes (lib/render/status.ts, the sweep).
  * Change this only together with the policy.
  */
 export function TrustLine() {
@@ -19,7 +21,7 @@ export function TrustLine() {
             Your videos are never used to train AI.
           </h2>
           <p className="mt-2 max-w-3xl text-ink-2">
-            Your footage stays private to your account and is kept until you delete it or close your account. Delete any project yourself in My projects; closed accounts are deleted within 30 days.
+            Your footage stays private to your account and is kept until you delete it or close your account. Delete any project yourself in My projects; closed accounts are deleted within 30 days. Rendered video files are deleted {RENDER_RETENTION_HOURS} hours after they finish (render again any time at no extra cost).
           </p>
         </div>
         <Link href="/privacy" className="inline-flex h-11 shrink-0 items-center rounded-full border border-line-strong px-5 text-[0.9375rem] font-medium hover:border-ink">
