@@ -369,6 +369,7 @@ test("service: a sandbox that can't start fails the render (free retry); the moc
   } });
   const r = await broken.start("u1", "exp");
   assert.ok(r.ok && r.render.status === "failed" && /couldn't start/.test(r.render.error ?? ""));
+  assert.doesNotMatch(r.render.error ?? "", /try again in a minute/i);
 
   const { store: s2 } = fakeStore([job({})]);
   const mock = createRenderService({ store: s2, runner: async (_r, _t, spec) => ({ sandbox: "mock", result: { ok: true, mock: true, duration: spec.duration } }) });
@@ -401,9 +402,17 @@ test("service: real media is found once, before the render is recorded, and a fa
   const { store: s2 } = fakeStore([job({ output: withMedia })]);
   const failing = createRenderService({ store: s2, media: async () => { throw new Error("search down"); }, runner: async (_r, _t, spec) => {
     assert.equal(spec.scenes.filter((s) => s.media).length, 0);
+    // What was dropped travels with the render, so the chat can say the video has no b-roll and why.
+    assert.equal(spec.droppedLayers?.[0]?.layer, "media");
     return { sandbox: "s" };
   } });
-  assert.ok((await failing.start("u1", "exp")).ok);
+  const started = await failing.start("u1", "exp");
+  assert.ok(started.ok);
+  assert.equal(started.droppedLayers?.length, 1);
+  assert.match(started.droppedLayers![0].reason, /search down/);
+  const { store: s3 } = fakeStore([job({ output: withMedia })]);
+  const preview = await createRenderService({ store: s3, media: async () => { throw new Error("search down"); }, runner: async () => ({ sandbox: "s" }) }).preview("u1", "exp");
+  assert.ok(preview.ok && preview.droppedLayers[0].layer === "media");
 });
 
 test("service: preview gives the chat's player the exact spec and media a render would use, and starts nothing", async () => {

@@ -61,6 +61,30 @@ export type MediaFinder = (spec: RenderSpec, userId: string) => Promise<RenderSp
 /** Starts the render in a sandbox. `result` is set when it finished on the spot (the mock). */
 export type RenderRunner = (render: RenderRow, token: string, spec: RenderSpec, mediaKey: string | null) => Promise<{ sandbox: string; result?: FinishResult }>;
 
+/** A layer the plan asked for that the render goes without (media search or Era's voices failed), and why. */
+export type DroppedLayer = { layer: "media" | "voiceover"; reason: string };
+
+const why = (err: unknown) => ((err as Error)?.message || String(err) || "unknown error").slice(0, 300);
+
+/**
+ * Fills in the plan's media (b-roll, photos, AI images). On a failure the render still goes ahead without them, but
+ * the miss is recorded on the spec (`droppedLayers`) and logged, so the chat can say what's missing instead of
+ * pretending the video is complete.
+ */
+async function withMedia(finder: MediaFinder | undefined, spec: RenderSpec, userId: string): Promise<RenderSpec> {
+  if (!finder) return spec;
+  try {
+    return await finder(spec, userId);
+  } catch (err) {
+    console.error("[render] media search failed; rendering without b-roll/media:", why(err));
+    return noteDropped(spec, { layer: "media", reason: `B-roll, photos and AI images couldn't be fetched (${why(err)}), so this video has none.` });
+  }
+}
+
+export function noteDropped(spec: RenderSpec, d: DroppedLayer): RenderSpec {
+  return { ...spec, droppedLayers: [...(spec.droppedLayers ?? []), d] };
+}
+
 export const hashRenderToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 const KINDS: readonly RenderKind[] = ["caption_only", "full_motion", "hybrid", "other"];
@@ -160,15 +184,15 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
      * What the render will draw, for the chat's player: the same spec (and media) a render would use, without
      * recording or starting anything. Searching for media is free (stock APIs and the zero-cost image generator).
      */
-    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null; brollJobId: string } | RenderRefusal> {
+    async preview(userId: string, jobId: string): Promise<{ ok: true; spec: RenderSpec; exportId: string; mediaKey: string | null; brollJobId: string; droppedLayers: DroppedLayer[] } | RenderRefusal> {
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
-      const spec = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
-      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, brollJobId: prep.brollJobId };
+      const spec = await withMedia(deps.media, prep.spec, userId);
+      return { ok: true, spec, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, brollJobId: prep.brollJobId, droppedLayers: (spec.droppedLayers ?? []) as DroppedLayer[] };
     },
 
     /** Starts (or returns) the render of one plan. Idempotent: repeat clicks get the same render. */
-    async start(userId: string, jobId: string, opts: { ahead?: boolean } = {}): Promise<{ ok: true; render: RenderRow; started: boolean } | RenderRefusal> {
+    async start(userId: string, jobId: string, opts: { ahead?: boolean } = {}): Promise<{ ok: true; render: RenderRow; started: boolean; droppedLayers?: DroppedLayer[] } | RenderRefusal> {
       // Cheap check first, so a repeat click doesn't rebuild the spec.
       const existing = await store.forJob(jobId, userId);
       const decision = startDecision(existing);
@@ -178,7 +202,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const prep = await prepare(userId, jobId);
       if (!prep.ok) return prep;
       // Searching for media happens once, before the render is recorded, so a retry renders the same video.
-      const searched = deps.media ? await deps.media(prep.spec, userId).catch(() => prep.spec) : prep.spec;
+      const searched = await withMedia(deps.media, prep.spec, userId);
       // The six-bus master (Rushes 7.3), only where the owner switched it on (ERA_ENGINES); the render falls back to
       // its single-pass level by itself if the six-bus graph fails.
       // An editing archetype the customer picked in the editor (Rushes 6.0): its punch-in ceiling, banned transitions
@@ -189,8 +213,14 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         ...(engineOn("sixbus") ? { audioMaster: "six_bus" as const } : {}),
         ...(engineOn("qa") ? { qa: true } : {}),
       };
-      // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself.
-      const voiced = deps.voice ? await deps.voice(found, userId, Boolean(opts.ahead)).catch(() => found) : found;
+      // A launch film's lines in Era's own voices (render/launch-voice.ts); on any failure the render speaks them itself,
+      // and that downgrade is recorded on the spec.
+      const voiced = deps.voice
+        ? await deps.voice(found, userId, Boolean(opts.ahead)).catch((err) => {
+            console.error("[render] Era's voices failed; the render speaks the lines itself:", why(err));
+            return noteDropped(found, { layer: "voiceover", reason: `Era's voiceover couldn't be made (${why(err)}), so the lines use the renderer's fallback voice.` });
+          })
+        : found;
       if (!voiced) return { ok: false, code: "not_ready", reason: "The voiceover is made when the video is asked for." };
       const spec = voiced;
       const token = randomBytes(32).toString("base64url");
@@ -198,22 +228,23 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
         userId, planJobId: prep.job.id, exportId: prep.exportJob.id, mediaKey: prep.mediaKey, aspect: spec.aspect, spec, tokenHash: hashRenderToken(token),
       });
       if (!begun.ok || !begun.started) return begun;
+      const droppedLayers = (spec.droppedLayers ?? []) as DroppedLayer[];
 
       let run;
       try {
         run = await deps.runner(begun.render, token, spec, prep.mediaKey);
       } catch {
-        const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "The render sandbox couldn't start. Try again in a minute." });
+        const failed = await store.finish(begun.render.id, hashRenderToken(token), { ok: false, error: "Era's renderer is offline right now, so this video couldn't start. You haven't been charged — rendering is part of the export you already paid for, and you can start it again for free once the renderer is back (see /status)." });
         // A first try that couldn't start is retried once, at once (free, like every retry).
         if (shouldAutoRetry(failed?.render ?? begun.render)) return api.start(userId, jobId, opts);
-        return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true };
+        return { ok: true, render: failed?.render ?? { ...begun.render, status: "failed" }, started: true, droppedLayers };
       }
       if (run.result) {
         const done = await store.finish(begun.render.id, hashRenderToken(token), run.result);
-        return { ok: true, render: done?.render ?? begun.render, started: true };
+        return { ok: true, render: done?.render ?? begun.render, started: true, droppedLayers };
       }
       await store.setSandbox(begun.render.id, run.sandbox).catch(() => undefined);
-      return { ok: true, render: { ...begun.render, status: "rendering" }, started: true };
+      return { ok: true, render: { ...begun.render, status: "rendering" }, started: true, droppedLayers };
     },
 
     /**

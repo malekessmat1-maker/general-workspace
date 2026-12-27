@@ -99,6 +99,8 @@ const nextConfig: NextConfig = {
       { source: "/legal/privacy", destination: "/privacy", permanent: true },
       { source: "/legal/refunds", destination: "/refunds", permanent: true },
       { source: "/imprint", destination: "/legal-notice", permanent: true },
+      // The looks live in the homepage's Looks gallery; /templates is what people guess.
+      { source: "/templates", destination: "/#looks", permanent: false },
       ...(mediaBase ? MEDIA_DIRS.map((d) => ({ source: `/${d}/:path*`, destination: `${mediaBase}/${d}/:path*`, permanent: false })) : []),
     ];
   },

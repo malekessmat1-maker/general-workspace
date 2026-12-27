@@ -222,6 +222,8 @@ export type LaunchSpec = {
 
 export type RenderSpec = {
   version: 1;
+  /** Layers the plan asked for that this render goes without, and why (set by the app, ignored by the renderer). */
+  droppedLayers?: { layer: string; reason: string }[];
   title: string;
   kind: RenderKind;
   aspect: RenderAspect;

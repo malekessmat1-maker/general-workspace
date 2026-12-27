@@ -13,7 +13,8 @@ const timecode = (p: number) => {
 
 /**
  * The page as an editor's timeline. Any page with data-chapter sections gets a rail along the bottom
- * of the screen: the playhead follows the scroll, and each marker jumps to its chapter.
+ * of the screen: the playhead follows the scroll, and each marker jumps to its chapter. Hidden under 768px, where
+ * the fixed bar covered the content.
  */
 export function ChapterRail() {
   const pathname = usePathname();
@@ -63,7 +64,7 @@ export function ChapterRail() {
   if (chapters.length < 3) return null;
 
   return (
-    <nav aria-label="Page chapters" className="stage-dark group/rail pointer-events-none fixed inset-x-0 bottom-0 z-[200] pb-[env(safe-area-inset-bottom,0px)]">
+    <nav aria-label="Page chapters" className="stage-dark group/rail pointer-events-none fixed inset-x-0 bottom-0 z-[200] hidden pb-[env(safe-area-inset-bottom,0px)] md:block">
       <div className="pointer-events-auto mx-auto flex max-w-[1500px] items-center gap-3 bg-[linear-gradient(0deg,rgba(8,8,10,0.85),transparent)] px-4 pb-2 pt-5 md:gap-4 md:px-8">
         <span ref={code} className="t-label hidden text-white/70 tabular-nums sm:block">00:00:00</span>
         <div className="relative h-11 flex-1">

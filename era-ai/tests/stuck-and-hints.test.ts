@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expireStuckTranscripts, isStuckPlanning, isStuckTranscript, STUCK_PLAN_ERROR, STUCK_TRANSCRIPT_ERROR, TRANSCRIBE_GIVE_UP_MS } from "../src/lib/claude/stuck.ts";
+import { expireStuckTranscripts, isStuckPlanning, isStuckTranscript, STUCK_PLAN_ERROR, STUCK_TRANSCRIPT_ERROR, PLAN_GIVE_UP_MS, TRANSCRIBE_GIVE_UP_MS } from "../src/lib/claude/stuck.ts";
 
 const now = Date.parse("2026-11-07T14:00:00Z");
 const row = (over: Record<string, unknown>) =>
@@ -40,10 +40,16 @@ test("the chat shows the customer's words, not the settings Era adds for VIVI", 
 });
 
 test("a job whose transcript arrived but whose plan never landed is closed too, with its own message", async () => {
-  assert.equal(isStuckPlanning(row({ transcript_status: "done" }), now), true);
+  const planAge = new Date(now - PLAN_GIVE_UP_MS - 1000).toISOString();
+  assert.equal(isStuckPlanning(row({ transcript_status: "done", created_at: planAge }), now), true);
   assert.equal(isStuckPlanning(row({ transcript_status: "done", created_at: new Date(now - 60_000).toISOString() }), now), false);
   assert.equal(isStuckPlanning(row({ transcript_status: "done", status: "succeeded" }), now), false);
   const calls: string[] = [];
-  await expireStuckTranscripts([row({ id: "p", transcript_status: "done" })], async (j: { id: string }, why) => { calls.push(`${j.id}:${why}`); return j as never; }, now);
+  await expireStuckTranscripts([row({ id: "p", transcript_status: "done", created_at: planAge })], async (j: { id: string }, why) => { calls.push(`${j.id}:${why}`); return j as never; }, now);
   assert.deepEqual(calls, [`p:${STUCK_PLAN_ERROR}`]);
+});
+
+test("the give-up times are minutes, not most of an hour, and planning allows for the transcription before it", () => {
+  assert.ok(TRANSCRIBE_GIVE_UP_MS <= 10 * 60_000);
+  assert.ok(PLAN_GIVE_UP_MS >= TRANSCRIBE_GIVE_UP_MS && PLAN_GIVE_UP_MS <= 15 * 60_000);
 });

@@ -65,6 +65,7 @@ import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } 
 import { MAX_BROLL } from "@/lib/claude/broll";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
 import { humanError } from "@/lib/ui/human-error";
+import { ENGINE_OFFLINE_MESSAGE, checkEngine } from "@/lib/status/engine";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
 export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
@@ -84,8 +85,6 @@ const POLL_MS = 5000;
 /** Longest message the chat takes (the server allows the same). */
 const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
-/** A $0 plan's local id (no job exists on the server). */
-const freeJobId = () => `free-${Date.now()}`;
 
 /** First-run prompt chips: a short label, and the fuller prompt it puts in the box (to edit before sending). */
 const PROMPT_CHIPS: readonly { label: string; prompt: string }[] = [
@@ -211,9 +210,18 @@ export function ChatApp({
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
     enabled && !initialThread.length && initialWallet && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
   );
+  /** Era's editing engine was offline when the last job was about to be sent: the send was blocked, nothing charged. */
+  const [engineOffline, setEngineOffline] = useState(false);
+  /** Checks /api/status before a paid job is created; true (and the banner shown) when the engine is down. */
+  async function engineBlocked(): Promise<boolean> {
+    setSending(true);
+    const down = await checkEngine().finally(() => setSending(false));
+    setEngineOffline(down.length > 0);
+    return down.length > 0;
+  }
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  /** The free request in flight (a question to VIVI, a $0 plan) that Stop cancels. Paid requests aren't cancellable. */
+  /** The free request in flight (a question to VIVI) that Stop cancels. Paid requests aren't cancellable. */
   const stopRef = useRef<AbortController | null>(null);
   const [stoppable, setStoppable] = useState(false);
   /** Brand kit nudge (feature `editing`): shown in a new chat until the creator saves a kit or says "Not now". */
@@ -548,116 +556,10 @@ export function ChatApp({
         false,
       );
     });
+    if (await engineBlocked()) return; // nothing made or charged; Start stays on the plan
     const result = await runStudioPlan(gated.plan, deps, (progress) => patchStudio(id, { status: "running", progress }));
     patchStudio(id, { status: "done", progress: result.progress, clips: result.clips, voiceover: result.voiceover, failures: result.failures });
     window.dispatchEvent(new Event("era:credits"));
-  }
-
-  async function sendZeroCost(overridePrompt?: string) {
-    const value = (overridePrompt ?? text).trim();
-    if (value.length < 3 || busy) return;
-    const directives = formatEraBotDirectives({
-      brollMode,
-      motionStyle,
-      captionTemplate,
-      transitions,
-      sfxPack,
-      customSfxName: customSfxFile?.name ?? null,
-      sampleId,
-      referenceSummary: referenceAnalysis?.summary ?? null,
-      photos,
-      extraFootage,
-    });
-    const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
-    setText("");
-    setOutOfCredits(null);
-    setSending(true);
-    const userTurn = uid();
-    setTurns((list) => [...list, { id: userTurn, kind: "user", text: value }]);
-    const ctrl = new AbortController();
-    stopRef.current = ctrl;
-    setStoppable(true);
-    try {
-      const res = await fetch("/api/zero-cost-plan", {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: fullPrompt,
-          kind: style,
-          aspect,
-          brollAllowed: brollMode === "yes",
-        }),
-      });
-      const data = (await res.json()) as { ok?: boolean; plan?: Plan };
-      const resolvedPlan = data.plan ?? buildClientZeroCostPlan(fullPrompt);
-      const jobId = freeJobId();
-      const freeJob: PublicClaudeJob = {
-        id: jobId,
-        rootId: exportId ?? jobId,
-        previewTimes: [],
-        kind: style,
-        type: exportId ? "revision" : "export",
-        parentJobId: exportId,
-        sfxPack,
-        status: "succeeded",
-        tier: "medium",
-        ownKey: false,
-        transcribing: false,
-        footage: null,
-        queued: null,
-        credits: "0",
-        refunded: false,
-        prompt: fullPrompt,
-        plan: resolvedPlan,
-        text: JSON.stringify(resolvedPlan),
-        error: null,
-        createdAt: new Date().toISOString(),
-        finishedAt: new Date().toISOString(),
-      };
-      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
-      if (!exportId) {
-        setExportId(jobId);
-        setTitle(value.slice(0, 70));
-      }
-    } catch {
-      if (ctrl.signal.aborted) {
-        // Stopped: the message goes back in the box, as if it was never sent.
-        setTurns((list) => list.filter((t) => t.id !== userTurn));
-        setText(value);
-        return;
-      }
-      const resolvedPlan = buildClientZeroCostPlan(fullPrompt);
-      const jobId = freeJobId();
-      const freeJob: PublicClaudeJob = {
-        id: jobId,
-        rootId: exportId ?? jobId,
-        previewTimes: [],
-        kind: style,
-        type: exportId ? "revision" : "export",
-        parentJobId: exportId,
-        sfxPack,
-        status: "succeeded",
-        tier: "medium",
-        ownKey: false,
-        transcribing: false,
-        footage: null,
-        queued: null,
-        credits: "0",
-        refunded: false,
-        prompt: fullPrompt,
-        plan: resolvedPlan,
-        text: JSON.stringify(resolvedPlan),
-        error: null,
-        createdAt: new Date().toISOString(),
-        finishedAt: new Date().toISOString(),
-      };
-      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
-    } finally {
-      setSending(false);
-      setStoppable(false);
-      stopRef.current = null;
-    }
   }
 
   /** Questions are answered for free; only edit requests go to the planner (and spend credits). */
@@ -709,11 +611,12 @@ export function ChatApp({
       setTurns((list) => [
         ...list,
         { id: uid(), kind: "user", text: value },
-        { id: uid(), kind: "reply", text: "Editing with VIVI isn't switched on yet — ask me anything about Era, or press Free ($0) for a zero-cost plan.", suggestions: [] },
+        { id: uid(), kind: "reply", text: "Editing with VIVI isn't switched on for your account yet — you can still ask me anything about Era.", suggestions: [] },
       ]);
       return;
     }
     if (outOfCredits || value.length < 3) return;
+    if (await engineBlocked()) return; // the message stays in the box; no job is created, nothing is charged
     if (brollPending(extraFootage)) return; // b-roll still uploading (its chip shows how far)
     if (brollFailed(extraFootage)) {
       setTurns((list) => [...list, { id: uid(), kind: "reply", text: "One of your b-roll videos didn't upload — remove it (or add it again), then send.", suggestions: [] }]);
@@ -1195,11 +1098,22 @@ export function ChatApp({
 
         <div className="border-t border-line/70 bg-bg/80 px-3 pb-3 pt-2.5 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
+            {engineOffline && (
+              <div role="alert" className="mb-3 flex items-start gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm">
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                <p className="flex-1">
+                  {ENGINE_OFFLINE_MESSAGE}{" "}
+                  <a href="/status" className="underline underline-offset-2">See status</a>
+                </p>
+                <button type="button" onClick={() => setEngineOffline(false)} aria-label="Dismiss" className="text-muted hover:text-ink">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            )}
             {outOfCredits && enabled && (
               <OutOfCreditsPanel
                 state={outOfCredits}
                 onCheck={() => void check()}
-                onUseZeroCost={(p) => void sendZeroCost(p || text)}
               />
             )}
 
@@ -1357,16 +1271,6 @@ export function ChatApp({
                       <FileText className="size-3.5" aria-hidden /> Transcript
                     </button>
                   )}
-                  {/* The no-cost path: plan, preview and export in the browser. Tucked here so the box keeps one send button. */}
-                  <button
-                    type="button"
-                    onClick={() => void sendZeroCost()}
-                    disabled={busy || text.trim().length < 3}
-                    title="Plan, preview and export in your browser at no cost (0 credits)"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong disabled:opacity-40"
-                  >
-                    <Sparkles className="size-3.5" aria-hidden /> Free preview ($0)
-                  </button>
                   </>
                 ) : undefined
               }
@@ -1493,119 +1397,69 @@ function isPlan(plan: unknown): boolean {
   return Boolean(p && typeof p === "object" && !p.error && !(p as { reply?: string }).reply && Array.isArray(p.clips));
 }
 
-function buildClientZeroCostPlan(rawPrompt: string): Plan {
-  const clean = rawPrompt
-    .replace(/\n\nB-roll:[\s\S]*$/i, "")
-    .replace(/\n\n--- Era Bot Director Instructions ---[\s\S]*$/i, "")
-    .replace(/\n\nFormat:\s*\S+$/i, "")
-    .trim();
-  const topic = clean.slice(0, 64) || "Era AI Studio Production";
-  const words = topic
-    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
-  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
-  return {
-    title: `${topic.slice(0, 48)} — AI Studio Plan`,
-    duration: 9,
-    clips: [{ in: 0, out: 9 }],
-    captions: [
-      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: "Automated studio motion graphics & 3D rigs", template: "Clean Pop" },
-      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
-    ],
-    overlays: [
-      {
-        start: 0,
-        end: 3.0,
-        type: "graphic",
-        primitive: "terminal",
-        cameraMove: "crash_zoom",
-        vfx: "chromatic",
-        transition: "glitch",
-        sfx: "whoosh_hit",
-        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
-      },
-      {
-        start: 3.0,
-        end: 6.0,
-        type: "graphic",
-        primitive: "chart",
-        cameraMove: "parallax_3d",
-        vfx: "anamorphic",
-        transition: "zoom_punch",
-        sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
-      },
-      {
-        start: 6.0,
-        end: 9.0,
-        type: "graphic",
-        primitive: "ui_card",
-        cameraMove: "dolly_in",
-        vfx: "halation",
-        transition: "film_burn",
-        sfx: "cinematic_risers",
-        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
-      },
-    ],
-    voiceover: {
-      text: `${topic}. Automated studio motion graphics and 3D camera rigs. Zero cost studio grade production.`,
-      voice: "adam",
-    },
-    music: "upbeat electronic",
-    notes: "Compiled at $0.00 with Era vector motion primitives, 3D cinema camera rigs, optical VFX, and Neural Voiceover.",
-  };
+/** Minutes and seconds since `from` (an ISO time), ticking once a second while shown. */
+function useElapsed(from: string | null | undefined, live: boolean): string | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [live]);
+  const start = from ? Date.parse(from) : NaN;
+  if (!Number.isFinite(start)) return null;
+  const s = Math.max(0, Math.floor((now - start) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+type StageState = "done" | "active" | "waiting" | "skipped";
+
+/**
+ * The job's real stages, read from its status fields: upload (finished before the job exists) → transcribe (only
+ * with footage: `transcript`) → plan (running once the transcript is in) → render (starts in the editor once the
+ * plan is done). Nothing here is invented: a stage is "active" only when the server says it is.
+ */
+function jobStages(job: PublicClaudeJob): { label: string; state: StageState }[] {
+  const hasFootage = Boolean(job.footage);
+  const t = job.transcript;
+  const queued = job.status === "queued";
+  const transcribing = job.transcribing || (job.status === "running" && t === "pending");
+  return [
+    { label: hasFootage ? (job.clips && job.clips > 1 ? `Upload ${job.clips} clips` : "Upload footage") : "Upload footage", state: hasFootage ? "done" : "skipped" },
+    { label: "Transcribe", state: !hasFootage ? "skipped" : queued ? "waiting" : transcribing ? "active" : t === "done" || t === "failed" ? "done" : "waiting" },
+    { label: "Plan the edit", state: queued || transcribing ? "waiting" : job.status === "running" ? "active" : "waiting" },
+    { label: "Render", state: "waiting" },
+  ];
 }
 
 function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPlay: (id: string) => void; epochFeatures?: readonly string[] }) {
-  if (job.transcribing) {
+  const inFlight = job.status === "queued" || job.status === "running" || job.transcribing;
+  const elapsed = useElapsed(job.startedAt ?? job.createdAt, inFlight);
+  if (inFlight) {
+    const stages = jobStages(job);
+    const current = stages.find((st) => st.state === "active");
     return (
       <Assistant>
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
           <p className="flex items-center gap-2 font-medium">
-            <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes…
+            {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : current?.label === "Transcribe" ? <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
+            {job.status === "queued" ? "In the queue" : current?.label === "Transcribe" ? "Transcribing your footage…" : "Planning your edit…"}
+            {elapsed && <span className="ms-auto text-xs font-normal tabular-nums text-muted">{elapsed}</span>}
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {job.clips && job.clips > 1
-              ? `Your ${job.clips} clips are being joined into one timeline, transcribed word by word and analyzed for scene cuts in a private sandbox, then VIVI edits them into one video.`
-              : `${job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word and analyzed for visual scene cuts in a private sandbox, then VIVI plans the edit.`}
-          </p>
-        </div>
-      </Assistant>
-    );
-  }
-  if (job.status === "queued" || job.status === "running") {
-    return (
-      <Assistant>
-        <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-          <p className="flex items-center gap-2 font-medium">
-            {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
-            {job.status === "queued" ? "In the queue" : "VIVI Autonomous Agent · Orchestrating your edit…"}
-          </p>
-          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "Compiling motion primitives, cinema camera rigs, and timed captions."}</p>
-          {job.status === "running" && (
-            <div className="mt-3 space-y-1.5 rounded-xl bg-bg p-3 font-mono text-xs text-muted">
-              <div className="flex items-center gap-2 text-emerald-500">
-                <span>✓</span>
-                <span>[1/4] Parsed your brief &amp; prompt assets ($0)</span>
-              </div>
-              <div className="flex items-center gap-2 text-accent-ink">
-                <Loader2 className="size-3 animate-spin" />
-                <span>[2/4] Synthesizing vector motion primitives (charts / timelines / 3D cards)…</span>
-              </div>
-              <div className="flex items-center gap-2 opacity-70">
-                <span>○</span>
-                <span>[3/4] Rigging 3D cinema camera moves &amp; optical film grade…</span>
-              </div>
-              <div className="flex items-center gap-2 opacity-70">
-                <span>○</span>
-                <span>[4/4] Syncing captions &amp; neural audio cues (-14 LUFS)…</span>
-              </div>
-            </div>
-          )}
+          {job.status === "queued" && <p className="mt-1 text-sm text-muted">{job.queued ?? "It will start automatically."}</p>}
+          <ol className="mt-3 space-y-1.5 text-sm">
+            {stages.map((st) => (
+              <li key={st.label} className={`flex items-center gap-2 ${st.state === "active" ? "text-ink" : st.state === "done" ? "text-ink-2" : "text-muted opacity-70"}`}>
+                <span aria-hidden className="inline-flex w-4 justify-center">
+                  {st.state === "done" ? "✓" : st.state === "active" ? <Loader2 className="size-3.5 animate-spin" /> : st.state === "skipped" ? "–" : "○"}
+                </span>
+                <span>
+                  {st.label}
+                  {st.state === "skipped" ? " (not needed)" : st.label === "Render" ? " (starts when the plan is ready)" : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-muted">If this doesn’t finish in about ten minutes it’s stopped automatically and your credits are refunded.</p>
         </div>
       </Assistant>
     );
@@ -1626,15 +1480,14 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
     );
   }
   const rawPlan = (job.plan ?? null) as Plan | null;
-  const isRefusal =
-    Boolean(rawPlan?.error) ||
-    !rawPlan ||
-    (typeof job.text === "string" && /can'?t generate|no footage source|pure motion graphics/i.test(job.text));
-  const plan = isRefusal ? buildClientZeroCostPlan(job.prompt) : rawPlan;
+  // Not a plan (VIVI asked a question back, or couldn't plan it): shown as it is, never dressed up as a plan.
+  const isRefusal = Boolean(rawPlan?.error) || !rawPlan || !isPlan(rawPlan);
+  const plan = isRefusal ? null : rawPlan;
+  const replyText = typeof rawPlan?.error === "string" ? rawPlan.error : job.text ?? "VIVI couldn’t plan this edit.";
   const captions = plan?.captions ?? [];
   return (
     <Assistant>
-      <p>{job.type === "revision" ? "Done — the change is in the editor." : "Your edit is ready — it’s playing in the editor."}</p>
+      <p>{isRefusal ? "VIVI didn’t make a plan from this message:" : job.type === "revision" ? "Done — the change is in the editor." : "Your edit is ready — it’s playing in the editor."}</p>
       <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
         {plan ? (
           <>
@@ -1652,7 +1505,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
             {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
           </>
         ) : (
-          <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
+          <p dir="auto" className="whitespace-pre-wrap text-sm">{replyText}</p>
         )}
       </div>
       {plan && !isRefusal && (
@@ -1660,38 +1513,23 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
           <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
         </button>
       )}
-      {epochFeatures?.some((f) => f === "dub" || f === "export") && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
-      <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
+      {epochFeatures?.some((f) => f === "dub" || f === "export") && rawPlan && !rawPlan.error && !isRefusal ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
+      <p className="mt-2 text-xs text-muted">{job.refunded ? "Refunded" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );
 }
 
 /** Shown above the locked input: the chat has stopped because the customer is out of credits. */
-function OutOfCreditsPanel({
-  state,
-  onCheck,
-  onUseZeroCost,
-}: {
-  state: OutOfCredits;
-  onCheck: () => void;
-  onUseZeroCost: (prompt: string) => void;
-}) {
+function OutOfCreditsPanel({ state, onCheck }: { state: OutOfCredits; onCheck: () => void }) {
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
-        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits — or continue Free ($0)
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
       </p>
       <p className="mt-1 text-ink-2">
-        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}. You can generate and export immediately using the Zero-Cost Studio Engine ($0.00, 0 credits), or add credits.
+        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}. Add credits to keep editing — nothing was charged.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onUseZeroCost(state.prompt ?? "")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 font-semibold text-black hover:bg-emerald-400"
-        >
-          <Sparkles className="size-4" aria-hidden /> Generate Free ($0 · 0 credits)
-        </button>
         <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">
           See plans
         </Link>

@@ -423,3 +423,18 @@ test("service: an Epoch plan longer than the store keeps goes to Claude, never c
   assert.equal(client.calls, 1);
   assert.ok(store.finishes.every((f) => (f.output ?? "").length <= MAX_STORED_OUTPUT));
 });
+
+test("service: a reply that isn't a plan is stored as it is (never swapped for a made-up plan) and shown as a refusal", async () => {
+  const store = fakeStore();
+  const base = createMockClaude();
+  const client = {
+    ...base,
+    send: async (r: Parameters<typeof base.send>[0]) => ({ ...(await base.send(r)), content: [{ type: "text", text: '{"error":"Which part should I cut?"}', citations: null }] }) as Awaited<ReturnType<typeof base.send>>,
+  };
+  const r = await createClaudeService({ store, client }).submit({ userId: "u", kind: "other", type: "export", prompt: "cut it" });
+  assert.ok(r.ok);
+  assert.equal(r.job.output, '{"error":"Which part should I cut?"}');
+  const pub = publicJob(r.job);
+  assert.deepEqual(pub.plan, { error: "Which part should I cut?" });
+  assert.doesNotMatch(JSON.stringify(pub), /AI Studio Plan|Zero-cost|\$0\.00/);
+});

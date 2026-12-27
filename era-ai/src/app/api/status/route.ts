@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { onConvex } from "@/lib/backend";
 import { limit } from "@/lib/http";
 import { currentChecks, statusHistory } from "@/lib/status/checks";
+import { overallState } from "@/lib/status/engine";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
   if (limited) return limited;
   const checks = await currentChecks();
   const history = onConvex() ? await statusHistory() : null;
-  const overall = checks.some((c) => c.state === "down") ? "down" : checks.some((c) => c.state === "degraded") ? "degraded" : "operational";
+  const overall = overallState(checks, history?.incidents ?? []);
   return NextResponse.json(
     { overall, checked_at: new Date().toISOString(), services: checks.map(({ service, state, latency_ms }) => ({ service, state, latency_ms })), incidents: history?.incidents ?? [] },
     { headers: { "Cache-Control": "public, max-age=30" } },

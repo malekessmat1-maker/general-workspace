@@ -168,7 +168,7 @@ test("on: Epoch plans with no Claude cost; when Epoch can't, Claude does", async
   const svc = createClaudeService({ store: s, client: createMockClaude(), epoch: h });
   const a = await svc.submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
   assert.ok(a.ok);
-  assert.equal(a.job.output, EPOCH_PLAN);
+  assert.deepEqual(JSON.parse(a.job.output!), { ...JSON.parse(EPOCH_PLAN), planner: "epoch" });
   assert.equal(s.finishes[0].costUsd, 0);
   assert.equal(s.finishes[0].usage.input_tokens, 0);
   assert.equal(seen.planned, 1);
@@ -178,6 +178,15 @@ test("on: Epoch plans with no Claude cost; when Epoch can't, Claude does", async
   const b = await createClaudeService({ store: s2, client: createMockClaude(), epoch: fallback.h }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
   assert.ok(b.ok && b.job.output !== EPOCH_PLAN && JSON.parse(b.job.output!).captions, "Claude's plan");
   assert.ok(s2.finishes[0].costUsd > 0);
+  // The downgrade is recorded on the plan, not hidden.
+  assert.equal(JSON.parse(b.job.output!).planner, "vivi");
+  assert.equal(JSON.parse(b.job.output!).plannerFallbackReason, "Era's editing engine returned no plan");
+
+  const s3 = store();
+  const broken: EpochHook = { ...fallback.h, plan: async () => { throw new Error("tunnel down"); } };
+  const c = await createClaudeService({ store: s3, client: createMockClaude(), epoch: broken }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
+  assert.ok(c.ok);
+  assert.match(JSON.parse(c.job.output!).plannerFallbackReason, /tunnel down/);
 });
 
 test("shadow: the customer gets Claude's plan and Epoch is asked afterwards; off and own-key jobs never reach Epoch", async () => {

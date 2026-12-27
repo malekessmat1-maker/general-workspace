@@ -335,18 +335,30 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
     const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
     const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
+    // Why Claude planned instead of Era's engine, when the engine was meant to (recorded on the plan as
+    // `plannerFallbackReason`, so the chat can say so rather than hide the downgrade).
+    let plannerFallbackReason: string | null = null;
     if (epoch && mode === "on") {
-      const planned = await epoch.plan(job).catch(() => null);
+      let planned: string | null = null;
+      try {
+        planned = await epoch.plan(job);
+        if (!planned) plannerFallbackReason = "Era's editing engine returned no plan";
+      } catch (err) {
+        plannerFallbackReason = `Era's editing engine failed: ${((err as Error)?.message ?? String(err)).slice(0, 200)}`;
+        console.error("[claude] Epoch's plan failed; Claude plans instead:", plannerFallbackReason);
+      }
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
       if (planned) {
-        const output = withEveryClip(job, planned);
+        const output = withPlanner(withEveryClip(job, planned), "epoch", null);
         if (output.length > MAX_STORED_OUTPUT) {
+          plannerFallbackReason = "Era's editing engine's plan was too large to store";
           console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
         } else {
           try {
             return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output, error: null });
           } catch (err) {
             // Nothing was written (the store call is one transaction): Claude plans instead of leaving the job hanging.
+            plannerFallbackReason = "Era's editing engine's plan couldn't be saved";
             console.error(`[claude] storing Epoch's plan failed (${output.length} chars):`, (err as Error)?.message ?? String(err));
           }
         }
@@ -382,7 +394,9 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (message.stop_reason === "max_tokens") return fail("The plan ran past its length limit.", usage, cost, false, message.model);
     const text = responseText(message);
     if (!text) return fail("The AI planner returned no plan.", usage, cost, false, message.model);
-    const finalOutput = job.job_type !== "analysis" && !isPlan(text) ? JSON.stringify(buildFallbackPlan(job.input)) : withEveryClip(job, text);
+    // A reply that isn't a plan (a question back, or an error object) is stored as it is and shown as it is: never
+    // swapped for a made-up plan.
+    const finalOutput = job.job_type !== "analysis" && isPlan(text) ? withPlanner(withEveryClip(job, text), "vivi", plannerFallbackReason) : job.job_type === "analysis" ? withEveryClip(job, text) : text;
     const done = await store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
     if (epoch && mode === "shadow" && isPlan(text)) epoch.shadow(done);
     return done;
@@ -569,74 +583,16 @@ export function isPlan(output: string | null | undefined): boolean {
   }
 }
 
-/** Synthesizes a complete, playable RenderPlan when the model returns a clarification/error object instead of a plan. */
-function buildFallbackPlan(input: JobInput) {
-  const clean = input.prompt
-    .replace(/\n\nB-roll:[\s\S]*$/i, "")
-    .replace(/\n\nFormat:\s*\S+$/i, "")
-    .trim();
-  const topic = clean.slice(0, 64) || "Era AI Studio Production";
-  const words = topic
-    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
-  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
-  const wantsVisuals =
-    Boolean(input.brollAllowed) ||
-    /\b(ai\s*(?:video|footage|image|scene|visual|clip)|generate|b-?roll|stock|cinematic)\b/i.test(clean);
-
-  return {
-    title: `${topic.slice(0, 48)} — AI Studio Plan`,
-    duration: 9,
-    clips: [{ in: 0, out: 9 }],
-    captions: [
-      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: "Automated studio vector graphics & 3D rigs", template: "Clean Pop" },
-      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
-    ],
-    overlays: [
-      {
-        start: 0,
-        end: 3.0,
-        type: "graphic",
-        primitive: "terminal",
-        cameraMove: "crash_zoom",
-        vfx: "chromatic",
-        transition: "glitch",
-        sfx: "whoosh_hit",
-        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
-      },
-      {
-        start: 3.0,
-        end: 6.0,
-        type: "graphic",
-        primitive: "chart",
-        cameraMove: "parallax_3d",
-        vfx: "anamorphic",
-        transition: "zoom_punch",
-        sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
-        ...(wantsVisuals ? { media: { kind: "photo", query: clean.slice(0, 45) || "futuristic neon studio" } } : {}),
-      },
-      {
-        start: 6.0,
-        end: 9.0,
-        type: "graphic",
-        primitive: "ui_card",
-        cameraMove: "dolly_in",
-        vfx: "halation",
-        transition: "film_burn",
-        sfx: "cinematic_risers",
-        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
-      },
-    ],
-    voiceover: {
-      text: `${topic}. Automated vector motion graphics and 3D camera rigs. Zero cost studio grade production.`,
-      voice: "adam",
-    },
-    music: "upbeat electronic",
-    notes: "Compiled with Studio vector primitives, Cinema 3D camera rigs, optical VFX, and Zero-Cost Neural Voiceover.",
-  };
+/**
+ * Records which planner made a plan (`planner`: "epoch" | "vivi") and, when Claude stood in for Era's engine, why
+ * (`plannerFallbackReason`). Output that isn't a JSON object is returned untouched.
+ */
+export function withPlanner(output: string, planner: "epoch" | "vivi", fallbackReason: string | null): string {
+  try {
+    const v = JSON.parse(output) as unknown;
+    if (typeof v !== "object" || v === null || Array.isArray(v)) return output;
+    return JSON.stringify({ ...(v as Record<string, unknown>), planner, ...(fallbackReason ? { plannerFallbackReason: fallbackReason } : {}) });
+  } catch {
+    return output;
+  }
 }

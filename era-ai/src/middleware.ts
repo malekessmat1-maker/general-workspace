@@ -8,6 +8,16 @@ import { workersDevRedirect } from "@/lib/workers-dev";
 
 const isProtected = (path: string) => /^\/(settings|projects|admin|chat)(\/|$)/.test(path);
 const isAuthApi = (path: string) => /^\/api\/auth(\/|$)/.test(path);
+/** Draft and local-only pages: admins only (the page checks), a real 404 for everyone else. */
+const isDraft = (path: string) => /^\/(styles|compare|epoch-studio)(\/|$)/.test(path);
+const hasSession = (request: NextRequest) => request.cookies.getAll().some((c) => c.name.includes("__convexAuth") || /^sb-.+-auth-token/.test(c.name));
+/** Same rule as lib/epoch-studio.ts (server-only there): never on a deployed build. */
+const epochStudioOn = () => process.env.ERA_EPOCH_STUDIO === "1" && !process.env.VERCEL && process.env.ERA_TARGET !== "cloudflare" && !process.env.CF_PAGES;
+/**
+ * A hard 404 (status 404, not a "Page not found" page served with 200, which the root loading boundary would cause
+ * if the page itself called notFound()). Rewritten to a path no route matches.
+ */
+const hardNotFound = (request: NextRequest) => NextResponse.rewrite(new URL("/_not-found-draft", request.url), { status: 404 });
 
 const loginRedirect = (request: NextRequest) => {
   const login = request.nextUrl.clone();
@@ -47,6 +57,13 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
       if (password && (await isPwnedPassword(password))) return NextResponse.json({ error: PWNED_PASSWORD }, { status: 400 });
     }
     return convexAuth(request, event);
+  }
+
+  // Drafts: signed-out visitors (and everyone, for Epoch Studio when it's off) get a real 404 here; signed-in
+  // non-admins get the page's own notFound().
+  if (isDraft(request.nextUrl.pathname)) {
+    const studio = request.nextUrl.pathname.startsWith("/epoch-studio");
+    if ((studio && !epochStudioOn()) || !hasSession(request)) return hardNotFound(request);
   }
 
   // Send visitors on Vercel's auto-generated team URLs to the brand address.

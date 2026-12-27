@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getAccount } from "@/lib/account";
 
 /**
  * DRAFT — Era compared with CapCut, OpusClip and Submagic. Not linked anywhere, not in the sitemap, noindex. Every
  * competitor cell cites the official page it came from (docs/drafts/compare-sources.md has the URLs, the access date
  * and the exact wording). Prices and plans change often: re-check every source before this goes live.
+ * Admins only: everyone else gets a 404 (the middleware answers signed-out visitors with a real 404 status).
  */
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Era compared (draft)",
   robots: { index: false, follow: false, nocache: true },
@@ -90,7 +94,9 @@ const ROWS: { label: string; cells: [Cell, Cell, Cell, Cell] }[] = [
   },
 ];
 
-export default function ComparePage() {
+export default async function ComparePage() {
+  const account = await getAccount();
+  if (!account?.isAdmin) notFound();
   return (
     <>
       <div role="note" className="border-b border-warning/40 bg-warning/10">
