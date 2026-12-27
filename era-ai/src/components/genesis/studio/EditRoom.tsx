@@ -10,6 +10,7 @@ import { AnglesPanel } from "./AnglesPanel";
 import { CheckedLine } from "./CheckedLine";
 import { WhyLine } from "./WhyLine";
 import { ConfirmButton } from "./ConfirmButton";
+import { CreditLine } from "./CreditLine";
 import { NamesPanel } from "./NamesPanel";
 import { TimelineView } from "./TimelineView";
 import { ToPhone } from "./ToPhone";
@@ -339,6 +340,7 @@ export function EditRoom({ id }: { id: string }) {
           )}
         </div>
       </header>
+      {working ? null : <CreditLine credit={view.credit} wrote={[p.instruction ?? "", ...view.conversation.map((t) => t.request)]} />}
 
       {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}
 

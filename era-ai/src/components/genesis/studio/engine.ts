@@ -1,5 +1,6 @@
 /** The editor pages' calls to the engine (through /api/genesis/engine), and what it answers. */
 
+import type { Credit } from "./credit";
 import type { VoiceOver } from "./voices";
 import { waker } from "./awake.ts";
 
@@ -277,6 +278,7 @@ export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
   early?: string | null; // the film that was just drawn, while it is being checked
+  credit?: Credit | null; // the musician to name when the film is posted
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
 export type NameAsked = { id: string; text: string; times: number; at: number; sentence: string; suggest: string[] };
