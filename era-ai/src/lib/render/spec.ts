@@ -5,7 +5,7 @@ import { oneCaptionLayer } from "../engines/captions.ts";
 import { calmZooms } from "../engines/camera.ts";
 import { cleanTemplate } from "../engines/kit.ts";
 import type {
-  CameraMove, CaptionStyle, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
+  CameraMove, CaptionStyle, ColorLook, CutTransitionKind, PicturePart, MotionPrimitive, RenderAspect, RenderCaption, RenderCue, RenderCutTransition, RenderKind, RenderScene, RenderSegment, RenderSpec, RenderWord, RenderZoom, SceneIcon, SceneMediaRequest, TransitionKind, VfxLook,
 } from "../../../sandbox/render/src/types.ts";
 import { splitBySource, type ClipSpan } from "../claude/clips.ts";
 import { EPOCH_MEDIA_PREFIX } from "../epoch/media-ref.ts";
@@ -94,6 +94,14 @@ export const planSchema = z.object({
       src_in: z.number().finite().min(0),
       crop: z.tuple([z.number().min(0).max(0.95), z.number().min(0).max(0.95), z.number().min(0).max(0.95), z.number().min(0).max(0.95)]).optional(),
     })).max(200).optional().catch(undefined),
+    // Playback speed of this clip (0.25–4; absent: 1): its source plays in (out − in) ÷ speed seconds of output.
+    speed: z.number().finite().min(0.25).max(4).optional().catch(undefined),
+    // Accents drawn over the cut (the renderer's cut transitions): `at` seconds of source after `in` (0 = the cut into
+    // this clip), so they stay on the clip's frames whatever is trimmed around them.
+    fx: z.array(z.object({
+      at: z.number().finite().min(0),
+      kind: z.enum(["flash", "dip_black", "glitch", "film_burn", "whip", "zoom_blur"]),
+    })).max(50).optional().catch(undefined),
   })).max(5_000).default([]),
   captions: z.array(z.object({ ...span, text: z.string().max(1_000), template: z.string().max(80).optional() })).max(10_000).default([]),
   overlays: z.array(z.object({
@@ -112,7 +120,10 @@ export const planSchema = z.object({
   })).max(5_000).default([]),
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
-  music: z.string().trim().min(1).max(80).optional().catch(undefined),
+  // (Or a track Era's engine chose for the edit, by its "epoch:<timeline>/<asset>" name: lib/render/epoch-media.ts.)
+  music: z.string().trim().min(1).max(120).optional().catch(undefined),
+  // A colour look over the whole cut (the renderer's LUT looks); none, or an unknown one, keeps the light grade.
+  grade: z.enum(["teal_orange", "moody_documentary", "clean_high_contrast", "vintage_film"]).optional().catch(undefined),
   voiceover: z.object({
     text: z.string().trim().min(1).max(5_000),
     voice: z.string().trim().max(60).optional(),
@@ -167,16 +178,24 @@ export function zoomScale(detail: string): number {
 
 const toFrame = (s: number, fps: number) => Math.round(s * fps);
 
-type Piece = { srcInF: number; srcOutF: number; startF: number; zoom: number };
+type Piece = { srcInF: number; srcOutF: number; startF: number; zoom: number; speed?: number; k?: number };
+/** Output frames a piece fills. */
+const pieceFrames = (p: Piece) => outFrames(p.srcOutF - p.srcInF, p.speed);
 
 /** The plan's clips as whole-frame source ranges, in order. Empty or reversed clips are dropped. */
 /** A plan clip's picture runs in frames: from `atF` frames into the clip, the picture plays from source frame `srcF`. */
 type PicRun = { atF: number; srcF: number; crop?: [number, number, number, number] };
 
-export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDuration: number | null): { inF: number; outF: number; pic?: PicRun[] }[] {
+/** A clip in frames: `k` is its index in the plan's clips (set when it has accents), `speed` its playback speed (absent: 1). */
+export type ClipFrames = { inF: number; outF: number; pic?: PicRun[]; speed?: number; k?: number };
+
+/** Output frames a run of `srcFrames` source frames fills at `speed`. */
+const outFrames = (srcFrames: number, speed = 1) => (speed === 1 ? srcFrames : Math.max(1, Math.round(srcFrames / speed)));
+
+export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDuration: number | null): ClipFrames[] {
   const maxF = sourceDuration && sourceDuration > 0 ? toFrame(sourceDuration, fps) : Infinity;
-  const out: { inF: number; outF: number; pic?: PicRun[] }[] = [];
-  for (const c of clips) {
+  const out: ClipFrames[] = [];
+  for (const [k, c] of clips.entries()) {
     const inF = Math.max(0, toFrame(c.in, fps));
     const outF = Math.min(maxF, toFrame(c.out, fps));
     if (outF - inF < MIN_FRAMES) continue;
@@ -184,7 +203,10 @@ export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDurati
       .map((p) => ({ atF: toFrame(p.at, fps), srcF: Math.max(0, Math.min(maxF - 1, toFrame(p.src_in, fps))), crop: p.crop }))
       .filter((p) => p.atF < outF - inF)
       .sort((a, b) => a.atF - b.atF);
-    out.push(pic.length ? { inF, outF, pic } : { inF, outF });
+    const speed = c.speed && c.speed !== 1 ? c.speed : undefined;
+    // (picture runs are for speed 1 only: a sped-up clip plays its own frames)
+    // (`k`, the plan clip, only where accents need finding: clipAccents)
+    out.push({ inF, outF, ...(c.fx?.length ? { k } : {}), ...(pic.length && !speed ? { pic } : {}), ...(speed ? { speed } : {}) });
   }
   return out;
 }
@@ -194,11 +216,11 @@ export function clipFrames(clips: RenderPlan["clips"], fps: number, sourceDurati
  * clips in output order (their frames partition the output), `segments` the final pieces (after any split by
  * source). With several main clips (`spans`) a run's joined-timeline source frame becomes its clip and local time.
  */
-export function pictureParts<T extends RenderSegment>(segments: T[], clips: { inF: number; outF: number; pic?: PicRun[] }[], fps: number, spans: readonly ClipSpan[] | null): T[] {
+export function pictureParts<T extends RenderSegment>(segments: T[], clips: { inF: number; outF: number; pic?: PicRun[]; speed?: number }[], fps: number, spans: readonly ClipSpan[] | null): T[] {
   if (!clips.some((c) => c.pic?.length)) return segments;
   const starts: number[] = [];
   let at = 0;
-  for (const c of clips) { starts.push(at); at += c.outF - c.inF; }
+  for (const c of clips) { starts.push(at); at += outFrames(c.outF - c.inF, c.speed); }
   const bounds = spans && spans.length >= 2 ? spans.map((s) => Math.round(s.start * fps)) : null;
   const locate = (joinedF: number): { src?: number; srcIn: number; endF: number } => {
     if (!bounds || !spans) return { srcIn: joinedF / fps, endF: Infinity };
@@ -244,14 +266,14 @@ export const TALKING = 0.5;
  * after the last) longer than DEAD_AIR shrinks to PAUSE_PAD either side, splitting the clip. A clip whose
  * words cover less than TALKING of it is left exactly as the plan cut it.
  */
-export function tightenClips(
-  clips: { inF: number; outF: number }[],
+export function tightenClips<C extends { inF: number; outF: number }>(
+  clips: C[],
   words: { start: number; end: number }[],
   fps: number,
   /** Seconds: the longest pause kept, and the room kept before and after speech (default DEAD_AIR, PAUSE_PAD both sides). */
   o: { gap?: number; before?: number; after?: number } = {},
-): { inF: number; outF: number }[] {
-  const out: { inF: number; outF: number }[] = [];
+): C[] {
+  const out: C[] = [];
   const padIn = Math.max(1, toFrame(o.before ?? PAUSE_PAD, fps));
   const padOut = Math.max(1, toFrame(o.after ?? PAUSE_PAD, fps));
   const gap = toFrame(o.gap ?? DEAD_AIR, fps);
@@ -278,7 +300,7 @@ export function tightenClips(
     for (const sp of spans) {
       const inF = Math.max(c.inF, sp.a === c.inF ? sp.a : sp.a - padIn);
       const outF = Math.min(c.outF, sp.b === c.outF ? sp.b : sp.b + padOut);
-      if (outF - inF >= MIN_FRAMES) out.push({ inF, outF });
+      if (outF - inF >= MIN_FRAMES) out.push({ ...c, inF, outF });
     }
   }
   return out;
@@ -289,7 +311,7 @@ export function tightenClips(
 export const RUSHES_CUTS = { gap: 0.5, before: 0.02, after: 0.16 } as const;
 
 /** The first word heard within 100 ms: the first clip's head is trimmed to 20 ms before it (Rushes hook onset). */
-export function hookOnset(clips: { inF: number; outF: number }[], words: { start: number; end: number }[], fps: number): { inF: number; outF: number }[] {
+export function hookOnset<C extends { inF: number; outF: number }>(clips: C[], words: { start: number; end: number }[], fps: number): C[] {
   if (!clips.length) return clips;
   const c = clips[0];
   const first = words.map((w) => toFrame(w.start, fps)).filter((f) => f >= c.inF && f < c.outF).sort((a, b) => a - b)[0];
@@ -303,7 +325,7 @@ export function hookOnset(clips: { inF: number; outF: number }[], words: { start
  * The cut list: each clip, split where a punch-in starts or ends, each piece at its zoom. Adjacent
  * pieces at the same zoom are joined; slivers under MIN_FRAMES are folded into the previous piece.
  */
-export function cutList(clips: { inF: number; outF: number }[], zoomsSrc: { startF: number; endF: number; scale: number }[]): Piece[] {
+export function cutList(clips: { inF: number; outF: number; speed?: number; k?: number }[], zoomsSrc: { startF: number; endF: number; scale: number }[]): Piece[] {
   const pieces: Piece[] = [];
   let startF = 0;
   for (const clip of clips) {
@@ -331,14 +353,16 @@ export function cutList(clips: { inF: number; outF: number }[], zoomsSrc: { star
     }
     for (const p of local) {
       p.startF = startF;
-      startF += p.srcOutF - p.srcInF;
+      if (clip.speed && clip.speed !== 1) p.speed = clip.speed;
+      if (clip.k !== undefined) p.k = clip.k;
+      startF += pieceFrames(p);
       pieces.push(p);
     }
   }
   return pieces;
 }
 
-type Occurrence = { startF: number; endF: number; parts: { srcInF: number; srcOutF: number; outF: number }[] };
+type Occurrence = { startF: number; endF: number; parts: { srcInF: number; srcOutF: number; outF: number; speed?: number }[] };
 
 /**
  * Where a source range appears in the output: one occurrence per place the footage is used
@@ -350,13 +374,15 @@ export function mapRange(pieces: Piece[], srcStartF: number, srcEndF: number): O
     const a = Math.max(srcStartF, p.srcInF);
     const b = Math.min(srcEndF, p.srcOutF);
     if (b <= a) continue;
-    const outA = p.startF + (a - p.srcInF);
-    const outB = p.startF + (b - p.srcInF);
+    const sp = p.speed ?? 1;
+    const outA = p.startF + (sp === 1 ? a - p.srcInF : Math.round((a - p.srcInF) / sp));
+    const outB = b === p.srcOutF ? p.startF + pieceFrames(p) : p.startF + (sp === 1 ? b - p.srcInF : Math.round((b - p.srcInF) / sp));
+    const part = { srcInF: a, srcOutF: b, outF: outA, ...(sp !== 1 ? { speed: sp } : {}) };
     const last = occ.at(-1);
     if (last && last.endF === outA) {
       last.endF = outB;
-      last.parts.push({ srcInF: a, srcOutF: b, outF: outA });
-    } else occ.push({ startF: outA, endF: outB, parts: [{ srcInF: a, srcOutF: b, outF: outA }] });
+      last.parts.push(part);
+    } else occ.push({ startF: outA, endF: outB, parts: [part] });
   }
   return occ.filter((o) => o.endF - o.startF >= MIN_FRAMES);
 }
@@ -365,7 +391,7 @@ export function mapRange(pieces: Piece[], srcStartF: number, srcEndF: number): O
 function mapPoint(o: Occurrence, srcF: number): number {
   for (const part of o.parts) {
     if (srcF < part.srcInF) return part.outF;
-    if (srcF < part.srcOutF) return part.outF + (srcF - part.srcInF);
+    if (srcF < part.srcOutF) return part.outF + Math.round((srcF - part.srcInF) / (part.speed ?? 1));
   }
   return o.endF;
 }
@@ -604,6 +630,32 @@ export function parseVfxLook(detail: string, explicit?: VfxLook): VfxLook | unde
   return undefined;
 }
 
+/**
+ * The clips' accents (`clips[k].fx`) as cut transitions on the output timeline: each lands on the frame its source
+ * moment plays at in the final cut (0 = the cut into the clip, i.e. the clip's first piece). One whose moment was
+ * trimmed away, or that would sit on the very first or last frame, is left out; two within 4 frames are one.
+ */
+export function clipAccents(clips: RenderPlan["clips"], pieces: Piece[], fps: number, totalF: number): RenderCutTransition[] {
+  const out: RenderCutTransition[] = [];
+  for (const [k, c] of clips.entries()) {
+    const mine = pieces.filter((p) => p.k === k);
+    if (!mine.length) continue;
+    for (const fx of c.fx ?? []) {
+      let atF: number | null = null;
+      if (fx.at <= 0.5 / fps) atF = mine[0].startF;
+      else {
+        const f = toFrame(c.in + fx.at, fps);
+        const p = mine.find((x) => f >= x.srcInF && f < x.srcOutF);
+        if (p) atF = p.startF + Math.round((f - p.srcInF) / (p.speed ?? 1));
+      }
+      if (atF === null || atF <= 0 || atF >= totalF - 1) continue;
+      if (out.some((t) => Math.abs(t.at * fps - atF!) < 4)) continue;
+      out.push({ at: atF / fps, kind: fx.kind as CutTransitionKind });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
 export function buildRenderSpec(input: SpecInput): RenderSpec {
   const fps = input.fps ?? FPS;
   const { plan, aspect } = input;
@@ -650,13 +702,17 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   // Rushes' calm camera (off unless ERA_ENGINES has "calm"): fewer, gentler punch-ins.
   if (engineOn("calm")) zoomsSrc.splice(0, zoomsSrc.length, ...calmZooms(zoomsSrc, fps, clips));
   const pieces = cutList(clips, input.hasFootage ? zoomsSrc : []);
-  const totalF = pieces.reduce((n, p) => n + (p.srcOutF - p.srcInF), 0);
+  const totalF = pieces.reduce((n, p) => n + pieceFrames(p), 0);
   if (totalF < fps / 2) throw new RenderSpecError("The cut is shorter than half a second, so there is nothing to render.");
   if (totalF > MAX_RENDER_SECONDS * fps) throw new RenderSpecError(`The cut is longer than ${MAX_RENDER_SECONDS / 60} minutes, the longest video Era renders for now. Ask VIVI for a shorter cut.`);
 
-  const joined: RenderSegment[] = pieces.map((p) => ({
-    srcIn: p.srcInF / fps, srcOut: p.srcOutF / fps, frames: p.srcOutF - p.srcInF, startFrame: p.startF, zoom: p.zoom,
-  }));
+  // A sped-up piece reads exactly frames ÷ fps × speed of source (the renderer's rule), so its end is set from that.
+  const joined: RenderSegment[] = pieces.map((p) => {
+    const frames = pieceFrames(p);
+    return p.speed
+      ? { srcIn: p.srcInF / fps, srcOut: p.srcInF / fps + (frames / fps) * p.speed, frames, startFrame: p.startF, zoom: p.zoom, speed: p.speed }
+      : { srcIn: p.srcInF / fps, srcOut: p.srcOutF / fps, frames, startFrame: p.startF, zoom: p.zoom };
+  });
   // Several main clips: the plan cut the joined timeline; each piece is read from its own clip.
   const sourceClips = input.hasFootage && (input.transcript?.clips?.length ?? 0) >= 2 ? input.transcript!.clips! : null;
   const segments: RenderSegment[] = pictureParts(sourceClips ? splitBySource(joined, sourceClips, fps) : joined, clips, fps, sourceClips);
@@ -730,6 +786,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
   if (engineOn("arrange")) scenes.splice(0, scenes.length, ...oneCaptionLayer(scenes, visibleCaptions).scenes);
 
   const zooms: RenderZoom[] = zoomsSrc.flatMap((z) => mapRange(pieces, z.startF, z.endF).map((o) => ({ start: o.startF / fps, end: o.endF / fps, scale: z.scale })));
+  const transitions = launch ? [] : clipAccents(plan.clips, pieces, fps, totalF);
 
   const { width, height } = DIMENSIONS[aspect];
   // A launch film: real recorded effects on its moves (the score adds the rest, sandbox/render/launch-audio.mjs).
@@ -758,6 +815,8 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     // A launch film's score is written by the renderer on the film's own beat grid (sandbox/render/launch-audio.mjs).
     ...(launch ? { music: { query: plan.music ?? "launch score", url: "launch:score", credit: "Original score by Era AI" } } : plan.music ? { music: { query: plan.music } } : {}),
     ...(plan.voiceover ? { voiceover: plan.voiceover } : {}),
+    ...(transitions.length ? { transitions } : {}),
+    ...(plan.grade && !launch ? { grade: { look: plan.grade as ColorLook } } : {}),
     safe: engineOn("safezones")
       ? safeZoneFractions({ aspect, width, height, prompt: input.prompt, language: input.transcript?.language ?? null, floor: safeAreaFor(aspect, input.prompt) })
       : safeAreaFor(aspect, input.prompt),

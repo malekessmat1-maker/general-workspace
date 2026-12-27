@@ -197,14 +197,21 @@ export function splitBySource<T extends JoinedSegment>(segments: readonly T[], s
   };
   const out: (T & { src: number })[] = [];
   for (const seg of segments) {
+    // A sped-up piece (speed ≠ 1) reads more or less source than it fills: split on its source frames, each part
+    // filling its share of the output (the last part takes what's left, so the frames still add up).
+    const speed = (seg as { speed?: number }).speed ?? 1;
     const inF = Math.round(seg.srcIn * fps);
-    const endF = inF + seg.frames;
+    const endF = inF + (speed === 1 ? seg.frames : Math.round((seg.srcOut - seg.srcIn) * fps));
     let a = inF;
+    let at = seg.startFrame;
     while (a < endF) {
       const k = clipOfFrame(a);
       const b = Math.min(endF, k + 1 < bounds.length ? bounds[k + 1] : endF);
       const local = Math.max(0, a / fps - spans[k].start);
-      out.push({ ...seg, srcIn: local, srcOut: local + (b - a) / fps, frames: b - a, startFrame: seg.startFrame + (a - inF), src: k });
+      const frames = speed === 1 ? b - a : b >= endF ? seg.startFrame + seg.frames - at : Math.max(1, Math.round((b - a) / speed));
+      if (frames <= 0) break;
+      out.push({ ...seg, srcIn: local, srcOut: local + (speed === 1 ? (b - a) / fps : (frames / fps) * speed), frames, startFrame: at, src: k });
+      at += frames;
       a = b;
     }
   }
