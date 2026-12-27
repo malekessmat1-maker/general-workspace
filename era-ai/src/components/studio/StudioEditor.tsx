@@ -59,7 +59,6 @@ export function StudioEditor({
   localFootage,
   onOpenFootage,
   onAsk,
-  onHandEdit,
   renderSlot,
 }: {
   versions: StudioVersion[];
@@ -70,7 +69,6 @@ export function StudioEditor({
   onOpenFootage?: () => void;
   /** Puts a request about the selected moment into the chat box. */
   onAsk: (text: string) => void;
-  onHandEdit?: () => void;
   renderSlot?: (jobId: string) => React.ReactNode;
 }) {
   const version = versions.find((v) => v.id === selectedId) ?? versions.at(-1) ?? null;
@@ -132,15 +130,10 @@ export function StudioEditor({
             <Link
               href={`/editor?job=${version.id}`}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 text-xs font-medium text-black transition-colors duration-[var(--dur-fast)] hover:bg-white/90"
-              title="Open this version on the full timeline editor"
+              title="Edit this version by hand: the real edit, with its graphics, punch-ins, music and transitions"
             >
-              <Pencil className="size-3.5" aria-hidden /> Edit manually
+              <Pencil className="size-3.5" aria-hidden /> Edit
             </Link>
-          )}
-          {onHandEdit && (
-            <button type="button" onClick={onHandEdit} className="h-9 whitespace-nowrap rounded-lg border border-stage-line-strong px-3 text-xs text-stage-ink transition-colors duration-[var(--dur-fast)] hover:bg-white/10">
-              Trim by hand
-            </button>
           )}
         </div>
       </div>

@@ -24,6 +24,8 @@ import { COLOR_LOOKS, type CaptionStyle, type ColorLook, type CutTransitionKind,
 import { ARCHETYPE_IDS, ARCHETYPE_LABELS, COLOR_LOOK_LABELS, isArchetypeId, type ArchetypeId } from "@/lib/engines/archetype-ids";
 import type { Violation } from "@/lib/engines/qa";
 import type { Selection } from "./EditorTimeline";
+import { setZoomScale } from "@/lib/editor/timeline-logic";
+import { SHORTCUTS } from "./TimelinePanel";
 import type { LibrarySound } from "./LibraryPanel";
 
 const PRIMITIVE_OPTIONS: { id: string; label: string }[] = [
@@ -227,6 +229,25 @@ export function Inspector({
     );
   }
 
+  if (s.kind === "zooms") {
+    const z = spec.zooms[s.i];
+    if (!z) return null;
+    return (
+      <Panel title="Punch-in" onDelete={() => onDelete(false)} deleteLabel="Delete punch-in">
+        <Field label={`Scale · ${Math.round(z.scale * 100)}%`}>
+          <input type="range" min={100} max={250} step={5} value={Math.round(z.scale * 100)} aria-label="Punch-in scale" onChange={(e) => onCommit(setZoomScale(spec, s.i, Number(e.target.value) / 100))} className="w-full accent-[var(--stage-accent)]" />
+        </Field>
+        <div className="grid grid-cols-4 gap-1.5">
+          {[1.1, 1.2, 1.35, 1.5].map((x) => (
+            <button key={x} type="button" className={cn(btn, Math.abs(z.scale - x) < 0.001 && "border-stage-accent text-white")} onClick={() => onCommit(setZoomScale(spec, s.i, x))}>{Math.round(x * 100)}%</button>
+          ))}
+        </div>
+        <Times start={z.start} end={z.end} max={spec.duration} onChange={(a, b) => onCommit(moveItem(spec, "zooms", s.i, a, b))} />
+        <button type="button" className={btn} onClick={() => onSeek(z.start)}>Go to it</button>
+      </Panel>
+    );
+  }
+
   if (s.kind === "sfx") {
     const c = spec.sfx?.[s.i];
     if (!c) return null;
@@ -418,10 +439,7 @@ function SceneWords({ words, onCommit }: { words: string; onCommit: (t: string) 
 }
 
 function Shortcuts() {
-  const rows: [string, string][] = [
-    ["Space", "Play / pause"], ["J · K · L", "Back · stop · forward (again: faster)"], ["← →", "One frame (Shift: one second)"], ["S", "Split at the playhead"],
-    ["Del", "Delete"], ["Shift+Del", "Ripple delete"], ["Ctrl+C / V", "Copy / paste at the playhead"], ["Ctrl+Z", "Undo (Shift: redo)"], ["+ / −", "Zoom the timeline"],
-  ];
+  const rows = SHORTCUTS;
   return (
     <div className="pt-2">
       <p className="pb-1 text-xs text-stage-muted">Shortcuts</p>

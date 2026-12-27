@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
 import { EffortSelect, PromptAssetsBar } from "@/components/create/PromptAssetsBar";
-import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
 import { useReferenceUpload } from "./useReferenceUpload";
 import { dnaBrief } from "@/lib/dna";
@@ -41,7 +40,6 @@ import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCredit
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
-import { editFromPlan } from "@/lib/timeline";
 import { takeUploadSpanMs, uploadFootage } from "@/lib/upload-footage";
 import { MAX_FOOTAGE_SECONDS } from "@/lib/claude/transcript";
 import {
@@ -199,9 +197,8 @@ export function ChatApp({
   useModKey("b", toggleSidebar);
   /** Footage open in the editor: a local file, never uploaded again or downloaded. */
   const [source, setSource] = useState<{ url: string; name: string } | null>(null);
-  /** The version playing in the editor (null: always the newest), and whether the hand-trim editor is open. */
+  /** The version playing in the editor (null: always the newest). Editing by hand happens in /editor. */
   const [viewId, setViewId] = useState<string | null>(null);
-  const [handEdit, setHandEdit] = useState(false);
   const footageRef = useRef<HTMLInputElement>(null);
   /**
    * The creator's DNA in use. It's applied on the server to every edit (PUT /api/dna/active), so nothing is added to
@@ -874,13 +871,11 @@ export function ChatApp({
   if (shownNewest !== newestPlanId) {
     setShownNewest(newestPlanId);
     setViewId(null);
-    setHandEdit(false);
   }
 
   /** "Play in editor" on a message: show that version (and the editor, on phones). */
   function playVersion(id: string) {
     setViewId(id === newestPlanId ? null : id);
-    setHandEdit(false);
     setPane("editor");
   }
 
@@ -1436,29 +1431,15 @@ export function ChatApp({
         <PaneTabs pane={pane} onChange={setPane} dark />
         <input ref={footageRef} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openLocal(f); }} />
-        {source && handEdit ? (
-          <TimelineEditor
-            key={`${source.url}-${planJob?.id ?? "none"}`}
-            src={source.url}
-            fileName={source.name}
-            storageKey={`era-chat-edit-${planJob?.id ?? exportId ?? "new"}-${source.name}`}
-            initial={(d) => editFromPlan(planJob?.plan as Plan | null, d)}
-            onSendToChat={fromEditor}
-            onClose={() => setHandEdit(false)}
-            className="mt-0"
-          />
-        ) : (
-          <StudioEditor
-            versions={versions}
-            selectedId={viewId}
-            onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
-            localFootage={manyClips ? null : source?.url ?? null}
-            onOpenFootage={() => footageRef.current?.click()}
-            onAsk={fromEditor}
-            onHandEdit={manyClips ? undefined : source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
-            renderSlot={(id) => <RenderPanel compact jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
-          />
-        )}
+        <StudioEditor
+          versions={versions}
+          selectedId={viewId}
+          onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
+          localFootage={manyClips ? null : source?.url ?? null}
+          onOpenFootage={() => footageRef.current?.click()}
+          onAsk={fromEditor}
+          renderSlot={(id) => <RenderPanel compact jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
+        />
       </section>
     </div>
   );

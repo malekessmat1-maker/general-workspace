@@ -25,11 +25,12 @@ export type Violation = {
   /** Indexes into the spec list the rule is about (zooms, scenes, captions or sfx). */
   ids: number[];
 };
-export type QaOptions = { asked?: string };
+export type QaOptions = { asked?: string; /** Fix only these rules (one-click fix of one check); every rule when absent. */ only?: QaRule[] };
 
 export const LIMITS = { cps: 20, cplTall: 25, cplWide: 42, lines: 2, sfxPerSec: 0.5, sfxRepeat: 10, brollMin: 1, brollMax: 6, hook: 0.5, metronome: 3 } as const;
 const SEVERITY: Record<QaRule, Violation["severity"]> = { QA_PACE_01: "error", QA_SHAKE_01: "error", QA_CAPT_01: "warning", QA_SFX_01: "error", QA_BROLL_01: "warning" };
-const FILLER = /^(um+|uh+|erm|like|basically|actually|literally|just|really|so|okay|ok|right)$/i;
+/** Filler words (matched on the word with its punctuation stripped): the caption fix and the editor's "Remove fillers" share it. */
+export const FILLER = /^(um+|uh+|erm|like|basically|actually|literally|just|really|so|okay|ok|right)$/i;
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const v = (ruleId: QaRule, message: string, at: number | null, ids: number[]): Violation => ({ ruleId, stage: "A", severity: SEVERITY[ruleId], message, at: at == null ? null : r2(at), ids });
@@ -123,7 +124,7 @@ export function autoFixAll(input: RenderSpec, opts: QaOptions = {}): FixResult {
   const found = stageA(spec, opts);
   const did: string[] = [];
   const fixed: QaRule[] = [];
-  const has = (r: QaRule) => found.some((x) => x.ruleId === r);
+  const has = (r: QaRule) => (!opts.only || opts.only.includes(r)) && found.some((x) => x.ruleId === r);
 
   if (has("QA_PACE_01")) {
     const drop = new Set(metronomeRuns(spec).flatMap((run) => run.filter((_, k) => k % 2 === 1)));

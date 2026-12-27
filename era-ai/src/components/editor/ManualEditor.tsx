@@ -54,12 +54,15 @@ import type { RenderSegment, RenderSpec } from "../../../sandbox/render/src/type
 import { useEditorHistory } from "./useEditorHistory";
 import { useStore } from "zustand";
 import { subscribeFrame, type EditorStore } from "@/lib/editor/store";
-import { EditorTimeline, type Selection } from "./EditorTimeline";
+import { type Selection } from "./EditorTimeline";
+import { TimelinePanel } from "./TimelinePanel";
+import { previewSpec, type TrackState } from "@/lib/editor/timeline-logic";
+import { diffSpecs, scopedInstruction, type ChangedItem, type ScopedTarget } from "@/lib/editor/scopedFix";
 import { Inspector, type ProjectEngines } from "./Inspector";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { editorEnginesOn } from "@/lib/engines/client-flags";
 import { ARCHETYPE_IDS, ARCHETYPE_LABELS, COLOR_LOOK_LABELS, type ArchetypeId } from "@/lib/engines/archetype-ids";
-import { autoFixAll, stageA } from "@/lib/engines/qa";
+import { autoFixAll, stageA, type QaRule } from "@/lib/engines/qa";
 import { COLOR_LOOKS, type ColorLook } from "../../../sandbox/render/src/types";
 import { LibraryPanel, type LibrarySound } from "./LibraryPanel";
 import { useKeyboardInset } from "@/lib/ui/use-keyboard-inset";
@@ -186,6 +189,12 @@ export function ManualEditor({ jobId, projectId }: { jobId: string | null; proje
   return <Workspace key={loaded.jobId} loaded={loaded} restored={restored} />;
 }
 
+/** DEVELOPMENT ONLY (/editor/dev): the editor on a sample edit, without an account, a job or a server. */
+export function ManualEditorFixture({ spec, footage }: { spec: RenderSpec; footage: string | null }) {
+  const [loaded] = useState<Loaded>(() => ({ spec, footage, jobId: "dev-fixture", projectId: "dev-fixture", title: "Sample edit (development)" }));
+  return <Workspace loaded={loaded} restored={null} />;
+}
+
 function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: RenderSpec; savedAt: string } | null }) {
   const h = useEditorHistory(restored?.spec ?? loaded.spec);
   const { spec } = h;
@@ -204,6 +213,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
   const [pxPerSec, setPxPerSec] = useState(60);
+  // Timeline: Delete closes the gap when ripple is on (Shift+Del does the other); per-track lock / mute / hide.
+  const [ripple, setRipple] = useState(false);
+  const [trackState, setTrackState] = useState<TrackState>({});
   // Phones and tablets: the library, inspector, Ask and an item's actions open as bottom sheets.
   const [sheet, setSheet] = useState<null | "library" | "inspector" | "ask" | "actions">(null);
   useKeyboardInset();
@@ -317,7 +329,9 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     mixer.current = m;
     return () => { m.dispose(); mixer.current = null; };
   }, [engines]);
-  useEffect(() => { mixer.current?.setSpec(spec); }, [spec]);
+  // What the preview plays: hidden tracks left out, muted ones silent (the export is the spec itself).
+  const shown = useMemo(() => previewSpec(spec, trackState), [spec, trackState]);
+  useEffect(() => { mixer.current?.setSpec(shown); }, [shown]);
   useEffect(() => {
     const p = player.current;
     const m = mixer.current;
@@ -346,7 +360,7 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     };
   }, [engines, h.store, fps]);
 
-  const inputProps = useMemo<PreviewProps>(() => ({ spec, footage }), [spec, footage]);
+  const inputProps = useMemo<PreviewProps>(() => ({ spec: shown, footage }), [shown, footage]);
 
   // ── editing actions ─────────────────────────────────────────────────────
   const select = useCallback((s: Selection) => {
@@ -438,14 +452,14 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
       else if (e.key === "ArrowRight") { e.preventDefault(); seek(h.store.getState().frame + (e.shiftKey ? fps : 1)); }
       else if (e.key === "Home") { e.preventDefault(); seek(0); }
       else if (e.key === "End") { e.preventDefault(); seek(total - 1); }
-      else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(e.shiftKey); }
+      else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(ripple !== e.shiftKey); }
       else if (e.key === "Escape") setSelection(null);
       else if (k === "=" || k === "+") setPxPerSec((p) => Math.min(400, p * 1.4));
       else if (k === "-") setPxPerSec((p) => Math.max(6, p / 1.4));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [h, copy, paste, togglePlay, split, seek, remove, fps, total, rate, sheet, setSelection, engines]);
+  }, [h, copy, paste, togglePlay, split, seek, remove, fps, total, rate, sheet, setSelection, engines, ripple]);
 
   // Fit the whole video in the timeline on open.
   const lane = useRef<HTMLDivElement>(null);
@@ -615,6 +629,30 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
     { id: "zoom-in", group: "View", label: "Zoom the timeline in", hint: "+", run: () => setPxPerSec((p) => Math.min(400, p * 1.4)) },
     { id: "zoom-out", group: "View", label: "Zoom the timeline out", hint: "−", run: () => setPxPerSec((p) => Math.max(6, p / 1.4)) },
   ] : [];
+
+  // ── checks on the timeline, and "Ask Era to fix this" (a revision scoped to one item or stretch) ──
+  const qa = useMemo(() => stageA(h.present), [h.present]);
+  const fixOne = useCallback((rule: QaRule) => {
+    const r = autoFixAll(h.present, { only: [rule] });
+    if (!r.fixed.length) return setNotice("Nothing to fix there.");
+    h.commit(r.spec);
+    setNotice(`${r.did.join(" ")} Undo brings back what you had.`);
+  }, [h]);
+  const [scoped, setScoped] = useState<{ before: RenderSpec; jobId: string } | null>(null);
+  const [review, setReview] = useState<{ before: RenderSpec; changed: ChangedItem[]; removed: number } | null>(null);
+  const askScoped = (target: ScopedTarget, comment: string) => {
+    setScoped({ before: h.present, jobId: baseJobId });
+    setReview(null);
+    void askAi(scopedInstruction(h.present, target, comment));
+  };
+  // The scoped revision came back (the edit's version moved on): show what it changed, to keep or revert.
+  // (Adjusted while rendering, as React recommends for state that follows other state.)
+  if (scoped && baseJobId !== scoped.jobId) {
+    const d = diffSpecs(scoped.before, h.present);
+    setReview(d.any ? { before: scoped.before, changed: d.changed, removed: d.removed } : null);
+    if (!d.any) setNotice("Era looked but didn't change anything there.");
+    setScoped(null);
+  } else if (scoped && !asking) setScoped(null);
 
   // Right-click on a timeline item (mouse): its actions, and Ask Era about that item alone.
   const [menu, setMenu] = useState<{ sel: Exclude<Selection, null>; x: number; y: number } | null>(null);
@@ -793,12 +831,14 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
 
       {/* Timeline */}
       <div ref={lane} className="max-h-[36dvh] shrink-0 overflow-y-auto border-t border-stage-line lg:max-h-none lg:overflow-visible short:col-start-2 short:row-start-3 short:max-h-none short:min-h-0 short:border-t-0">
-        <EditorTimeline
+        <TimelinePanel
           spec={spec}
           present={h.present}
-          pxPerSec={pxPerSec}
-          playhead={t}
+          footage={footage}
           store={h.store}
+          pxPerSec={pxPerSec}
+          onZoom={setPxPerSec}
+          playheadFrame={frame}
           onItemMenu={engines ? (sel, x, y) => { setMenuAsk(""); setMenu({ sel, x, y }); } : undefined}
           selection={selection}
           sounds={sounds}
@@ -807,8 +847,19 @@ function Workspace({ loaded, restored }: { loaded: Loaded; restored: { spec: Ren
           onSeek={(s) => { player.current?.pause(); seek(s * fps); }}
           onPreview={h.preview}
           onCommit={h.commit}
-          onZoom={setPxPerSec}
           onLongPress={() => setSheet("actions")}
+          ripple={ripple}
+          onRipple={setRipple}
+          trackState={trackState}
+          onTrackState={setTrackState}
+          checks={qa}
+          onFix={fixOne}
+          onNotice={setNotice}
+          onAskScoped={askScoped}
+          asking={Boolean(asking)}
+          review={review}
+          onKeep={() => setReview(null)}
+          onRevert={() => { if (review) h.commit(review.before); setReview(null); setNotice("Reverted Era's change."); }}
         />
       </div>
 
