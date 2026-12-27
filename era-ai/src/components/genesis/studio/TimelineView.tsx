@@ -123,7 +123,9 @@ function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProp
   const [wrong, setWrong] = useState("");
   const [right, setRight] = useState("");
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => top.current?.scrollIntoView({ block: "nearest" }), []);
+  useEffect(() => {
+    void top.current?.scrollIntoView({ block: "nearest" }); // a promise in the newest browsers: never an effect's answer
+  }, []);
 
   const shorter = trim(part, from, to);
   const words = part.layer === "captions" ? [...new Set(part.label.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean))] : [];
