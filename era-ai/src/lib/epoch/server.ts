@@ -72,6 +72,7 @@ const preparedStore = {
     const ok = (v: unknown) => typeof v === "string" && /^as_[A-Za-z0-9]{1,60}$/.test(v);
     if (p.main !== undefined && !ok(p.main)) return null;
     if (p.takes !== undefined && (!Array.isArray(p.takes) || !p.takes.every(ok))) return null;
+    if (p.reference !== undefined && (!ok(p.reference?.asset) || typeof p.reference?.style !== "string" || !/^ref-[\w-]{1,56}$/.test(p.reference.style))) delete p.reference;
     return p;
   },
   async set(jobId: string, p: PreparedFootage): Promise<void> {

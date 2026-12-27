@@ -343,6 +343,14 @@ export function logoKeyFor(userId: string, id: string, ext: string): string {
   return `brand/${userId.replace(/[^\w-]/g, "")}/logo-${id.replace(/[^\w-]/g, "")}.${ext}`;
 }
 
+/** The image's first bytes match its claimed type (a logo upload is checked, not trusted). */
+export function imageMatches(b: Uint8Array, ext: string): boolean {
+  if (ext === "png") return b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
+  if (ext === "jpg") return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (ext === "webp") return b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
+  return false;
+}
+
 export function isOwnLogoKey(key: string | null | undefined, userId: string): boolean {
   return typeof key === "string" && key.startsWith(`brand/${userId.replace(/[^\w-]/g, "")}/logo-`);
 }

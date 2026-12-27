@@ -113,6 +113,11 @@ export const planSchema = z.object({
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
   music: z.string().trim().min(1).max(80).optional().catch(undefined),
+  // The creator's brand colours (their Era DNA): the default palette of the edit's graphics. A malformed one is dropped.
+  brand: z
+    .object({ bg: z.string().regex(/^#[0-9A-Fa-f]{6}$/), fg: z.string().regex(/^#[0-9A-Fa-f]{6}$/), accent: z.string().regex(/^#[0-9A-Fa-f]{6}$/) })
+    .optional()
+    .catch(undefined),
   voiceover: z.object({
     text: z.string().trim().min(1).max(5_000),
     voice: z.string().trim().max(60).optional(),
@@ -460,14 +465,14 @@ const PALETTES: [RegExp, RenderScene["palette"]][] = [
 ];
 const DEFAULT_PALETTE: RenderScene["palette"] = { bg: "#0A0A0F", fg: "#FFFFFF", accent: "#5B7CFF" };
 
-/** The colour the description mentions first, else Era's default. */
-export function scenePalette(detail: string): RenderScene["palette"] {
+/** The colour the description mentions first, else the creator's brand colours (their DNA), else Era's default. */
+export function scenePalette(detail: string, brand?: RenderScene["palette"]): RenderScene["palette"] {
   let best: { at: number; p: RenderScene["palette"] } | null = null;
   for (const [re, p] of PALETTES) {
     const m = re.exec(detail);
     if (m && (!best || m.index < best.at)) best = { at: m.index, p };
   }
-  return best?.p ?? DEFAULT_PALETTE;
+  return best?.p ?? brand ?? DEFAULT_PALETTE;
 }
 
 // ── Sound design ────────────────────────────────────────────────────────────
@@ -714,7 +719,7 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     const isTrans = Boolean(transitionType) || /section change|transition|whip|glitch|wipe|film[ _-]?burn|flash[ _-]?cut|zoom[ _-]?punch|dissolve/i.test(o.detail);
     for (const occ of mapRange(pieces, toFrame(o.start, fps), toFrame(o.end, fps))) {
       scenes.push({
-        start: occ.startF / fps, end: occ.endF / fps, type: template ? "graphic" : type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail),
+        start: occ.startF / fps, end: occ.endF / fps, type: template ? "graphic" : type, keywords, icons: sceneIcons(o.detail), palette: scenePalette(o.detail, plan.brand),
         transition: isTrans, fullFrame: fullFrame || Boolean(template), detail: o.detail.slice(0, 500),
         ...(template ? { template } : {}),
         ...(transitionType ? { transitionType } : {}),

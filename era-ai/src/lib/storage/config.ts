@@ -106,3 +106,7 @@ export function resolveSfxType(fileName: string, contentType: string): SfxAudioT
 
 /** Storage keys for reference images: uploads/{userId}/refs/… */
 export const referencePrefix = (userId: string) => `uploads/${userId}/refs/`;
+/** Storage keys for style reference videos (a finished edit to copy the style of): uploads/{userId}/refs/videos/… */
+export const referenceVideoPrefix = (userId: string) => `${referencePrefix(userId)}videos/`;
+/** Largest style reference video: a short finished edit, not footage. */
+export const MAX_REFERENCE_VIDEO_BYTES = 500 * 1024 * 1024;

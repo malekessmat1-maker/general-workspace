@@ -38,6 +38,11 @@ export type EpochEditRequest = {
   broll?: string[];
   /** Stock b-roll cutaways from Epoch's library; left out, Epoch's default (on unless `broll` is given). */
   stockBroll?: boolean;
+  /**
+   * A saved style by name (Epoch my-styles, e.g. the one learned from this job's reference video): Epoch fills the
+   * pack from what it learned, so `style` isn't sent. Wins over `style`.
+   */
+  myStyle?: string;
 };
 export type EpochStyleLibraryPage = { styles: LibraryStyle[]; total: number; next_cursor: string | null };
 /** The learned style's sliders (Epoch my_style.TWEAKS): each optional, 1.0 / the measured value = as learned. */
@@ -316,7 +321,9 @@ export function createEpochClient(cfg: EpochConfig, doFetch: typeof fetch = glob
       const r = await call<{ edits: EpochEdit[] }>(userId, "/v1/edits", {
         body: {
           // the creator's learned style: Epoch fills the pack (and its other saved settings) from it
-          asset_id: req.assetId, ...(req.style === MY_STYLE_ID ? { my_style: MY_STYLE_NAME } : { style: req.style }), platform: req.platform, prompt: req.prompt.slice(0, 20_000),
+          asset_id: req.assetId,
+          ...(req.myStyle ? { my_style: req.myStyle.slice(0, 60) } : req.style === MY_STYLE_ID ? { my_style: MY_STYLE_NAME } : { style: req.style }),
+          platform: req.platform, prompt: req.prompt.slice(0, 20_000),
           ...(req.transcript ? { transcript: req.transcript } : {}),
           idempotency_key: req.idempotencyKey.slice(0, 120), ...(req.targetSeconds ? { target_seconds: req.targetSeconds } : {}),
           ...(req.brand ? { brand: req.brand } : {}),

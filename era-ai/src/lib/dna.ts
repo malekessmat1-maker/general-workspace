@@ -3,6 +3,7 @@ import { captionAnimations, captionFonts, captionSpeed, captionStyles, fontName,
 import { site } from "../content/site.ts";
 import { motionTypes, type MotionTypeId } from "../content/motion.ts";
 import { retentionSchema, retentionSummary, defaultRetention } from "./retention.ts";
+import { BRAND_FONTS } from "./epoch/editing.ts";
 
 /**
  * Era DNA: a creator's reusable editing profile. It records how they want edits to behave —
@@ -113,6 +114,21 @@ export const dnaSchema = z.object({
   retention: retentionSchema,
   avoid: z.array(z.enum(ids(dnaAvoid))).max(dnaAvoid.length),
   notes: z.string().trim().max(1200).default(""),
+  /**
+   * The creator's own brand (Style Test: logo, fonts, colours). Optional: profiles from the DNA builder have none.
+   * Applied to every edit (lib/epoch/dna-map.ts): the colours and fonts to captions and text graphics, the logo to
+   * Era's engine's brand.
+   */
+  brand: z
+    .object({
+      logoKey: z.string().regex(/^brand\/[\w-]+\/logo-[\w-]+\.(png|jpg|webp)$/).max(200).optional(),
+      fontFamily: z.enum(BRAND_FONTS).optional(),
+      bodyFont: z.enum(BRAND_FONTS).optional(),
+      primary: hex.optional(),
+      secondary: hex.optional(),
+      accent: hex.optional(),
+    })
+    .optional(),
 });
 
 export type Dna = z.infer<typeof dnaSchema>;
@@ -203,6 +219,13 @@ export function dnaBrief(dna: Dna): string {
   if (dna.avoid.length) {
     lines.push("", "NEVER DO THIS");
     for (const id of dna.avoid) lines.push(`• ${dnaAvoid.find((a) => a.id === id)!.hint}`);
+  }
+  if (dna.brand && (dna.brand.fontFamily || dna.brand.primary || dna.brand.logoKey)) {
+    const b = dna.brand;
+    lines.push("", "BRAND");
+    if (b.primary || b.secondary || b.accent) lines.push(`Colours: ${[b.primary, b.secondary, b.accent].filter(Boolean).join(" ")}.`);
+    if (b.fontFamily) lines.push(`Fonts: ${b.fontFamily}${b.bodyFont ? ` + ${b.bodyFont}` : ""}.`);
+    if (b.logoKey) lines.push("Their logo is on file: use it where a logo belongs (end card).");
   }
   if (dna.notes.trim()) lines.push("", "CREATOR NOTES", dna.notes.trim());
   return lines.join("\n");

@@ -3,6 +3,8 @@ import { effortFor, maxTokensFor, type ClaudeModel, type EffortTier, type JobKin
 import type { EpochEditOptions } from "../epoch/editing.ts";
 import { clipInstruction, clipSpansFromText, type ClipOrder } from "./clips.ts";
 import { brollInstruction, type BrollItem } from "./broll.ts";
+import { referenceText, type JobReference } from "./reference.ts";
+import { dnaBrief, type Dna } from "../dna.ts";
 
 /**
  * Builds the Messages API request for a job. Caching is a prefix match, so the order is fixed
@@ -199,6 +201,13 @@ export type JobInput = {
   voiceover?: { key: string; text: string; voice?: string };
   /** Era's engine only (the Epoch `editing` feature): style-library style, music, caption placement, extra takes. */
   epoch?: EpochEditOptions;
+  /** A style reference video (uploaded; lib/claude/reference.ts): Era's engine learns its style from the file. */
+  reference?: JobReference;
+  /**
+   * The account's active Era DNA when the job was made (loaded on the server, never sent by the browser): Era's engine
+   * gets it as fields (lib/epoch/dna-map.ts), this planner as its brief. The customer's own words win over it.
+   */
+  dna?: Dna;
   /**
    * A revision made by hand in the manual editor (no planner call): `spec` is the edited timeline as the editor sent
    * it, `from` the plan it was edited from. The render rebuilds a trusted spec from it (lib/editor/manual-spec.ts).
@@ -252,6 +261,8 @@ function taskText(input: JobInput): string {
   if (clipNote) parts.push(clipNote);
   const brollNote = brollInstruction(input.broll);
   if (brollNote) parts.push(brollNote);
+  if (input.reference) parts.push(referenceText(input.reference));
+  if (input.dna) parts.push(`${dnaBrief(input.dna)}\n\nThe customer's own words in the request win over this profile wherever they differ.`);
   if (input.previousPlan) parts.push(`Current export plan:\n${input.previousPlan}`);
   if (input.direction) parts.push(input.direction.slice(0, DIRECTION_MAX));
   parts.push(`Request:\n${input.prompt}`);
