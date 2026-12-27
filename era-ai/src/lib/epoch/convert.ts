@@ -97,6 +97,9 @@ export function transcriptFromText(text: string): EpochTranscript | null {
 // ── ETS → Era plan ─────────────────────────────────────────────────────────
 
 type RTime = { value: number; rate: number };
+type EtsEffect = { name: string; params?: Record<string, unknown>; enabled?: boolean; start?: RTime | null; duration?: RTime | null };
+type EtsTransition = { name: string; duration?: RTime; params?: Record<string, unknown> };
+type EtsSpeedCurve = { keys: { time: RTime; speed: number }[] };
 type EtsItem = {
   type: string;
   id?: string;
@@ -105,7 +108,7 @@ type EtsItem = {
   timeline_start: RTime;
   source_in?: RTime;
   source_out?: RTime;
-  speed?: number | object;
+  speed?: number | EtsSpeedCurve | object;
   duration?: RTime;
   text?: string;
   words?: { text: string; start: RTime; end: RTime }[];
@@ -114,6 +117,15 @@ type EtsItem = {
   params?: Record<string, unknown>;
   /** A clip's crop (fractions cut off each side): speaker switching frames one person. */
   transform?: { crop?: { left?: number; top?: number; right?: number; bottom?: number } };
+  effects?: EtsEffect[];
+  transition_in?: EtsTransition | null;
+  transition_out?: EtsTransition | null;
+  keyframes?: { property: string; time: RTime; value: number | string }[];
+  /** Captions: the key-word colour, and the Era styles' accent. */
+  highlight_color?: string | null;
+  accent?: { color?: string | null } | null;
+  /** A freeze frame: one source frame held as a still. */
+  freeze?: unknown;
 };
 export type EtsTimeline = {
   id: string;
@@ -131,28 +143,139 @@ function counterText(p: EtsItem["params"]): string {
   return `${str(p?.prefix)}${to.toFixed(decimals)}${str(p?.suffix)}`.trim();
 }
 
-const sec = (t: RTime | undefined) => (t && t.rate > 0 ? t.value / t.rate : 0);
+const sec = (t: RTime | undefined | null) => (t && t.rate > 0 ? t.value / t.rate : 0);
+const quote = (text: string, max = 200) => `'${text.slice(0, max).replace(/'/g, "’")}'`;
 
-/** Era caption templates closest to Epoch's presets. */
-const TEMPLATE_FOR_PRESET: Record<string, string> = {
-  pop_bold: "Clean Pop",
-  karaoke: "Karaoke",
-  highlight_keyword: "Vu Yellow",
-  minimal_clean: "Minimal",
-  typewriter: "Minimal",
-  bounce_in: "Clean Pop",
-  emoji_inserts: "Clean Pop",
+/**
+ * The Era caption template closest to each of Epoch's 58 caption presets (ets/registry.py CAPTION_PRESETS), by how the
+ * words look: a coloured spoken word in heavy capitals (Vu Yellow / Vu Blue), a lit word on dim ones (Karaoke), a box or
+ * pill behind the word (Word Pill), a calm line on a bar (Clean Block), a marker stroke (Highlighter), glow and
+ * metallic fills (Vu Glow), quiet type (Minimal), and plain bold pops (Clean Pop).
+ */
+export const TEMPLATE_FOR_PRESET: Record<string, string> = {
+  pop_bold: "Clean Pop", karaoke: "Karaoke", highlight_keyword: "Vu Yellow", typewriter: "Minimal", bounce_in: "Clean Pop",
+  emoji_inserts: "Clean Pop", minimal_clean: "Minimal",
+  // motion pack v1
+  word_box: "Word Pill", box_pop: "Word Pill", gradient_fill: "Vu Glow", outline_pop: "Clean Pop", karaoke_fill: "Karaoke",
+  emoji_pop: "Clean Pop", neon_glow: "Vu Glow", one_word: "Vu Yellow", subtitle_bar: "Clean Block", underline_sweep: "Highlighter",
+  word_rise: "Clean Pop", spotlight: "Karaoke",
+  // Era house styles
+  minimal: "Minimal", soft_rise: "Minimal", serif_story: "Minimal", yellow_punch: "Vu Yellow", editor_box: "Clean Block",
+  chrome: "Vu Glow", ultraviolet: "Vu Glow", blue_shine: "Vu Blue", gilded: "Vu Glow", hype_stack: "Vu Yellow",
+  vu_blue: "Vu Blue", vu_glow: "Vu Glow", vu_yellow: "Vu Yellow",
+  // office round 1 and later
+  bold_punch: "Vu Yellow", punch_green: "Vu Yellow", pill_purple: "Word Pill", pill_yellow: "Word Pill", karaoke_clean: "Karaoke",
+  duo_pop: "Clean Pop", flash_bounce: "Clean Pop", glide_pill: "Word Pill", masri_punch: "Vu Yellow", dim_reveal: "Karaoke",
+  marker_sweep: "Highlighter", ali_clean: "Minimal", iman_luxe: "Vu Glow", editorial_serif: "Minimal", sticker_pop: "Word Pill",
+  size_ladder: "Vu Yellow", lalezar_hype: "Vu Yellow", masri_bold_pop: "Clean Pop", speaker_color: "Vu Blue", viral_pop: "Vu Yellow",
+  number_pop: "Clean Pop", bilingual_stack: "Clean Block", negative_box: "Clean Block", kinetic_max: "Vu Yellow",
+  whip_punch: "Vu Yellow", masri_viral: "Vu Yellow",
+};
+
+/** Hue (0–360) of a #RRGGBB colour, or null for greys and anything unreadable. */
+function hueOf(hex: string | null | undefined): number | null {
+  const m = /^#([0-9a-f]{6})/i.exec(hex ?? "");
+  if (!m) return null;
+  const n = Number.parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d < 0.15) return null;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+/** The caption template for a captions item: its preset's, the coloured-word styles following the key-word colour
+ * (a blue accent reads as Vu Blue, a yellow or amber one as Vu Yellow), since Era's plan has no colour of its own. */
+export function captionTemplate(item: Pick<EtsItem, "preset" | "highlight_color" | "accent">): string {
+  const base = TEMPLATE_FOR_PRESET[item.preset ?? ""] ?? "Clean Pop";
+  if (base !== "Vu Yellow" && base !== "Vu Blue") return base;
+  const h = hueOf(item.accent?.color ?? item.highlight_color);
+  if (h === null) return base;
+  if (h >= 185 && h <= 255) return "Vu Blue";
+  if (h >= 35 && h <= 70) return "Vu Yellow";
+  return base;
+}
+
+type CutKind = NonNullable<RenderPlan["clips"][number]["fx"]>[number]["kind"];
+type SceneTransition = NonNullable<RenderPlan["overlays"][number]["transition"]>;
+
+/** An Epoch transition (17 kinds) as the renderer's cut transition over footage, and as a cutaway's entry. */
+const TRANSITIONS: Record<string, [CutKind, SceneTransition]> = {
+  crossfade: ["dip_black", "dissolve"],
+  dip_to_color: ["dip_black", "dissolve"],
+  whip_pan: ["whip", "whip_pan"],
+  slide: ["whip", "whip_pan"],
+  push: ["whip", "whip_pan"],
+  luma_wipe: ["whip", "whip_pan"],
+  zoom_in: ["zoom_blur", "zoom_punch"],
+  zoom_out: ["zoom_blur", "zoom_punch"],
+  zoom_through: ["zoom_blur", "zoom_punch"],
+  spin: ["zoom_blur", "zoom_punch"],
+  blur_transition: ["zoom_blur", "dissolve"],
+  glitch: ["glitch", "glitch"],
+  flash: ["flash", "flash"],
+  light_leak: ["film_burn", "film_burn"],
+  film_burn: ["film_burn", "film_burn"],
+  iris: ["dip_black", "dissolve"],
+};
+/** A dip to a light colour is a flash, not a dip to black. */
+function cutKindOf(t: EtsTransition | null | undefined): CutKind | null {
+  if (!t || t.name === "cut") return null;
+  if (t.name === "dip_to_color" && typeof t.params?.color === "string" && (hueOf(t.params.color) === null && /^#[c-f]/i.test(t.params.color))) return "flash";
+  return TRANSITIONS[t.name]?.[0] ?? null;
+}
+
+/** Effects that land as a short accent on the footage at their start (the renderer's cut transitions). */
+const ACCENT_FX: Record<string, CutKind> = { flash: "flash", glitch: "glitch", rgb_split: "glitch", chromatic_aberration: "glitch", light_leak: "film_burn" };
+
+/** Epoch's built-in LUT looks (motion/luts.py) by the closest of Era's four. */
+const LOOK_FOR_LUT: Record<string, NonNullable<RenderPlan["grade"]>> = {
+  teal_orange: "teal_orange", cairo_night: "teal_orange",
+  warm_film: "vintage_film", vintage_fade: "vintage_film", golden_hour_mena: "vintage_film", desert_dust: "vintage_film", pastel_portrait: "vintage_film",
+  cool_clean: "clean_high_contrast", punchy_social: "clean_high_contrast", bw_contrast: "clean_high_contrast",
+  bw_soft: "moody_documentary", bleach_bypass: "moody_documentary", moody_forest: "moody_documentary", noir_blue: "moody_documentary",
 };
 
 const MAX_WORDS_PER_LINE = 6;
 const LINE_GAP = 0.6; // a pause this long starts a new caption line
 
-type Piece = { tlStart: number; tlEnd: number; srcIn: number };
+/** A clip's timeline run: [tlStart, tlEnd) plays source from srcIn at `speed` source seconds per timeline second. */
+type Piece = { tlStart: number; tlEnd: number; srcIn: number; speed: number; clip: number };
 
-/** Where a timeline second came from in the source (null inside a gap, or in a clip that isn't plain speed). */
+/** Timeline seconds a speed curve takes to play `srcLen` source seconds (keys linear in between, held outside). */
+function curveLength(curve: EtsSpeedCurve, srcLen: number): number {
+  const keys = curve.keys.map((k) => ({ t: sec(k.time), s: Math.max(0.01, Number(k.speed) || 1) })).sort((a, b) => a.t - b.t);
+  if (!keys.length) return srcLen;
+  const at = (t: number) => {
+    if (t <= keys[0].t) return keys[0].s;
+    for (let i = 1; i < keys.length; i++) if (t < keys[i].t) return keys[i - 1].s + ((keys[i].s - keys[i - 1].s) * (t - keys[i - 1].t)) / (keys[i].t - keys[i - 1].t);
+    return keys[keys.length - 1].s;
+  };
+  const dt = 0.001;
+  let used = 0, t = 0;
+  while (used < srcLen && t < 3600) { used += at(t) * dt; t += dt; }
+  return t;
+}
+
+const isCurve = (v: unknown): v is EtsSpeedCurve => Boolean(v && typeof v === "object" && Array.isArray((v as EtsSpeedCurve).keys) && (v as EtsSpeedCurve).keys.length);
+
+/** A clip's speed on Epoch's timeline: its constant speed, or a ramp's average (source length over timeline length). */
+function speedOf(c: EtsItem): { speed: number; ramp: boolean } {
+  const srcLen = sec(c.source_out) - sec(c.source_in);
+  if (isCurve(c.speed)) {
+    const tl = curveLength(c.speed, srcLen);
+    return { speed: tl > 0 ? srcLen / tl : 1, ramp: true };
+  }
+  const v = typeof c.speed === "number" && c.speed > 0 ? c.speed : 1;
+  return { speed: v, ramp: false };
+}
+/** Timeline seconds a clip lasts. */
+const clipLength = (c: EtsItem) => (sec(c.source_out) - sec(c.source_in)) / speedOf(c).speed;
+
+/** Where a timeline second came from in the source (null inside a gap). */
 function toSource(pieces: Piece[], t: number): number | null {
   const p = pieces.find((x) => t >= x.tlStart - 1e-6 && t < x.tlEnd - 1e-9); // a boundary belongs to the next clip
-  return p ? p.srcIn + (t - p.tlStart) : null;
+  return p ? p.srcIn + (t - p.tlStart) * p.speed : null;
 }
 
 /**
@@ -169,11 +292,12 @@ function toSourceSpan(pieces: Piece[], t0: number, t1: number): [number, number]
     j + 1 < pieces.length &&
     t1 > pieces[j].tlEnd + 1e-6 &&
     Math.abs(pieces[j + 1].tlStart - pieces[j].tlEnd) < 0.05 &&
-    Math.abs(pieces[j + 1].srcIn - (pieces[j].srcIn + (pieces[j].tlEnd - pieces[j].tlStart))) < 0.05
+    Math.abs(pieces[j + 1].speed - pieces[j].speed) < 1e-6 &&
+    Math.abs(pieces[j + 1].srcIn - (pieces[j].srcIn + (pieces[j].tlEnd - pieces[j].tlStart) * pieces[j].speed)) < 0.05
   ) j++;
   const tEnd = Math.min(t1, pieces[j].tlEnd) - 1e-3;
-  const start = pieces[i].srcIn + (t0 - pieces[i].tlStart);
-  const end = pieces[j].srcIn + (tEnd - pieces[j].tlStart);
+  const start = pieces[i].srcIn + (t0 - pieces[i].tlStart) * pieces[i].speed;
+  const end = pieces[j].srcIn + (tEnd - pieces[j].tlStart) * pieces[j].speed;
   return end > start ? [start, end] : null;
 }
 
@@ -219,49 +343,150 @@ function pictureOf(c: EtsItem, footage: EtsItem[]): PicRun[] | undefined {
   return runs.length && !own ? runs : undefined;
 }
 
+const live = (e: EtsEffect) => e.enabled !== false;
+/** An effect's timeline span on its item [t0, t1). */
+function effectSpan(item: EtsItem, e: EtsEffect, itemLen: number): [number, number] {
+  const t0 = sec(item.timeline_start) + Math.max(0, sec(e.start));
+  const t1 = e.duration ? t0 + sec(e.duration) : sec(item.timeline_start) + itemLen;
+  return [t0, Math.max(t0, t1)];
+}
+
+/** The punch-ins an item's effects and scale keyframes make: [t0, t1, scale] on the timeline. */
+function punchIns(item: EtsItem, itemLen: number): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  const t = sec(item.timeline_start);
+  for (const e of (item.effects ?? []).filter(live)) {
+    const p = e.params ?? {};
+    if (e.name === "zoom_punch") {
+      const amount = Number(p.amount ?? 1.15);
+      if (!(amount >= 1.04)) continue;
+      const [t0, t1] = effectSpan(item, e, itemLen);
+      const release = Number(p.release_ms ?? 0);
+      // released: in, held, back out (attack + hold + release); otherwise held to the effect's (or clip's) end
+      const end = !e.duration && release > 0 ? Math.min(t1, t0 + (Number(p.attack_ms ?? 120) + Number(p.hold_ms ?? 0) + release) / 1000) : t1;
+      out.push([t0, end, amount]);
+    } else if (e.name === "smooth_zoom") {
+      // Era's zooms are held, not animated: a push in is tight for the half of the move where it has arrived (a pull
+      // out for the half before it leaves), so the shot still steps in or out where Epoch moved it.
+      const a = Number(p.start_scale ?? 1), b = Number(p.end_scale ?? 1.08);
+      const peak = Math.max(a, b);
+      if (!(peak >= 1.05 - 1e-9) || Math.abs(a - b) < 0.02) continue;
+      const [t0, t1] = effectSpan(item, e, itemLen);
+      const mid = (t0 + t1) / 2;
+      out.push(b > a ? [mid, t1, peak] : [t0, mid, peak]);
+    }
+  }
+  const keys = (item.keyframes ?? []).filter((k) => k.property === "scale" && typeof k.value === "number").sort((a, b) => sec(a.time) - sec(b.time));
+  if (keys.length) {
+    const big = keys.filter((k) => (k.value as number) >= 1.04);
+    if (big.length) {
+      const t0 = t + sec(big[0].time);
+      const last = keys[keys.length - 1];
+      const t1 = (last.value as number) >= 1.04 ? t + itemLen : t + sec(last.time);
+      out.push([t0, Math.max(t0 + 0.1, t1), Math.max(...big.map((k) => k.value as number))]);
+    }
+  }
+  return out;
+}
+
 /**
- * An Epoch timeline as an Era render plan: the footage clips in timeline order become the cut; captions and text
- * layers (timeline time) are mapped back to source seconds, which is what Era's plan uses. Clips of the customer's
- * b-roll (`brollAssets`: their Epoch asset ids, in the job's b-roll order) become cutaways ("B-roll <n>"), not cuts.
+ * An Epoch timeline as an Era render plan. Only the main footage track (id "video") is the cut, in timeline order,
+ * each clip at its own speed; the dialogue track instead when there is one (J/L cuts, speaker switching). Captions,
+ * text, graphics and cutaways (timeline time) are mapped back to source seconds, which is what Era's plan uses.
+ * Clips of the customer's b-roll (`brollAssets`: their Epoch asset ids, in the job's b-roll order) become cutaways
+ * ("B-roll <n>"). Transitions and short effects land as accents on the cut, punch-ins as zooms, the look as the grade,
+ * the music track as the plan's music, sound effects on the graphics they land with, a logo sting as a logo scene.
  */
 export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[] = []): RenderPlan {
   const tracks = (tl.tracks ?? []).filter((t) => t.enabled !== false);
+  const dropped = new Set<string>();
+  const videoTracks = tracks.filter((t) => t.kind === "video");
+  // The main footage: Epoch's "video" track. The logo sting ("logo"), a split screen's second speaker ("video_b") and
+  // the b-roll track are never cuts of it (an old timeline without ids: every other video track, as before).
+  const SIDE = new Set(["logo", "video_b", "broll"]);
+  const mainTracks = videoTracks.some((t) => t.id === "video") ? videoTracks.filter((t) => t.id === "video") : videoTracks.filter((t) => !SIDE.has(t.id ?? ""));
+  const clipsOf = (ts: typeof tracks) => ts.flatMap((t) => t.items ?? []).filter((i) => i.type === "clip" && i.source_in && i.source_out);
   // B-roll: a clip of one of the given b-roll assets, or any clip on Epoch's own "broll" track (a revision, where the
   // asset ids aren't passed: those are numbered in the order they first appear).
-  const onBrollTrack = new Set(tracks.filter((t) => t.kind === "video" && t.id === "broll").flatMap((t) => t.items ?? []));
+  const onBrollTrack = new Set(clipsOf(videoTracks.filter((t) => t.id === "broll")));
   const isBroll = (i: EtsItem) => (Boolean(i.asset_ref) && brollAssets.includes(i.asset_ref!)) || onBrollTrack.has(i);
-  const videoItems = tracks
-    .filter((t) => t.kind === "video")
-    .flatMap((t) => t.items ?? [])
-    .filter((i) => i.type === "clip" && i.source_in && i.source_out);
+  const mainItems = clipsOf(mainTracks);
+  const brollItems = [...mainItems.filter(isBroll), ...onBrollTrack];
   const brollOrder = [...brollAssets];
-  for (const i of videoItems) if (isBroll(i) && i.asset_ref && !brollOrder.includes(i.asset_ref)) brollOrder.push(i.asset_ref);
-  const clips = videoItems.filter((i) => !isBroll(i)).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  for (const i of brollItems) if (i.asset_ref && !brollOrder.includes(i.asset_ref)) brollOrder.push(i.asset_ref);
+  const clips = mainItems.filter((i) => !isBroll(i)).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  if (clipsOf(videoTracks.filter((t) => t.id === "video_b")).length) dropped.add("the split screen's second speaker (Era renders one picture at a time)");
   // The dialogue on its own track (J/L cuts, speaker switching): the sound's cut is the plan's cut, and the picture
   // clips over each piece of it become that clip's picture runs.
-  const dialog = tracks
-    .filter((t) => t.kind === "voice" && t.id === "dialog")
-    .flatMap((t) => t.items ?? [])
-    .filter((i) => i.type === "clip" && i.source_in && i.source_out)
-    .sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  const dialog = clipsOf(tracks.filter((t) => t.kind === "voice" && t.id === "dialog")).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
   const cut = dialog.length ? dialog : clips;
   const pieces: Piece[] = [];
   const planClips: RenderPlan["clips"] = [];
   for (const c of cut) {
     const srcIn = sec(c.source_in), srcOut = sec(c.source_out);
     if (!(srcOut > srcIn)) continue;
-    const pic = pictureOf(c, clips);
-    planClips.push(pic ? { in: round(srcIn), out: round(srcOut), pic } : { in: round(srcIn), out: round(srcOut) });
-    if (typeof c.speed !== "object" && (c.speed ?? 1) === 1) {
-      const tlStart = sec(c.timeline_start);
-      pieces.push({ tlStart, tlEnd: tlStart + (srcOut - srcIn), srcIn });
+    const { speed, ramp } = speedOf(c);
+    const pic = speed === 1 && !ramp ? pictureOf(c, clips) : undefined;
+    // Era plays 0.25–4×: a speed outside that is held to it (the source stays exactly what Epoch chose)
+    const playAt = Math.round(Math.min(4, Math.max(0.25, speed)) * 1000) / 1000;
+    planClips.push({ in: round(srcIn), out: round(srcOut), ...(pic ? { pic } : {}), ...(playAt !== 1 ? { speed: playAt } : {}) });
+    const tlStart = sec(c.timeline_start);
+    pieces.push({ tlStart, tlEnd: tlStart + (srcOut - srcIn) / speed, srcIn, speed, clip: planClips.length - 1 });
+  }
+
+  // ── accents on the cut: transitions between footage clips, short effects (flash, glitch, light leak) ──
+  const accents: { t: number; kind: CutKind }[] = [];
+  const accent = (t: number, kind: CutKind | null) => { if (kind) accents.push({ t, kind }); };
+  const footage = [...clips].sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start));
+  for (const [i, c] of footage.entries()) {
+    const t0 = sec(c.timeline_start);
+    const prev = footage[i - 1];
+    // the join into this clip: its own transition in, or the one before's transition out (also across a title card
+    // on black: Era's cut has no black, so the clips meet there). A fade-in at the very start isn't a join.
+    if (prev) accent(t0, cutKindOf(c.transition_in ?? prev.transition_out));
+    if (c.freeze) dropped.add("freeze frames (Era's cut can't hold a still)");
+    for (const e of (c.effects ?? []).filter(live)) {
+      if (ACCENT_FX[e.name]) accent(effectSpan(c, e, clipLength(c))[0], ACCENT_FX[e.name]);
+      else if (e.name === "shake") dropped.add("camera shake on the footage");
+      else if (e.name === "letterbox") dropped.add("letterbox bars");
     }
+    // a speed ramp: Era plays it at its average speed, with a zoom blur where it kicks in (unless an accent is there)
+    if (speedOf(c).ramp && i > 0) accent(t0, "zoom_blur");
+  }
+  // ── the look: a LUT on the adjustment track, else a film finish (grain), else the packs' punchy contrast ──
+  let grade: RenderPlan["grade"];
+  let finish = false;
+  for (const adj of tracks.filter((t) => t.kind === "adjustment").flatMap((t) => t.items ?? [])) {
+    const len = sec(adj.duration);
+    for (const e of (adj.effects ?? []).filter(live)) {
+      if (e.name === "lut") {
+        const id = String(e.params?.asset_ref ?? "").replace(/^(?:look|lut)_/, "");
+        grade ??= LOOK_FOR_LUT[id];
+        if (!LOOK_FOR_LUT[id]) dropped.add(`the "${id.slice(0, 40)}" colour look`);
+      } else if (e.name === "film_grain") finish = true;
+      else if (e.name === "letterbox") dropped.add("letterbox bars");
+      else if (ACCENT_FX[e.name] && e.start) accent(effectSpan(adj, e, len)[0], ACCENT_FX[e.name]);
+    }
+  }
+  if (!grade && finish) grade = "vintage_film";
+  if (!grade && footage.length) {
+    const punchy = footage.filter((c) => (c.effects ?? []).some((e) => live(e) && ((e.name === "contrast" && Number(e.params?.amount ?? 1.1) >= 1.1) || (e.name === "saturation" && Number(e.params?.amount ?? 1.1) >= 1.15))));
+    if (punchy.length * 2 > footage.length) grade = "clean_high_contrast";
+  }
+  for (const a of accents.sort((x, y) => x.t - y.t)) {
+    const p = pieces.find((x) => a.t >= x.tlStart - 1e-6 && a.t < x.tlEnd - 1e-9);
+    if (!p) continue;
+    const c = planClips[p.clip];
+    const at = round(Math.max(0, (a.t - p.tlStart) * p.speed));
+    const fx = (c.fx ??= []);
+    if (fx.some((f) => Math.abs(f.at - at) < 0.15)) continue;
+    fx.push({ at: at < 0.01 ? 0 : at, kind: a.kind });
   }
 
   const captions: RenderPlan["captions"] = [];
   for (const item of tracks.filter((t) => t.kind === "captions").flatMap((t) => t.items ?? [])) {
     if (item.type !== "captions" || !item.words?.length) continue;
-    const template = TEMPLATE_FOR_PRESET[item.preset ?? ""] ?? "Clean Pop";
+    const template = captionTemplate(item);
     let line: { start: number; end: number; words: string[] } | null = null;
     const flush = () => {
       if (line && line.words.length) captions.push({ start: round(line.start), end: round(line.end), text: line.words.join(" "), template });
@@ -280,65 +505,142 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
   }
 
   const overlays: RenderPlan["overlays"] = [];
+  // where each overlay starts on Epoch's timeline (to find the sound effects that land with it)
+  const tlAt = new Map<RenderPlan["overlays"][number], number>();
+  const add = (t0: number, o: RenderPlan["overlays"][number]) => { overlays.push(o); tlAt.set(o, t0); };
   for (const item of tracks.filter((t) => t.kind === "text").flatMap((t) => t.items ?? [])) {
     if (item.type !== "text" || !item.text) continue;
-    const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
+    const t0 = sec(item.timeline_start);
+    const span = toSourceSpan(pieces, t0, t0 + sec(item.duration));
     if (!span) continue;
-    const [start, end] = span;
-    overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${item.text.slice(0, 200).replace(/'/g, "’")}'` });
+    add(t0, { start: round(span[0]), end: round(span[1]), type: "text", detail: quote(item.text) });
   }
-  // Number call-outs and counters from Epoch's graphics track are drawn as text pops too (its other graphics, the
-  // shapes and lines they sit on, are Epoch's own).
+  // Epoch's graphics track: number call-outs and counters as text pops, the pro moves full frame, a lower third as a
+  // title card (its shapes and lines are Epoch's own).
   for (const item of tracks.filter((t) => t.kind === "motion_graphics").flatMap((t) => t.items ?? [])) {
+    const t0 = sec(item.timeline_start);
+    const span = toSourceSpan(pieces, t0, t0 + sec(item.duration));
     // The pro short-form moves (Epoch's pro_shortform pack): drawn full frame by Era's ProShort templates.
     const pro = typeof item.params?.pro === "string" ? item.params.pro : "";
     if (PRO_MOVES.has(pro)) {
       const words = (Array.isArray(item.params?.words) ? item.params.words : [])
         .filter((w: unknown): w is string => typeof w === "string" && w.trim().length > 0).slice(0, 6);
-      const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
       if (!span || !words.length) continue;
-      const [start, end] = span;
-      const quoted = words.map((w: string) => `'${w.slice(0, 60).replace(/'/g, "’")}'`).join(" ");
-      overlays.push({ start: round(start), end: round(end), type: "graphic", detail: `[primitive:${pro}] ${quoted}` });
+      const quoted = words.map((w: string) => quote(w, 60)).join(" ");
+      add(t0, { start: round(span[0]), end: round(span[1]), type: "graphic", detail: `[primitive:${pro}] ${quoted}` });
       continue;
     }
+    if (item.kind === "lower_third") {
+      // No motion template draws a lower third: its title goes on a card over the footage (a title card full frame).
+      const title = typeof item.params?.title === "string" ? item.params.title.trim() : "";
+      if (span && title) add(t0, { start: round(span[0]), end: round(span[1]), type: "graphic", detail: `Lower third ${quote(title, 80)}` });
+      continue;
+    }
+    if (item.kind === "progress_bar") { dropped.add("the progress bar (no Era template draws one)"); continue; }
     const text = item.kind === "callout" ? (typeof item.params?.text === "string" ? item.params.text.trim() : "") : item.kind === "counter" ? counterText(item.params) : "";
-    if (!text) continue;
-    const span = toSourceSpan(pieces, sec(item.timeline_start), sec(item.timeline_start) + sec(item.duration));
-    if (!span) continue;
-    const [start, end] = span;
-    overlays.push({ start: round(start), end: round(end), type: "text", detail: `'${text.slice(0, 200).replace(/'/g, "’")}'` });
+    if (!text || !span) continue;
+    add(t0, { start: round(span[0]), end: round(span[1]), type: "text", detail: quote(text) });
   }
 
-  // The customer's b-roll: a full-frame cutaway over the cut for as long as the b-roll clip plays (one per moment).
+  // Punch-ins on the footage (zoom_punch, smooth_zoom, scale keyframes): Era's zooms, held for the effect's span.
+  for (const c of footage) {
+    for (const [t0, t1, scale] of punchIns(c, clipLength(c))) {
+      const span = toSourceSpan(pieces, t0, t1);
+      if (span) overlays.push({ start: round(span[0]), end: round(span[1]), type: "zoom", detail: `Punch-in to ${Math.round(Math.min(1.5, scale) * 100)}%` });
+    }
+  }
+
+  // The customer's b-roll: a full-frame cutaway over the cut for as long as the b-roll clip plays (one per moment),
+  // entering with its transition and moving like Epoch moved it.
   const cutaways = new Set<string>();
-  for (const item of videoItems.filter(isBroll).sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start))) {
+  for (const item of brollItems.sort((a, b) => sec(a.timeline_start) - sec(b.timeline_start))) {
     const t0 = sec(item.timeline_start);
-    const span = toSourceSpan(pieces, t0, t0 + Math.max(0, sec(item.source_out) - sec(item.source_in)));
+    const len = clipLength(item);
+    const span = toSourceSpan(pieces, t0, t0 + Math.max(0, len));
     const at = `${round(t0)}`;
     if (!span || cutaways.has(at)) continue;
     const [start, end] = span;
     cutaways.add(at);
+    const look = cutawayLook(item, len);
     // The customer's own b-roll is fetched from Era by its number; a stock or library cutaway Epoch chose lives in
     // Epoch's storage, so the plan names it on the timeline and the render asks Epoch for a link (epochMediaRef).
     const own = Boolean(item.asset_ref) && brollAssets.includes(item.asset_ref!);
     const ref = !own && item.asset_ref ? epochMediaRef(tl.id, item.asset_ref) : null;
     if (ref) {
-      overlays.push({ start: round(start), end: round(end), type: "broll", detail: "Stock cutaway", media: { kind: "video", query: ref } });
+      add(t0, { start: round(start), end: round(end), type: "broll", detail: "Stock cutaway", media: { kind: "video", query: ref }, ...look });
       continue;
     }
     const n = Math.max(0, brollOrder.indexOf(item.asset_ref ?? ""));
-    overlays.push({ start: round(start), end: round(end), type: "broll", detail: `Cutaway to ${brollLabel(n)}`, media: { kind: "video", query: brollLabel(n) } });
+    add(t0, { start: round(start), end: round(end), type: "broll", detail: `Cutaway to ${brollLabel(n)}`, media: { kind: "video", query: brollLabel(n) }, ...look });
   }
+
+  // The logo sting (montage trailers): the brand's logo full frame where it plays, or, on the black after the last
+  // shot (which Era's cut doesn't have), over the last seconds of the cut as the outro.
+  for (const item of clipsOf(videoTracks.filter((t) => t.id === "logo"))) {
+    const ref = item.asset_ref ? epochMediaRef(tl.id, item.asset_ref) : null;
+    if (!ref) continue;
+    const t0 = sec(item.timeline_start), len = Math.max(0.5, clipLength(item));
+    let span = toSourceSpan(pieces, t0, t0 + len);
+    if (!span && pieces.length) {
+      const last = pieces.reduce((a, b) => (b.tlEnd > a.tlEnd ? b : a));
+      if (t0 >= last.tlEnd - 1e-3) {
+        const d = Math.min(len, 2.5, (last.tlEnd - last.tlStart) * 0.9);
+        span = toSourceSpan(pieces, last.tlEnd - d, last.tlEnd);
+      }
+    }
+    if (span) add(t0, { start: round(span[0]), end: round(span[1]), type: "graphic", detail: "Brand logo sting", media: { kind: "logo", query: ref } });
+  }
+
   overlays.sort((a, b) => a.start - b.start);
   const untangled = untangleText(overlays);
 
+  // Sound effects: Era's renderer sounds each graphic as it enters, so an Epoch effect becomes the sound of the graphic
+  // it lands with (its asset "sfx_<sound>" names the family). The render drops every effect when the customer said
+  // no sound effects (lib/render/sfx.ts), so this never adds one they didn't want.
+  let loose = 0;
+  for (const s of tracks.filter((t) => t.kind === "sfx").flatMap((t) => t.items ?? [])) {
+    if (s.type !== "clip" || !s.asset_ref) continue;
+    const name = s.asset_ref.replace(/^sfx_/, "").slice(0, 80);
+    const t = sec(s.timeline_start);
+    let best: RenderPlan["overlays"][number] | null = null;
+    for (const o of untangled) {
+      const at = tlAt.get(o);
+      if (at === undefined || o.type === "zoom" || o.sfx || at < t - 0.25 || at > t + 2.5) continue;
+      if (!best || Math.abs(at - t) < Math.abs(tlAt.get(best)! - t)) best = o;
+    }
+    if (best) best.sfx = name;
+    else loose++;
+  }
+  if (loose) dropped.add(`${loose} sound effect${loose === 1 ? "" : "s"} away from any graphic`);
+
+  // The music Epoch cut the edit to: the same track, linked from Epoch at render time.
+  const musicClip = tracks.filter((t) => t.kind === "music").flatMap((t) => t.items ?? []).find((i) => i.type === "clip" && i.asset_ref);
+  const music = musicClip ? epochMediaRef(tl.id, musicClip.asset_ref!) ?? undefined : undefined;
+
   const by = tl.metadata?.created_by === "brain" ? "Epoch's model" : "Epoch's editor";
+  const left = dropped.size ? ` Not carried over: ${[...dropped].join("; ")}.` : "";
   return {
     title: tl.title?.slice(0, 300),
     clips: planClips,
     captions: captions.sort((a, b) => a.start - b.start),
     overlays: untangled,
-    notes: `Planned by ${by}.${tl.metadata?.notes ? ` ${tl.metadata.notes}` : ""}`,
+    ...(music ? { music } : {}),
+    ...(grade ? { grade } : {}),
+    notes: `Planned by ${by}.${tl.metadata?.notes ? ` ${tl.metadata.notes}` : ""}${left}`,
   };
+}
+
+/** How a cutaway enters and moves: its transition in, its camera (a ramp, a punch, a shake, a drift) and its optics. */
+function cutawayLook(item: EtsItem, len: number): Pick<RenderPlan["overlays"][number], "transition" | "cameraMove" | "vfx"> {
+  const out: Pick<RenderPlan["overlays"][number], "transition" | "cameraMove" | "vfx"> = {};
+  const tr = item.transition_in && item.transition_in.name !== "cut" ? TRANSITIONS[item.transition_in.name]?.[1] : undefined;
+  if (tr) out.transition = tr;
+  const fx = (item.effects ?? []).filter(live).map((e) => e.name);
+  if (speedOf(item).ramp) out.cameraMove = "speed_ramp";
+  else if (punchIns({ ...item, effects: (item.effects ?? []).filter((e) => e.name === "zoom_punch") }, len).length) out.cameraMove = "crash_zoom";
+  else if (fx.includes("shake")) out.cameraMove = "handheld";
+  else if (fx.includes("smooth_zoom") || (item.keyframes ?? []).some((k) => k.property === "scale")) out.cameraMove = "dolly_in";
+  if (fx.some((n) => n === "glitch" || n === "rgb_split" || n === "chromatic_aberration")) out.vfx = "chromatic";
+  else if (fx.includes("light_leak") || fx.includes("glow")) out.vfx = "halation";
+  return out;
 }
