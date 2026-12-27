@@ -6,6 +6,7 @@
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
+import { kineticKind } from "./kinetic.ts";
 import { personMask } from "./cutout.mjs";
 
 /** Mattes per second of video (a caption's mask changes this often; the person moves little in between). */
@@ -14,7 +15,7 @@ const S = 320; // u2netp's input side (cutout.mjs)
 
 /** The index spans [from, to] (k = seconds × fps) the depth captions of a spec need, merged. */
 export function depthSpans(spec, fps = MATTE_FPS) {
-  const spans = spec.captions.filter((c) => c.style === "depth").map((c) => [Math.floor(c.start * fps), Math.floor(c.end * fps)]).sort((a, b) => a[0] - b[0]);
+  const spans = spec.captions.filter((c) => c.style === "depth" || (c.style === "kinetic" && kineticKind(c, spec) === "behind")).map((c) => [Math.floor(c.start * fps), Math.floor(c.end * fps)]).sort((a, b) => a[0] - b[0]);
   const out = [];
   for (const s of spans) {
     const last = out.at(-1);

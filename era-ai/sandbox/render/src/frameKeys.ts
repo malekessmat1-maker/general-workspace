@@ -1,5 +1,6 @@
 import { captionLayout } from "./captionStyle.ts";
 import { transitionWindows } from "./cutTransitions.ts";
+import { kineticKey } from "./kinetic.ts";
 import type { RenderSpec } from "./types";
 
 /**
@@ -25,7 +26,7 @@ export function frameKeys(spec: RenderSpec, a: number, b: number): string[] {
       continue;
     }
     const on = caps.filter(({ s }) => f >= s[0] && f < s[1]);
-    keys.push(on.length ? JSON.stringify(on.map(({ c, i, s }) => [i, captionLayout(c, spec, f - s[0], fps, spec.width, spec.height, names)])) : "empty");
+    keys.push(on.length ? JSON.stringify(on.map(({ c, i, s }) => [i, c.style === "kinetic" ? kineticKey(c, spec, f - s[0], fps) : captionLayout(c, spec, f - s[0], fps, spec.width, spec.height, names)])) : "empty");
   }
   return keys;
 }

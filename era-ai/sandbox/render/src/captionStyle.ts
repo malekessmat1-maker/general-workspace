@@ -43,7 +43,7 @@ export function captionTopPx(spec: RenderSpec, from: number, to: number, width: 
   const base = Math.min(width, height) * (vertical ? 0.072 : 0.07);
   let top = 0;
   for (const c of spec.captions) {
-    if (c.end <= from || c.start >= to || c.style === "depth") continue; // depth captions sit up high
+    if (c.end <= from || c.start >= to || c.style === "depth" || c.style === "kinetic") continue; // depth captions sit up high; kinetic ones are placed round the speaker
     const l = look(c.style, base, isArabic(c.text, spec.language), fonts);
     const lift = c.style === "minimal" ? 0 : base * 0.4;
     const pad = c.style === "clean_block" ? l.size * 0.56 : 0;

@@ -1,6 +1,7 @@
 import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { captionLayout } from "./captionStyle";
 import { fonts } from "./fonts";
+import { KineticView } from "./Kinetic";
 import type { RenderCaption, RenderSpec } from "./types";
 
 /**
@@ -11,6 +12,10 @@ import type { RenderCaption, RenderSpec } from "./types";
  * shows in front of the words.
  */
 export function CaptionView({ caption, spec }: { caption: RenderCaption; spec: RenderSpec }) {
+  return caption.style === "kinetic" ? <KineticView caption={caption} spec={spec} /> : <LineCaption caption={caption} spec={spec} />;
+}
+
+function LineCaption({ caption, spec }: { caption: RenderCaption; spec: RenderSpec }) {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const { box, words, matte } = captionLayout(caption, spec, frame, fps, width, height, fonts);

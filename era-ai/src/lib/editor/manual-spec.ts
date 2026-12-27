@@ -36,7 +36,7 @@ import { cleanTemplate } from "../engines/kit.ts";
  * The result is normalised (pieces back to back, lengths and times consistent).
  */
 
-const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal", "word_pill", "clean_block", "highlighter", "depth"];
+const CAPTION_STYLES: readonly CaptionStyle[] = ["vu_blue", "vu_yellow", "vu_glow", "clean_pop", "karaoke", "minimal", "word_pill", "clean_block", "highlighter", "depth", "kinetic"];
 const ICONS: readonly SceneIcon[] = ["phone", "megaphone", "heart", "tag", "burst", "arrow", "star", "box"];
 const TRANSITION_TYPES: readonly TransitionKind[] = ["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"];
 const PRIMITIVES: readonly MotionPrimitive[] = ["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard"];
@@ -161,8 +161,10 @@ export function buildManualSpec(raw: unknown, base: RenderSpec, ctx: ManualConte
     const end = num(c.end, start, 24 * 3600, start + 1);
     const text = str(c.text, 200).trim();
     const words = arr(c.words, 80).filter(isObj).map((w) => ({ text: str(w.text, 60), start: num(w.start, start, end, start), end: num(w.end, start, end, end) })).filter((w) => w.text);
-    return { start, end, text, style: oneOf(c.style, CAPTION_STYLES) ?? "clean_pop", words };
+    return { start, end, text, style: oneOf(c.style, CAPTION_STYLES) ?? "clean_pop", words, ...(typeof c.accent === "string" && HEX.test(c.accent) ? { accent: c.accent } : {}) };
   }).filter((c) => c.text && c.end > c.start);
+  // Kinetic captions are beats, in order: each one's place picks its look.
+  captions.filter((c) => c.style === "kinetic").sort((a, b) => a.start - b.start).forEach((c, beat) => { c.beat = beat; });
 
   const known = new Set<string>();
   const baseByUrl = new Map<string, SceneMedia>();

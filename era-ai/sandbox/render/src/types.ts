@@ -15,7 +15,9 @@ export type CaptionStyle = "vu_blue" | "vu_yellow" | "vu_glow" | "clean_pop" | "
   // Rushes 5.1 Caption Studio styles: a pill of colour on the word being said, a calm phrase on a dark block, a highlighter.
   | "word_pill" | "clean_block" | "highlighter"
   // Rushes "Behind-Subject 3D Depth": big capitals up high, the speaker in front of them (spec.depthMattes).
-  | "depth";
+  | "depth"
+  // Placed, moving words: behind the speaker, round the head, stacked, boxed (kinetic.ts). One caption is one beat.
+  | "kinetic";
 
 /** One piece of footage in the cut, in output order. ffmpeg renders each at `zoom` (1 = no punch-in). */
 export type RenderSegment = {
@@ -67,6 +69,9 @@ export type RenderCaption = {
   style: CaptionStyle;
   /** Word timings for highlight/pop styles (from the transcript when it lines up, else spread evenly). */
   words: RenderWord[];
+  /** Kinetic captions: the colour of the key words (#RRGGBB), and which beat of the video this is (it picks the look). */
+  accent?: string;
+  beat?: number;
 };
 
 export type SceneIcon = "phone" | "megaphone" | "heart" | "tag" | "burst" | "arrow" | "star" | "box";

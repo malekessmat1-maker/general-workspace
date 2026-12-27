@@ -118,6 +118,8 @@ export const planSchema = z.object({
     // One of the 76 motion templates (engines flag "kit"); checked against the catalog when the spec is built.
     template: z.object({ id: z.string().max(60), props: z.record(z.string(), z.unknown()).optional() }).optional().catch(undefined),
   })).max(5_000).default([]),
+  // The colour of the key words in kinetic captions (#RRGGBB).
+  captionAccent: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().catch(undefined),
   notes: z.string().optional(),
   // The background music's mood ("upbeat electronic"); none, or a malformed one, means no music.
   // (Or a track Era's engine chose for the edit, by its "epoch:<timeline>/<asset>" name: lib/render/epoch-media.ts.)
@@ -164,7 +166,7 @@ export function captionStyle(template: string | undefined, kind: RenderKind): Ca
   const key = (template ?? "").toLowerCase().replace(/[^a-z]/g, "");
   const map: Record<string, CaptionStyle> = {
     vublue: "vu_blue", vuyellow: "vu_yellow", vuglow: "vu_glow", cleanpop: "clean_pop", karaoke: "karaoke", minimal: "minimal",
-    wordpill: "word_pill", cleanblock: "clean_block", highlighter: "highlighter",
+    kinetic: "kinetic", wordpill: "word_pill", cleanblock: "clean_block", highlighter: "highlighter",
     // Words behind the speaker only with the "depth" engine on (the renderer mattes the person out of the cut).
     ...(engineOn("depth") ? { depth: "depth" as const, behindthespeaker: "depth" as const } : {}),
   };
@@ -742,6 +744,9 @@ export function buildRenderSpec(input: SpecInput): RenderSpec {
     }
   }
   const visibleCaptions = captions.filter((c) => Math.round((c.end - c.start) * fps) >= MIN_FRAMES);
+  // Kinetic captions: each is a beat with its place in the order (which picks its look) and the key words' colour.
+  const accent = plan.captionAccent ?? plan.brand?.accent;
+  visibleCaptions.filter((c) => c.style === "kinetic").forEach((c, beat) => Object.assign(c, { beat, ...(accent ? { accent } : {}) }));
 
   // Scenes: motion graphics, text pops and cutaways. Caption-only edits keep only the text pops.
   const scenes: RenderScene[] = [];

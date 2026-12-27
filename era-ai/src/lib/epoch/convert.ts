@@ -117,6 +117,8 @@ type EtsItem = {
   params?: Record<string, unknown>;
   /** A clip's crop (fractions cut off each side): speaker switching frames one person. */
   transform?: { crop?: { left?: number; top?: number; right?: number; bottom?: number } };
+  /** Wide footage cut for a narrower frame: where the face is, over source time. */
+  auto_reframe?: { keys?: { time: RTime; center_x: number; center_y?: number; zoom?: number }[] } | null;
   effects?: EtsEffect[];
   transition_in?: EtsTransition | null;
   transition_out?: EtsTransition | null;
@@ -131,6 +133,8 @@ export type EtsTimeline = {
   id: string;
   title?: string;
   metadata?: { created_by?: string; notes?: string | null };
+  canvas?: { width: number; height: number };
+  assets?: { id: string; probe?: { width?: number | null; height?: number | null; rotation?: number | null } | null }[];
   tracks?: { id?: string; kind: string; enabled?: boolean; items?: EtsItem[] }[];
 };
 
@@ -321,10 +325,45 @@ function untangleText(overlays: RenderPlan["overlays"]): RenderPlan["overlays"] 
 
 type PicRun = NonNullable<RenderPlan["clips"][number]["pic"]>[number];
 
+/** How much of the footage's width the output frame shows (1: the footage isn't wider than the frame). */
+function widthShare(tl: EtsTimeline, assetId: string | undefined): number {
+  const p = tl.assets?.find((a) => a.id === assetId)?.probe;
+  const c = tl.canvas;
+  if (!p?.width || !p.height || !c?.width || !c.height) return 1;
+  const [w, h] = (p.rotation ?? 0) % 180 ? [p.height, p.width] : [p.width, p.height];
+  return Math.min(1, c.width / c.height / (w / h));
+}
+
+/** A face has to move this far (share of the frame's width) before the crop cuts to it: steadier than chasing it. */
+const REFRAME_STEP = 0.35;
+
+/**
+ * Wide footage in a narrower frame: the crop that keeps the face Epoch follows in the picture, from source second
+ * `from` to `to`. Held still while the face stays near it (a locked-off shot), cut to its new place when it leaves.
+ */
+function faceCrops(v: EtsItem, from: number, to: number, share: number): { from: number; crop?: [number, number, number, number] }[] {
+  const keys = (v.auto_reframe?.keys ?? []).map((k) => ({ t: sec(k.time), x: k.center_x })).filter((k) => Number.isFinite(k.t) && Number.isFinite(k.x)).sort((a, b) => a.t - b.t);
+  if (share > 0.99 || !keys.length) return [{ from }];
+  const inside = keys.filter((k) => k.t >= from - 0.5 && k.t <= to + 0.5);
+  const use = inside.length ? inside : [keys.reduce((a, b) => (Math.abs(b.t - from) < Math.abs(a.t - from) ? b : a))];
+  const spans: { from: number; xs: number[] }[] = [{ from, xs: [use[0].x] }];
+  for (const k of use.slice(1)) {
+    const cur = spans.at(-1)!;
+    const mid = [...cur.xs].sort((a, b) => a - b)[cur.xs.length >> 1];
+    if (Math.abs(k.x - mid) > share * REFRAME_STEP && k.t - cur.from >= 1 && to - k.t >= 1) spans.push({ from: k.t, xs: [k.x] });
+    else cur.xs.push(k.x);
+  }
+  return spans.map((s) => {
+    const x = [...s.xs].sort((a, b) => a - b)[s.xs.length >> 1];
+    const left = Math.round(Math.min(1 - share, Math.max(0, x - share / 2)) * 1e4) / 1e4;
+    return { from: s.from, crop: [left, 0, Math.max(0, Math.round((1 - share - left) * 1e4) / 1e4), 0] };
+  });
+}
+
 /** The picture runs over cut clip `c` (timeline order): every footage clip that overlaps it, from where it starts,
  * cropped like it. None when the picture is simply `c`'s own footage. Only clips of the same footage count (Era
  * renders one main footage; another camera's clip leaves `c`'s own picture there). */
-function pictureOf(c: EtsItem, footage: EtsItem[]): PicRun[] | undefined {
+function pictureOf(c: EtsItem, footage: EtsItem[], share: number): PicRun[] | undefined {
   const t0 = sec(c.timeline_start), t1 = t0 + (sec(c.source_out) - sec(c.source_in));
   const runs: PicRun[] = [];
   for (const v of footage) {
@@ -336,7 +375,12 @@ function pictureOf(c: EtsItem, footage: EtsItem[]): PicRun[] | undefined {
     const crop = k && [k.left, k.top, k.right, k.bottom].some((x) => (x ?? 0) > 0)
       ? ([k.left ?? 0, k.top ?? 0, k.right ?? 0, k.bottom ?? 0].map((x) => Math.min(0.95, Math.max(0, x))) as [number, number, number, number])
       : undefined;
-    runs.push({ at: round(a - t0), src_in: round(sec(v.source_in) + (a - v0)), ...(crop ? { crop } : {}) });
+    const from = round(sec(v.source_in) + (a - v0));
+    if (crop) runs.push({ at: round(a - t0), src_in: from, crop });
+    else {
+      const upto = from + (Math.min(t1, v1) - a);
+      for (const f of faceCrops(v, from, upto, share)) runs.push({ at: round(a - t0 + (f.from - from)), src_in: round(f.from), ...(f.crop ? { crop: f.crop } : {}) });
+    }
   }
   runs.sort((x, y) => x.at - y.at);
   const own = runs.length === 1 && runs[0].at === 0 && !runs[0].crop && Math.abs(runs[0].src_in - sec(c.source_in)) < 0.02;
@@ -426,7 +470,7 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     const srcIn = sec(c.source_in), srcOut = sec(c.source_out);
     if (!(srcOut > srcIn)) continue;
     const { speed, ramp } = speedOf(c);
-    const pic = speed === 1 && !ramp ? pictureOf(c, clips) : undefined;
+    const pic = speed === 1 && !ramp ? pictureOf(c, clips, widthShare(tl, c.asset_ref)) : undefined;
     // Era plays 0.25–4×: a speed outside that is held to it (the source stays exactly what Epoch chose)
     const playAt = Math.round(Math.min(4, Math.max(0.25, speed)) * 1000) / 1000;
     planClips.push({ in: round(srcIn), out: round(srcOut), ...(pic ? { pic } : {}), ...(playAt !== 1 ? { speed: playAt } : {}) });

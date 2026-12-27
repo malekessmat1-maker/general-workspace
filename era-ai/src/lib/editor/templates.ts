@@ -31,6 +31,7 @@ export const CAPTION_STYLE_OPTIONS: { id: CaptionStyle; label: string }[] = [
   { id: "vu_glow", label: "Glow" },
   { id: "karaoke", label: "Karaoke" },
   { id: "minimal", label: "Minimal" },
+  { id: "kinetic", label: "Kinetic type" },
 ];
 
 /** The Caption Studio styles from Rushes, offered in the editor with its engine controls (NEXT_PUBLIC_ERA_ENGINES "editor"). */

@@ -50,4 +50,6 @@ export type ReferenceStyle = {
   captions?: { color?: string; highlight?: string; uppercase?: boolean; size?: number } | null;
   colours?: { saturation?: number; warmth?: number };
   zoomsPerMinute?: number;
+  /** The reference's words are placed, moving type (kinetic typography), and the colour of its key words. */
+  kinetic?: { accent: string | null };
 };

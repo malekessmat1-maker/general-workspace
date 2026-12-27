@@ -8,7 +8,8 @@ import { aspectFromPrompt, parsePlan } from "../render/spec.ts";
 import { isLaunchRequest, LAUNCH_STYLES } from "../render/launch.ts";
 import type { EpochMyStyle } from "./client.ts";
 import type { ReferenceOutcome, ReferenceStyle } from "../claude/reference.ts";
-import { dnaEditFields, withCaptionTemplate, type DnaEdit } from "./dna-map.ts";
+import { dnaEditFields, ownWords, withCaptionTemplate, type DnaEdit } from "./dna-map.ts";
+import { wantsKinetic, withKineticType } from "../render/kinetic-plan.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -103,6 +104,7 @@ export function referenceStyleSummary(learned: NonNullable<EpochMyStyle["learned
           size: num(caps.font_size),
         }
       : null,
+    ...(prof.kinetic && typeof prof.kinetic === "object" ? { kinetic: { accent: typeof (prof.kinetic as Record<string, unknown>).accent === "string" ? String((prof.kinetic as Record<string, unknown>).accent) : null } } : {}),
     colours: { saturation: num(grade.saturation), warmth: num(grade.warmth) },
     zoomsPerMinute: Math.round(zooms * 100) / 100,
   };
@@ -429,7 +431,12 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
       }
       try {
         const { asset, edit, broll, reference, dna } = await planExport(job);
-        const plan = withCaptionTemplate(planFromTimeline(edit.timeline, broll), dna?.captionTemplate);
+        const made = planFromTimeline(edit.timeline, broll);
+        // Placed, moving type: learned from the reference, or asked for in words. It wins over the DNA's caption look.
+        const kinetic = reference?.referenceStyle?.kinetic;
+        const plan = kinetic || wantsKinetic(ownWords(job.input.prompt))
+          ? withKineticType(made, kinetic?.accent ?? dna?.brand?.accent, transcriptFromText(job.input.transcript ?? "")?.segments.flatMap((g) => g.words) ?? [])
+          : withCaptionTemplate(made, dna?.captionTemplate);
         if (!plan.clips.length) throw new EpochError(422, "empty_plan", "Epoch's edit used none of the footage.");
         // Never store a plan Era's renderer can't read: the other planner takes the edit instead.
         if (!parsePlan(JSON.stringify(plan)).ok) throw new EpochError(422, "unreadable_plan", "Epoch's edit isn't one Era's renderer can read.");

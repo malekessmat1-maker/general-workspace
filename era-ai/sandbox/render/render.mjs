@@ -947,7 +947,7 @@ async function prepare(spec, cutFile) {
   }
   // The media, the music and the voiceover download at once (the music used to wait for the whole render).
   await Promise.all([fetchMedia(spec, path.join(PREP, "public")), fetchLaunchLogo(spec, path.join(PREP, "public")), fetchMusic(spec), fetchVoiceover(spec), fetchSfx(spec),
-    videoFile ? withFaces(spec, path.join(PREP, "public", videoFile)) : null, videoFile ? withMattes(spec, path.join(PREP, "public", videoFile), path.join(PREP, "public")) : null]);
+    videoFile ? withPerson(spec, path.join(PREP, "public", videoFile), path.join(PREP, "public")) : null]);
   await writeFile(path.join(PREP, "spec.json"), JSON.stringify({ spec, videoFile }));
   // How many frames Chrome will actually draw (the overlay's distinct looks, or every frame without footage), so
   // Era Box can tell a cheap render (drawn whole, at once) from a heavy one (split across containers).
@@ -956,9 +956,13 @@ async function prepare(spec, cutFile) {
   mark("media");
 }
 
+/** Kinetic type is placed round the speaker: it needs the faces, then the matte of the person for words behind them. */
+const isKinetic = (spec) => spec.captions.some((c) => c.style === "kinetic");
+const wantsMatte = (spec) => spec.captions.some((c) => c.style === "depth" || c.style === "kinetic");
+
 /** spec.faces from the cut, when the server asked to keep text off faces (spec.avoidFaces). Never fails a render. */
 async function withFaces(spec, cutFile) {
-  if (!spec.avoidFaces || spec.faces) return;
+  if (!(spec.avoidFaces || isKinetic(spec)) || spec.faces) return;
   try {
     const track = await scanFaces(await ffmpegPath(), cutFile);
     if (track) spec.faces = track;
@@ -970,7 +974,7 @@ async function withFaces(spec, cutFile) {
 
 /** The person's mattes for "depth" captions (src/depth.mjs). Never fails a render: without them they're drawn in front. */
 async function withMattes(spec, cutFile, publicDir) {
-  if (spec.depthMattes || !spec.captions.some((c) => c.style === "depth")) return;
+  if (spec.depthMattes || !wantsMatte(spec)) return;
   try {
     const made = await makeDepthMattes(spec, await ffmpegPath(), cutFile, publicDir);
     mark(`depth mattes (${made})`);
@@ -978,6 +982,14 @@ async function withMattes(spec, cutFile, publicDir) {
     spec.depthMattes = { fps: 15, spans: [] };
     console.error(`era-render: depth mattes skipped (${(e?.message ?? String(e)).slice(0, 200)})`);
   }
+}
+
+/** Faces and mattes: at once, except that kinetic type decides which beats need a matte from where the faces are. */
+async function withPerson(spec, cutFile, publicDir) {
+  if (!isKinetic(spec)) return Promise.all([withFaces(spec, cutFile), withMattes(spec, cutFile, publicDir)]);
+  await withFaces(spec, cutFile);
+  spec.faces ??= { fps: 2, boxes: [] };
+  await withMattes(spec, cutFile, publicDir);
 }
 
 /**
@@ -1000,11 +1012,11 @@ async function prepareWhole(spec, footageFn, drawn, { local = env.ERA_LOCAL === 
   // Keeping text off faces needs the cut before Chrome draws (the face track places the text): cut first, then draw,
   // all here (no helpers, which would draw without the track).
   // Depth captions likewise need the person's matte from the cut.
-  const wantsFaces = spec.avoidFaces && !spec.faces;
-  const wantsMattes = !spec.depthMattes && spec.captions.some((c) => c.style === "depth");
+  const wantsFaces = (spec.avoidFaces || isKinetic(spec)) && !spec.faces;
+  const wantsMattes = !spec.depthMattes && wantsMatte(spec);
   if (spec.hasFootage && (wantsFaces || wantsMattes)) {
     const cutFile = await footageFn(Promise.resolve());
-    await Promise.all([withFaces(spec, cutFile), withMattes(spec, cutFile, path.join(PREP, "public"))]);
+    await withPerson(spec, cutFile, path.join(PREP, "public"));
     if (spec.avoidFaces && !spec.faces) spec.faces = { fps: 2, boxes: [] };  // looked, found nothing readable: don't look again
     spec.depthMattes ??= { fps: 15, spans: [] };
     return prepareWhole(spec, async () => cutFile, drawn, { local });
