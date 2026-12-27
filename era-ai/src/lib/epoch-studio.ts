@@ -1,27 +1,35 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { getAccount } from "@/lib/account";
+import { epochAuthHeaders } from "@/lib/epoch/auth";
+import { onCloudflareRuntime, studioAccess, studioSwitchOn, type StudioAccess } from "@/lib/epoch-studio-gate";
 
 /**
  * Epoch Studio: a local test bench that sends a recording to Epoch's own production pipeline (POST /v1/productions)
- * and shows the finished video. Off unless ERA_EPOCH_STUDIO=1, and refused on any deployed build (Vercel or
- * Cloudflare), so it can only run on a developer's machine next to a local Epoch server.
+ * and shows the finished video. Needs a signed-in user always; then off unless ERA_EPOCH_STUDIO=1, and refused on any
+ * deployed build (Vercel or Cloudflare, detected from the env and from the runtime: see lib/epoch-studio-gate.ts), so
+ * it can only run on a developer's machine next to a local Epoch server.
  */
 export function studioEnabled(): boolean {
-  if (process.env.ERA_EPOCH_STUDIO !== "1") return false;
-  if (process.env.VERCEL || process.env.ERA_TARGET === "cloudflare" || process.env.CF_PAGES) return false;
-  return Boolean(process.env.EPOCH_API_URL?.trim() && process.env.EPOCH_SERVICE_TOKEN?.trim());
+  return studioSwitchOn(process.env, onCloudflareRuntime());
+}
+
+/** The signed-in check, then the off-switch, for the page and the API routes. */
+export async function studioRequestAccess(): Promise<StudioAccess> {
+  const account = await getAccount().catch(() => null);
+  return studioAccess(Boolean(account), process.env, onCloudflareRuntime());
 }
 
 const STUDIO_USER = "epoch-studio-local";
 
-function cfg() {
+async function cfg() {
   const base = process.env.EPOCH_API_URL!.trim().replace(/\/+$/, "");
-  const headers = { Authorization: `Bearer ${process.env.EPOCH_SERVICE_TOKEN!.trim()}`, "x-epoch-user": STUDIO_USER };
+  const headers = await epochAuthHeaders(STUDIO_USER, { token: process.env.EPOCH_SERVICE_TOKEN!.trim() });
   return { base, headers };
 }
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
-  const { base, headers } = cfg();
+  const { base, headers } = await cfg();
   return fetch(`${base}${path}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) }, cache: "no-store" });
 }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAuthorized } from "@/lib/cron-auth";
 import { finishInstagramReel } from "@/lib/social/api";
 import { isPlatform } from "@/lib/social/platforms";
 import { publishNow } from "@/lib/social/publish";
@@ -11,10 +12,12 @@ type Due = { id: string; user_ref: string; platform: string; render_id: string; 
 
 /**
  * Called every 5 minutes by Convex (convex/socialDue.ts). Publishes scheduled posts whose time has come and finishes
- * Instagram Reels the platform was processing. Needs no secret: it only acts on posts customers already queued, each
- * claimed in Convex first so overlapping runs don't post twice, and does nothing when nothing is due.
+ * Instagram Reels the platform was processing. Each post is claimed in Convex first so overlapping runs don't post twice.
+ * Needs `Authorization: Bearer <CRON_SECRET>` (SEC-03 L2): without it anyone could make it run. Convex sends the same
+ * secret, so CRON_SECRET must be set in both the Next.js and the Convex environment.
  */
-export async function POST() {
+export async function POST(req: Request) {
+  if (!cronAuthorized(req)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!offered().length) return NextResponse.json({ done: 0 });
   let due: Due[] = [];
   try {

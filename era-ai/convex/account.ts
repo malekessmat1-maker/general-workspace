@@ -13,9 +13,11 @@ import { fail, nowIso, rowJson } from "./lib/util";
 
 type Ctx = QueryCtx | MutationCtx;
 
+/** The signed-in customer. Nobody once the account is deleted: a page that is still open holds a valid sign-in for a while. */
 async function me(ctx: Ctx): Promise<Doc<"users"> | null> {
   const id = await getAuthUserId(ctx);
-  return id ? await ctx.db.get(id) : null;
+  const u = id ? await ctx.db.get(id) : null;
+  return u && !u.deleted_at ? u : null;
 }
 async function requireMe(ctx: Ctx) {
   const u = await me(ctx);

@@ -1,0 +1,225 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Fingerprint } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { ChoiceGroup } from "@/components/ui/Choice";
+import { MyMedia, useOwnMedia } from "./MyMedia";
+import { ReferencePicker } from "./ReferencePicker";
+import { Dropzone, unheard, useUploads } from "./Uploads";
+import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
+import { whichFilm } from "./likethis";
+import { saysShape, shapeIn } from "./shapes";
+import { inShort, says } from "./styles";
+
+const upright = (files: { tall?: boolean }[]) => files.length > 0 && files.every((f) => f.tall);
+
+const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
+const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
+
+/** Autopilot: footage, a few words, start. The files upload while the customer is still writing. */
+export function NewEdit() {
+  const router = useRouter();
+  const up = useUploads();
+  const own = useOwnMedia();
+  const [prompt, setPrompt] = useState("");
+  const [aspect, setAspect] = useState<string>("9:16");
+  const [pressed, setPressed] = useState(false); // they chose a shape themselves: what they wrote does not move it any more
+  const [style, setStyle] = useState("auto");
+  const [styles, setStyles] = useState<Style[] | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
+  const [example, setExample] = useState(false); // the form for an example film is open
+  const [offered, setOffered] = useState(false); // example films can be used here
+  const [rested, setRested] = useState(""); // what was written when they stopped typing
+  const [without, setWithout] = useState<string | null>(null); // words they want to go on with although no example is there
+  const [stopped, setStopped] = useState(false); // they pressed the button and were asked for the example instead
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef("");
+  const restored = useRef(false);
+  const { setItems } = up;
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const d = readDraft();
+      if (d) {
+        setPrompt(d.prompt);
+        setAspect(d.aspect);
+        setPressed(![null, d.aspect].includes(shapeIn(d.prompt, upright(d.files)))); // another one than they wrote: chosen by hand
+        setStyle(d.style);
+        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall, sound: f.sound })));
+      }
+      restored.current = true;
+    }, 0);
+    void engine<Style[]>("styles").then((r) => setStyles(r.ok ? r.data.filter((s) => s.enabled && says(s).length) : []));
+    return () => clearTimeout(t);
+  }, [setItems]);
+
+  // "always" is not one of the styles to choose from: it counts for all of them
+  const every = styles?.find((s) => s.every_film);
+  const mine = styles?.filter((s) => !s.every_film) ?? [];
+  const picked = style === "auto" || style === "none" || !styles || mine.some((s) => s.profile_id === style) ? style : "auto"; // it was deleted meanwhile
+  const starts = picked === "auto" ? mine.find((s) => s.for_new_films) : mine.find((s) => s.profile_id === picked);
+
+  // "Edit my video like this." with nothing to look at: ask before a film is made that cannot be what they meant
+  const words = prompt.trim();
+  const which = reference || without === words ? null : whichFilm(words, offered);
+  // "a wide video for YouTube", written while the shape still stands on Tall
+  const written = pressed ? null : shapeIn(words, upright(up.items));
+  const shape = written ?? aspect;
+  useEffect(() => {
+    const t = setTimeout(() => setRested(words), 800);
+    return () => clearTimeout(t);
+  }, [words]);
+  const canFollow = useCallback(() => setOffered(true), []);
+
+  const ready = up.items.filter((i) => i.state === "ready");
+  const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
+  useEffect(() => {
+    if (!restored.current) return;
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect: shape, style: picked });
+  }); // cheap, and always the latest
+
+  // photos dropped among the videos are pictures to show, not footage to cut
+  function sort(files: File[]) {
+    const photos = own.list && own.list !== "off" ? files.filter(isPhoto) : [];
+    if (photos.length) own.choose((all) => [...all, ...photos]);
+    const videos = files.filter((f) => !photos.includes(f));
+    if (videos.length) up.add(videos);
+  }
+
+  function start(e: FormEvent) {
+    e.preventDefault();
+    if (starting) return;
+    if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
+    if (unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
+    if (which) {
+      setRested(words);
+      setStopped(true);
+      setError(which.arabic ? "اختار المثال الأول، أو كمّل من غيره." : "Choose the example first, or go on without one.");
+      return;
+    }
+    void make();
+  }
+
+  function addExample() {
+    setExample(true);
+    setError(null);
+    document.getElementById("reference-title")?.scrollIntoView({ block: "center" });
+  }
+
+  function goOn() {
+    setWithout(words);
+    setError(null);
+    if (stopped && ready.length && !moving) void make();
+  }
+
+  async function make() {
+    setStarting(true);
+    setError(null);
+    key.current ||= crypto.randomUUID();
+    const r = await engine<{ project: Project }>("projects", "POST", {
+      upload_ids: ready.map((i) => i.uploadId), instruction: words, aspect_ratio: shape, client_key: key.current,
+      ...(picked === "none" ? { dna_mode: "none" } : picked === "auto" ? {} : { dna_profile_id: picked }),
+      ...(reference ? { reference_id: reference } : {}),
+    });
+    if (r.ok) {
+      saveDraft(null);
+      restored.current = false;
+      router.push(`/genesis/${r.data.project.project_id}`);
+      return;
+    }
+    setStarting(false);
+    if (r.status === 404) {
+      setItems([]);
+      setError("These uploads are no longer on the server (they are kept for a day). Add your videos again.");
+    } else setError(r.error);
+  }
+
+  return (
+    <form onSubmit={start} className="grid gap-10 lg:grid-cols-12" aria-labelledby="new-title">
+      <div className="lg:col-span-7">
+        <h1 id="new-title" className="t-h2">Footage in.</h1>
+        <div className="mt-6">
+          <Dropzone items={up.items} onAdd={sort} onRemove={up.remove} onRetry={up.retry} disabled={starting} photos={Boolean(own.list && own.list !== "off")} />
+          <div className="mt-3 text-sm text-muted" data-testid="needs-speech">
+            <p>Era edits videos in which somebody speaks. Films without speech come later.</p>
+            <p lang="ar" dir="rtl">لازم حد يكون بيتكلم في الفيديو. الأفلام من غير كلام جاية بعدين.</p>
+          </div>
+        </div>
+        {own.list && own.list !== "off" ? (
+          <section aria-labelledby="own-title" className="mt-8">
+            <h2 id="own-title" className="t-label text-muted">Your own pictures (optional)</h2>
+            <p className="mb-3 mt-1 text-sm text-muted">Photos and clips Era can show at the moment you talk about them.</p>
+            <MyMedia own={own} compact disabled={starting} />
+          </section>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-8 lg:col-span-5">
+        <div>
+          <label htmlFor="prompt" className="t-label block text-muted">What do you want?</label>
+          <textarea
+            id="prompt" rows={3} maxLength={2000} dir="auto" value={prompt} disabled={starting} onChange={(e) => setPrompt(e.target.value)} placeholder="Make it fire"
+            className="mt-3 block w-full rounded-[var(--radius-md)] border border-line-strong bg-raised p-4 text-lg placeholder:text-muted"
+          />
+          <div className="mt-3 flex flex-wrap gap-2" aria-label="Ideas">
+            {IDEAS.map((t) => (
+              <button key={t} type="button" dir="auto" onClick={() => setPrompt(t)} className="min-h-9 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong hover:bg-surface">{t}</button>
+            ))}
+          </div>
+          {which && rested === words ? (
+            <div role="status" dir={which.arabic ? "rtl" : "ltr"} lang={which.arabic ? "ar" : "en"} className="mt-4 rounded-[var(--radius-md)] border border-line-strong bg-surface p-4" data-testid="which-film">
+              <p>{which.ask}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {offered ? <Button variant="outline" type="button" disabled={starting} onClick={addExample}>{which.add}</Button> : null}
+                <Button variant="ghost" type="button" disabled={starting} onClick={goOn}>{which.without}</Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div>
+          <ChoiceGroup legend="Shape" options={SHAPES} value={shape as (typeof SHAPES)[number]["id"]} onChange={(s) => { setPressed(true); setAspect(s); }} />
+          {written && rested === words ? <p role="status" dir="auto" className="field-hint" data-testid="shape-as-written">{saysShape(written, words)}</p> : null}
+        </div>
+
+        {styles === null ? null : mine.length ? (
+          <div>
+            <label htmlFor="style" className="t-label block text-muted">Your style</label>
+            <select id="style" value={picked} disabled={starting} onChange={(e) => setStyle(e.target.value)} className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3">
+              <option value="auto">The one that fits (automatic)</option>
+              {mine.map((s) => <option key={s.profile_id} value={s.profile_id}>{s.name}</option>)}
+              <option value="none">No style, surprise me</option>
+            </select>
+            {starts ? <p className="field-hint" data-testid="starts-from">Starts from <bdi>{starts.name}</bdi>: <bdi>{inShort(starts)}</bdi></p> : null}
+            {every && picked !== "none" ? <p className="field-hint" data-testid="in-every-edit">In every edit: <bdi>{inShort(every)}</bdi></p> : null}
+            <p className="field-hint">{picked === "none" ? "Nothing you saved is used for this edit." : "What you write above always wins over your style."}</p>
+          </div>
+        ) : (
+          <div className="rounded-[var(--radius-lg)] border border-line p-5">
+            <p className="flex items-center gap-2 font-medium"><Fingerprint aria-hidden className="size-4" /> Make it yours first</p>
+            <p className="mt-1 text-sm text-muted">Pick between short clips made from this video. About two minutes, and every edit after that starts from your taste.</p>
+            <Button
+              variant="outline" className="mt-4" disabled={!ready.length || starting}
+              onClick={() => router.push(`/genesis/style?from=${encodeURIComponent(ready[0].uploadId!)}`)}
+            >
+              Take the style test
+            </Button>
+            {ready.length ? null : <p className="field-hint">Add a video first: the examples are made from it.</p>}
+          </div>
+        )}
+
+        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} disabled={starting} />
+
+        <div>
+          <Button type="submit" size="lg" disabled={starting || moving || !ready.length} aria-busy={starting} arrow className="w-full">
+            {starting ? "Starting" : moving ? "Uploading your video" : "Make my edit"}
+          </Button>
+          {error ? <p role="alert" dir="auto" className="field-error">{error}</p> : null}
+        </div>
+      </div>
+    </form>
+  );
+}

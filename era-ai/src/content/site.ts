@@ -38,8 +38,9 @@ export const business = {
 /** How taxes are stated wherever prices are. */
 export const TAX_NOTE = "Prices in USD; any applicable taxes are shown at checkout.";
 
-/** Shown where the legal name or address is required but not set yet. */
-export const legalPlaceholder = { owner: "[Legal name]", address: "[Business address]" } as const;
+/** Who sells, for the foot of every page: what is not set yet is left out, never shown as a gap. */
+export const sellerLine = (b: { tradingName: string; owner: string | null; address: string | null } = business) =>
+  [b.tradingName, b.owner, b.address].filter(Boolean).join(" · ");
 
 /**
  * The top navigation: the all-in-one Studio first, then each tool on its own, then prices. `hint` is the one line the

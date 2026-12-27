@@ -1,5 +1,5 @@
 import "server-only";
-import { del, get, head, put } from "@vercel/blob";
+import { del, get, head, list, put } from "@vercel/blob";
 import type { StorageDriver } from "./types";
 
 /** Vercel Blob (private store). Browsers upload directly via /api/uploads/blob client tokens. */
@@ -38,5 +38,15 @@ export const blobDriver: StorageDriver = {
   },
   async remove(keys) {
     if (keys.length) await del([...keys]);
+  },
+  async list(prefix) {
+    const keys: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({ prefix, cursor, limit: 1000 });
+      keys.push(...page.blobs.map((b) => b.pathname));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return keys;
   },
 };

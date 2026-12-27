@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
-import { rateLimit } from "./rate-limit";
+import { clientIp, rateLimit } from "./rate-limit";
 import { siteUrl } from "./site";
 
-export function clientIp(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for");
-  return fwd?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
-}
+export { clientIp };
 
 export function jsonError(status: number, message: string, extra?: Record<string, unknown>) {
   return NextResponse.json({ error: message, ...extra }, { status });
 }
 
-/** Returns a 429 response when the caller exceeds the limit, otherwise null. */
-export function limit(req: Request, bucket: string, max: number, windowMs = 60_000) {
-  const { ok, retryAfter } = rateLimit(`${bucket}:${clientIp(req)}`, max, windowMs);
+/**
+ * Returns a 429 response when the caller exceeds the limit, otherwise null. Signed-in callers are counted by `who`
+ * (their account), so that people who share an address do not use up each other's requests.
+ */
+export function limit(req: Request, bucket: string, max: number, windowMs = 60_000, who?: string) {
+  const { ok, retryAfter } = rateLimit(`${bucket}:${who ? `account:${who}` : clientIp(req)}`, max, windowMs);
   if (ok) return null;
   return NextResponse.json(
     { error: "Too many requests. Please wait a moment and try again." },

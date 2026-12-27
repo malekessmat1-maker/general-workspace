@@ -6,6 +6,7 @@ import { renderNotInstalled } from "@/lib/render/supabase-store";
 import type { RenderSpec } from "../../../../../sandbox/render/src/types";
 import { isRowId } from "@/lib/ids";
 import { brollIndex } from "@/lib/claude/broll";
+import { browserMediaUrl, customerCredit } from "@/lib/media/proxy";
 
 export const maxDuration = 60;
 
@@ -36,7 +37,9 @@ export async function GET(req: Request) {
           void _key;
           return { ...s, media: { ...media, url: `/api/claude/footage?jobId=${encodeURIComponent(r.brollJobId)}&broll=${n}` } };
         }
-        return !s.media.url && s.media.key ? { ...s, media: { ...s.media, url: asset(s.media.key) } } : s;
+        if (!s.media.url && s.media.key) return { ...s, media: { ...s.media, url: asset(s.media.key), credit: customerCredit(s.media.credit) } };
+        // AI images play through Era's media proxy, credited without a vendor or model name (EPOCH-9 P0-6)
+        return { ...s, media: { ...s.media, url: browserMediaUrl(s.media.url), credit: customerCredit(s.media.credit) } };
       }),
     };
     return NextResponse.json(

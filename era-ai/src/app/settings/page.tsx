@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { ConnectAiApps } from "@/components/account/ConnectAiApps";
+import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { EpochLearning } from "@/components/account/EpochLearning";
 import { BrandKitPanel } from "@/components/account/BrandKitPanel";
 import { MyStylePanel } from "@/components/account/MyStylePanel";
@@ -45,6 +46,7 @@ import { mcpEnabled } from "@/lib/api-keys";
 import { cn } from "@/lib/cn";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 import { formatDate } from "@/lib/format";
+import { genesisFor } from "@/lib/genesis/manage";
 import { myApiKeys, myOrders } from "@/lib/data";
 
 export const metadata: Metadata = {
@@ -341,17 +343,23 @@ export default async function SettingsPage({
               >
                 <SignOutEverywhere />
               </Panel>
-              <Panel
-                title="Delete account"
-                lead="We’ll remove your account, projects and uploaded footage."
-              >
-                <a
-                  className="text-sm font-medium text-danger underline underline-offset-4"
-                  href={`mailto:${site.contactEmail}?subject=${encodeURIComponent("Delete my Era AI account")}&body=${encodeURIComponent(`Please delete the account for ${account.email}.`)}`}
+              {genesisFor(account) ? (
+                <Panel title="Delete account">
+                  <DeleteAccount />
+                </Panel>
+              ) : (
+                <Panel
+                  title="Delete account"
+                  lead="We’ll remove your account, projects and uploaded footage."
                 >
-                  Request account deletion
-                </a>
-              </Panel>
+                  <a
+                    className="text-sm font-medium text-danger underline underline-offset-4"
+                    href={`mailto:${site.contactEmail}?subject=${encodeURIComponent("Delete my Era AI account")}&body=${encodeURIComponent(`Please delete the account for ${account.email}.`)}`}
+                  >
+                    Request account deletion
+                  </a>
+                </Panel>
+              )}
             </>
           )}
 

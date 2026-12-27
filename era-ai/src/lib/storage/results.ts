@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetFiles } from "./forget";
 import { storageFor } from "./index";
 
 /**
@@ -11,4 +12,9 @@ export async function removeStored(userId: string, keys: readonly string[]): Pro
   if (!own.length) return 0;
   await Promise.all(storageFor().map((d) => d.remove(own).catch((err) => console.error(`[storage] ${d.name} delete failed:`, (err as Error).message))));
   return own.length;
+}
+
+/** Every stored file of a customer who deleted their account; false when something could not be removed (logged). */
+export async function removeAllStored(userId: string): Promise<boolean> {
+  return (await forgetFiles(userId, storageFor())).length === 0;
 }

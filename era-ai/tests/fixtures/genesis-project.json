@@ -1,0 +1,817 @@
+{
+ "aspect_ratio": "9:16",
+ "audio": [
+  {
+   "end": 60.367,
+   "kind": "source",
+   "start": 0.0
+  },
+  {
+   "end": 3.002,
+   "kind": "sfx",
+   "start": 2.892
+  },
+  {
+   "end": 3.573,
+   "kind": "sfx",
+   "start": 3.293
+  },
+  {
+   "end": 5.902,
+   "kind": "sfx",
+   "start": 5.792
+  },
+  {
+   "end": 7.607,
+   "kind": "sfx",
+   "start": 7.327
+  },
+  {
+   "end": 19.54,
+   "kind": "sfx",
+   "start": 19.26
+  },
+  {
+   "end": 23.207,
+   "kind": "sfx",
+   "start": 22.927
+  },
+  {
+   "end": 26.207,
+   "kind": "sfx",
+   "start": 25.927
+  },
+  {
+   "end": 26.335,
+   "kind": "sfx",
+   "start": 26.225
+  },
+  {
+   "end": 32.373,
+   "kind": "sfx",
+   "start": 32.093
+  },
+  {
+   "end": 40.973,
+   "kind": "sfx",
+   "start": 40.693
+  },
+  {
+   "end": 45.135,
+   "kind": "sfx",
+   "start": 45.025
+  },
+  {
+   "end": 49.067,
+   "kind": "sfx",
+   "start": 47.467
+  },
+  {
+   "end": 50.29,
+   "kind": "sfx",
+   "start": 49.19
+  },
+  {
+   "end": 56.102,
+   "kind": "sfx",
+   "start": 55.992
+  },
+  {
+   "end": 58.64,
+   "kind": "sfx",
+   "start": 58.36
+  }
+ ],
+ "cancel_requested": false,
+ "captions": [
+  {
+   "end": 4.492,
+   "preset": "pop_bold",
+   "start": 3.473,
+   "text": "three years ago I"
+  },
+  {
+   "end": 5.452,
+   "preset": "pop_bold",
+   "start": 4.513,
+   "text": "quit my job to"
+  },
+  {
+   "end": 6.492,
+   "preset": "pop_bold",
+   "start": 5.473,
+   "text": "roast coffee in my"
+  }
+ ],
+ "checkpoints": {},
+ "created_at": 1797744702.209,
+ "creative_brief": {
+  "axes_used": {
+   "caption_loudness": 0.0,
+   "cinematic": 0.0,
+   "energy": 0.9,
+   "graphics": 0.0,
+   "minimalism": 0.0,
+   "music": 0.0,
+   "pace": 0.6,
+   "warmth": 0.0
+  },
+  "black_covered": [],
+  "dna_source": "no DNA profile (neutral taste)",
+  "editor_notes": [
+   "punch-ins: 9 on key words, 8 light",
+   "cold open: \u201cThe first thing you need is not money.\u201d",
+   "hook: THE FIRST THING YOU NEED IS NOT MONEY",
+   "motion pack: look_punchy_social at 0.0s",
+   "motion pack: progress_bar_top at 0.0s",
+   "motion pack: hook_headline_box at 0.0s",
+   "motion pack: emoji_burst at 2.9s",
+   "motion pack: emoji_burst at 5.8s",
+   "motion pack: counter_stat at 49.2s",
+   "motion pack: popup_keyword_stamp at 56.0s",
+   "motion pack: popup_keyword_stamp at 19.4s",
+   "motion pack: sticker_emoji_pop at 26.2s"
+  ]
+ },
+ "deleted_at": null,
+ "dna_profile_id": null,
+ "error": null,
+ "graphics": [
+  {
+   "end": 60.366,
+   "kind": "motion_graphics",
+   "name": "progress_bar",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "motion_graphics",
+   "name": "hook_box0",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "motion_graphics",
+   "name": "hook_acc2",
+   "start": 0.36
+  },
+  {
+   "end": 2.6,
+   "kind": "motion_graphics",
+   "name": "hook_box1",
+   "start": 0.0
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark0",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark1",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark2",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark3",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark4",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark5",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark6",
+   "start": 2.9
+  },
+  {
+   "end": 3.4,
+   "kind": "motion_graphics",
+   "name": "ed1_spark7",
+   "start": 2.9
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark0",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark1",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark2",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark3",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark4",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark5",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark6",
+   "start": 5.793
+  },
+  {
+   "end": 6.293,
+   "kind": "motion_graphics",
+   "name": "ed2_spark7",
+   "start": 5.793
+  },
+  {
+   "end": 51.597,
+   "kind": "motion_graphics",
+   "name": "ed3_count",
+   "start": 49.197
+  },
+  {
+   "end": 51.597,
+   "kind": "motion_graphics",
+   "name": "ed3_bar",
+   "start": 49.497
+  },
+  {
+   "end": 57.767,
+   "kind": "motion_graphics",
+   "name": "ed4_shadow",
+   "start": 55.997
+  },
+  {
+   "end": 57.767,
+   "kind": "motion_graphics",
+   "name": "ed4_block",
+   "start": 55.997
+  },
+  {
+   "end": 56.447,
+   "kind": "motion_graphics",
+   "name": "ed4_flash",
+   "start": 56.197
+  },
+  {
+   "end": 21.027,
+   "kind": "motion_graphics",
+   "name": "pop1_shadow",
+   "start": 19.427
+  },
+  {
+   "end": 21.027,
+   "kind": "motion_graphics",
+   "name": "pop1_block",
+   "start": 19.427
+  },
+  {
+   "end": 19.877,
+   "kind": "motion_graphics",
+   "name": "pop1_flash",
+   "start": 19.627
+  },
+  {
+   "end": 26.837,
+   "kind": "motion_graphics",
+   "name": "pop2_burst",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark0",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark1",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark2",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark3",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark4",
+   "start": 26.237
+  },
+  {
+   "end": 26.887,
+   "kind": "motion_graphics",
+   "name": "pop2_spark5",
+   "start": 26.237
+  },
+  {
+   "end": 42.477,
+   "kind": "motion_graphics",
+   "name": "pop3_shadow",
+   "start": 40.877
+  },
+  {
+   "end": 42.477,
+   "kind": "motion_graphics",
+   "name": "pop3_block",
+   "start": 40.877
+  },
+  {
+   "end": 41.327,
+   "kind": "motion_graphics",
+   "name": "pop3_flash",
+   "start": 41.077
+  },
+  {
+   "end": 45.637,
+   "kind": "motion_graphics",
+   "name": "pop4_burst",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark0",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark1",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark2",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark3",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark4",
+   "start": 45.037
+  },
+  {
+   "end": 45.687,
+   "kind": "motion_graphics",
+   "name": "pop4_spark5",
+   "start": 45.037
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "THE",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "FIRST",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "THING",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "YOU",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "NEED",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "IS",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "NOT",
+   "start": 0.0
+  },
+  {
+   "end": 2.6,
+   "kind": "text",
+   "name": "MONEY",
+   "start": 0.0
+  },
+  {
+   "end": 4.2,
+   "kind": "text",
+   "name": "\ud83d\udcb8",
+   "start": 2.9
+  },
+  {
+   "end": 7.093,
+   "kind": "text",
+   "name": "\u2615",
+   "start": 5.793
+  },
+  {
+   "end": 51.597,
+   "kind": "text",
+   "name": "countries",
+   "start": 49.647
+  },
+  {
+   "end": 57.767,
+   "kind": "text",
+   "name": "SMALL \u2728",
+   "start": 55.997
+  },
+  {
+   "end": 21.027,
+   "kind": "text",
+   "name": "HUNDRED \ud83d\udd25",
+   "start": 19.427
+  },
+  {
+   "end": 27.637,
+   "kind": "text",
+   "name": "\ud83d\udc40",
+   "start": 26.237
+  },
+  {
+   "end": 42.477,
+   "kind": "text",
+   "name": "FIRST \ud83d\udcaf",
+   "start": 40.877
+  },
+  {
+   "end": 46.437,
+   "kind": "text",
+   "name": "\ud83d\udd25",
+   "start": 45.037
+  }
+ ],
+ "heartbeat_at": null,
+ "instruction": "Make it fire.",
+ "language": "auto",
+ "locked": [],
+ "outputs": [
+  {
+   "at": 1797744823.206,
+   "kind": "preview",
+   "qa_passed": true,
+   "sha256": "5b6f9eddbeefa68d8e32ebc298928fa1c3125ca629296a32c6caa596eb7df55a",
+   "size": [
+    540,
+    960
+   ],
+   "uri": "media/preview_v1.mp4",
+   "version": 1
+  }
+ ],
+ "owner_id": "era_acct_A",
+ "project_id": "proj_1a291ef3300",
+ "revisions": [],
+ "schema_version": 1,
+ "source_assets": [
+  {
+   "asset_id": "clip_1",
+   "duration": 66.41,
+   "height": 1920,
+   "kind": "video",
+   "sha256": "514ea5503e7324c5b862afa78a768a5cef59a9babef7382403aea31df71fda3a",
+   "uri": "file://fixture/clip_1.mp4",
+   "width": 1080
+  }
+ ],
+ "state": "cancelled",
+ "state_history": [
+  {
+   "actor": "system",
+   "at": 1797744702.254,
+   "from": "created",
+   "reason": "run",
+   "to": "analyzing"
+  },
+  {
+   "actor": "system",
+   "at": 1797744714.164,
+   "from": "analyzing",
+   "reason": "plan",
+   "to": "planning"
+  },
+  {
+   "actor": "system",
+   "at": 1797744727.08,
+   "from": "planning",
+   "reason": "render preview",
+   "to": "rendering"
+  }
+ ],
+ "timeline": [
+  {
+   "asset_id": "clip_1",
+   "end": 2.367,
+   "kind": "source",
+   "src_in": 32.033,
+   "src_out": 34.4,
+   "start": 0.0
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 3.433,
+   "kind": "source",
+   "src_in": 3.4,
+   "src_out": 4.467,
+   "start": 2.367
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 5.767,
+   "kind": "source",
+   "src_in": 5.0,
+   "src_out": 7.333,
+   "start": 3.433
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 7.467,
+   "kind": "source",
+   "src_in": 7.333,
+   "src_out": 9.033,
+   "start": 5.767
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 9.0,
+   "kind": "source",
+   "src_in": 10.1,
+   "src_out": 11.633,
+   "start": 7.467
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 11.233,
+   "kind": "source",
+   "src_in": 11.633,
+   "src_out": 13.867,
+   "start": 9.0
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 13.167,
+   "kind": "source",
+   "src_in": 13.867,
+   "src_out": 15.8,
+   "start": 11.233
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 15.467,
+   "kind": "source",
+   "src_in": 15.8,
+   "src_out": 18.1,
+   "start": 13.167
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 17.9,
+   "kind": "source",
+   "src_in": 18.1,
+   "src_out": 20.533,
+   "start": 15.467
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 19.4,
+   "kind": "source",
+   "src_in": 21.733,
+   "src_out": 23.233,
+   "start": 17.9
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 21.267,
+   "kind": "source",
+   "src_in": 23.233,
+   "src_out": 25.1,
+   "start": 19.4
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 23.067,
+   "kind": "source",
+   "src_in": 25.1,
+   "src_out": 26.9,
+   "start": 21.267
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 26.067,
+   "kind": "source",
+   "src_in": 27.667,
+   "src_out": 30.667,
+   "start": 23.067
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 28.233,
+   "kind": "source",
+   "src_in": 32.1,
+   "src_out": 34.267,
+   "start": 26.067
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 30.633,
+   "kind": "source",
+   "src_in": 34.267,
+   "src_out": 36.667,
+   "start": 28.233
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 32.233,
+   "kind": "source",
+   "src_in": 36.667,
+   "src_out": 38.267,
+   "start": 30.633
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 34.633,
+   "kind": "source",
+   "src_in": 38.267,
+   "src_out": 40.667,
+   "start": 32.233
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 36.467,
+   "kind": "source",
+   "src_in": 40.667,
+   "src_out": 42.5,
+   "start": 34.633
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 38.433,
+   "kind": "source",
+   "src_in": 42.5,
+   "src_out": 44.467,
+   "start": 36.467
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 39.733,
+   "kind": "source",
+   "src_in": 44.467,
+   "src_out": 45.767,
+   "start": 38.433
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 40.833,
+   "kind": "source",
+   "src_in": 45.767,
+   "src_out": 46.867,
+   "start": 39.733
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 42.667,
+   "kind": "source",
+   "src_in": 46.867,
+   "src_out": 48.7,
+   "start": 40.833
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 44.433,
+   "kind": "source",
+   "src_in": 48.7,
+   "src_out": 50.467,
+   "start": 42.667
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 46.667,
+   "kind": "source",
+   "src_in": 50.467,
+   "src_out": 52.7,
+   "start": 44.433
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 48.267,
+   "kind": "source",
+   "src_in": 52.7,
+   "src_out": 54.3,
+   "start": 46.667
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 51.333,
+   "kind": "source",
+   "src_in": 54.3,
+   "src_out": 57.367,
+   "start": 48.267
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 53.167,
+   "kind": "source",
+   "src_in": 57.367,
+   "src_out": 59.2,
+   "start": 51.333
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 55.567,
+   "kind": "source",
+   "src_in": 59.2,
+   "src_out": 61.6,
+   "start": 53.167
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 57.167,
+   "kind": "source",
+   "src_in": 61.6,
+   "src_out": 63.2,
+   "start": 55.567
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 58.5,
+   "kind": "source",
+   "src_in": 63.2,
+   "src_out": 64.533,
+   "start": 57.167
+  },
+  {
+   "asset_id": "clip_1",
+   "end": 60.367,
+   "kind": "source",
+   "src_in": 64.533,
+   "src_out": 66.4,
+   "start": 58.5
+  }
+ ],
+ "updated_at": 1797744823.45,
+ "version": 1,
+ "voice_profile_id": null
+}

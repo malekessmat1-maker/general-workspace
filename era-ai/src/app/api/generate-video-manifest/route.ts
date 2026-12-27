@@ -4,7 +4,7 @@ import { z } from "zod";
 import { SONNET } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
 import { requirePlanFeature } from "@/lib/plan-access";
-import { pollinationsImageUrl } from "@/lib/render/generate";
+import { mediaImagePath } from "@/lib/media/urls";
 import type { RenderAspect } from "../../../../sandbox/render/src/types";
 
 const bodySchema = z.object({
@@ -21,8 +21,8 @@ type SceneManifestItem = {
 };
 
 /**
- * Zero-Cost Programmatic Video Structuring Endpoint ($0.00 -> Remotion + Pollinations.ai).
- * Structures a 3-scene video breakdown for Remotion and attaches 100% free Pollinations AI images for each scene.
+ * A 3-scene video breakdown with an AI image for each scene. Images are served through Era's own media proxy
+ * (/api/media/image): the response never names a vendor, engine or model (EPOCH-9 P0-6).
  */
 export async function POST(req: Request) {
   const limited = limit(req, "generate-video-manifest", 15);
@@ -99,13 +99,11 @@ export async function POST(req: Request) {
 
   const manifest = scenes.map((scene) => ({
     ...scene,
-    imageUrl: pollinationsImageUrl(scene.imageGenerationPrompt, aspect as RenderAspect),
+    imageUrl: mediaImagePath(scene.imageGenerationPrompt, aspect as RenderAspect),
   }));
 
   return NextResponse.json({
     success: true,
-    engine: "remotion",
-    imageProvider: "pollinations.ai",
     manifest,
   });
 }

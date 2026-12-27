@@ -28,6 +28,8 @@ export interface StorageDriver {
   readUrl?(key: string, expiresInSeconds: number): Promise<string>;
   /** Deletes objects; missing ones are ignored. */
   remove(keys: readonly string[]): Promise<void>;
+  /** The keys of every object below a folder ("uploads/<user>/"), however deep. */
+  list?(prefix: string): Promise<string[]>;
   /** Resumable multipart uploads straight from the browser (very large files), on S3-compatible stores. */
   multipart?: import("./object-store").Multipart;
 }

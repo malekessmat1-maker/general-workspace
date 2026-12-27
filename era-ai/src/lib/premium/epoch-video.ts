@@ -1,3 +1,4 @@
+import { epochAuthHeaders } from "../epoch/auth.ts";
 import { FalError, type FalClient, type FalCode, type FalStatus, type FalSubmitted, type FalVideo } from "./fal.ts";
 
 /**
@@ -22,7 +23,7 @@ export const EPOCH_SHOT_USER = "era-premium-shots";
 export const EPOCH_MODELS = { premium: "epoch/video/premium", ultra: "epoch/video/ultra" } as const;
 const RESOLUTION: Record<string, "480p" | "720p"> = { [EPOCH_MODELS.premium]: "720p", [EPOCH_MODELS.ultra]: "720p" };
 
-export type EpochShotConfig = { url: string; token: string; timeoutMs?: number };
+export type EpochShotConfig = { url: string; token: string; timeoutMs?: number; env?: Record<string, string | undefined> };
 
 function codeFor(status: number, code: string): FalCode {
   if (/moderat|safety|refus|content|likeness/i.test(code)) return "content_refused";
@@ -40,11 +41,11 @@ export function createEpochShotClient(cfg: EpochShotConfig, doFetch: typeof fetc
   async function call<T>(path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
+      const auth = await epochAuthHeaders(EPOCH_SHOT_USER, { token: cfg.token, env: cfg.env });
       res = await doFetch(`${base}${path}`, {
         method: body === undefined ? "GET" : "POST",
         headers: {
-          Authorization: `Bearer ${cfg.token}`,
-          "X-Epoch-User": EPOCH_SHOT_USER,
+          ...auth,
           Accept: "application/json",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },

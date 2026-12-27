@@ -134,11 +134,12 @@ export const server_video_job_transition = internalMutation({
   },
 });
 
+/** One customer's video job: null when it isn't theirs (SEC-03, a bare id must never read another account's job). */
 export const server_video_job_get = internalQuery({
-  args: { p_id: S },
+  args: { p_id: S, p_user_id: S },
   handler: async (ctx, a) => {
-    const j = await byRef(ctx, "video_jobs", a.p_id);
-    return j ? videoJson(j) : null;
+    const [j, u] = await Promise.all([byRef(ctx, "video_jobs", a.p_id), userByRef(ctx, a.p_user_id)]);
+    return j && u && j.user_id === u._id ? videoJson(j) : null;
   },
 });
 
@@ -323,7 +324,7 @@ export const server_resolve_api_key = internalMutation({
     if (!k || k.revoked_at !== null) return null;
     await ctx.db.patch("api_keys", k._id, { last_used_at: nowIso() });
     const owner = await ctx.db.get(k.user_id);
-    return owner ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
+    return owner && !owner.deleted_at ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
   },
 });
 
