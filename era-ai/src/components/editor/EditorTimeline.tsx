@@ -1,20 +1,28 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { AlertTriangle, Eye, EyeOff, Lock, LockOpen, Plus, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { moveItem, moveSegment, snap, snapPoints, transitionAtPiece, trimSegment } from "@/lib/editor/ops";
 import { categoryLabel } from "@/lib/editor/templates";
-import type { RenderSpec } from "../../../sandbox/render/src/types";
+import { kitEntry } from "@/lib/engines/kit";
+import type { QaRule, Violation } from "@/lib/engines/qa";
+import { TRACK_SWITCHES, addZoom, indexAt, packRows, violationTarget, type Suggestion, type TrackKey, type TrackState } from "@/lib/editor/timeline-logic";
+import type { ChangedItem } from "@/lib/editor/scopedFix";
+import type { RenderScene, RenderSpec } from "../../../sandbox/render/src/types";
 import type { LibrarySound } from "./LibraryPanel";
+import { THUMB_H, WAVE_PER_SEC, thumbAt, useSourceMedia } from "./filmstrip";
+import { clipSource } from "@/components/studio/PreviewComposition";
 import { subscribeFrame, type EditorSelection, type EditorStore } from "@/lib/editor/store";
 
 export type Selection = EditorSelection;
 
-type Track = { key: string; label: string; height: number };
+type Track = { key: TrackKey; label: string; height: number };
 const TRACKS: Track[] = [
   { key: "scenes", label: "Overlays", height: 34 },
   { key: "captions", label: "Text", height: 34 },
-  { key: "segments", label: "Video", height: 46 },
+  { key: "zooms", label: "Zoom", height: 26 },
+  { key: "segments", label: "Video", height: 56 },
   { key: "sfx", label: "Sounds", height: 30 },
   { key: "audio", label: "Audio", height: 30 },
 ];
@@ -22,10 +30,32 @@ const TRACKS: Track[] = [
 const TOUCH_TRACKS: Track[] = [
   { key: "scenes", label: "Overlays", height: 40 },
   { key: "captions", label: "Text", height: 40 },
-  { key: "segments", label: "Video", height: 56 },
+  { key: "zooms", label: "Zoom", height: 32 },
+  { key: "segments", label: "Video", height: 60 },
   { key: "sfx", label: "Sounds", height: 36 },
   { key: "audio", label: "Audio", height: 34 },
 ];
+/** One sub-lane of a track whose items overlap (overlays, text): its height. */
+const SUB_ROW = 24;
+
+/** What an overlay is, for its block: the template's name, else its kind. */
+export function overlayLabel(s: RenderScene): string {
+  const kit = s.template ? kitEntry(s.template.id) : null;
+  const kind = kit
+    ? kit.title
+    : s.template
+      ? s.template.id.replace(/[-_]/g, " ")
+      : s.media
+        ? s.media.kind === "logo" ? "Logo" : s.media.kind === "photo" ? "Photo" : "B-roll"
+        : s.type === "text"
+          ? "Text pop"
+          : s.primitive && s.primitive !== "standard"
+            ? s.primitive.replace(/_/g, " ")
+            : s.type === "broll"
+              ? "Cutaway"
+              : s.fullFrame ? "Scene" : "Card";
+  return `${kind}${s.keywords[0] ? ` · ${s.keywords[0]}` : s.want ? ` · ${s.want.query}` : ""}`;
+}
 const HEAD = 24; // the ruler
 const EDGE = 7; // px of an item's edge that trims or resizes
 const TOUCH_EDGE = 22; // with a finger: each edge's trim zone, so a handle is 44 px across with the gap beside it
@@ -61,6 +91,14 @@ export function EditorTimeline({
   onLongPress,
   onItemMenu,
   store,
+  footage = null,
+  trackState = {},
+  onTrackState,
+  checks = [],
+  onFix,
+  suggestions = [],
+  onAcceptSuggestion,
+  highlight = [],
 }: {
   spec: RenderSpec;
   present: RenderSpec;
@@ -81,6 +119,19 @@ export function EditorTimeline({
   onItemMenu?: (s: Exclude<Selection, null>, x: number, y: number) => void;
   /** The editor store: the playhead line follows its transient playhead (no re-render per frame). */
   store?: EditorStore;
+  /** The footage URL: filmstrips and waveforms are drawn from it. */
+  footage?: string | null;
+  /** Lock / mute / hide per track. */
+  trackState?: TrackState;
+  onTrackState?: (next: TrackState) => void;
+  /** The checks (qa.ts): a badge on the ruler at each, with its fix. */
+  checks?: Violation[];
+  onFix?: (rule: QaRule) => void;
+  /** Suggested moments, drawn as ghost blocks; a click puts one on the timeline. */
+  suggestions?: Suggestion[];
+  onAcceptSuggestion?: (i: number) => void;
+  /** Items a revision just changed (highlighted until kept or reverted). */
+  highlight?: ChangedItem[];
 }) {
   const head = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,7 +150,27 @@ export function EditorTimeline({
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
-  const TR = touch ? TOUCH_TRACKS : TRACKS;
+  const sceneRows = useMemo(() => packRows(spec.scenes), [spec.scenes]);
+  const capRows = useMemo(() => packRows(spec.captions), [spec.captions]);
+  const rowsOf = (key: TrackKey) => (key === "scenes" ? sceneRows : key === "captions" ? capRows : null);
+  const TR = (touch ? TOUCH_TRACKS : TRACKS).map((t) => {
+    const r = rowsOf(t.key);
+    return r && r.count > 1 ? { ...t, height: Math.max(t.height, r.count * SUB_ROW + 6) } : t;
+  });
+  const flags = (key: TrackKey) => trackState[key] ?? {};
+  const setFlag = (key: TrackKey, f: "locked" | "muted" | "hidden") => onTrackState?.({ ...trackState, [key]: { ...flags(key), [f]: !flags(key)[f] } });
+  // Locked tracks don't take the pointer; hidden or muted ones are dimmed.
+  const trackCls = (key: TrackKey) => cn(flags(key).locked && "pointer-events-none", (flags(key).hidden || flags(key).muted) && "opacity-40");
+  const hi = (kind: string, i: number) => highlight.some((h) => h.kind === kind && h.i === i);
+  const sourceUrls = useMemo(() => (footage && spec.hasFootage ? Array.from({ length: Math.max(1, spec.sources ?? 1) }, (_, i) => clipSource(footage, i)) : []), [footage, spec.hasFootage, spec.sources]);
+  const media = useSourceMedia(sourceUrls, sources);
+  const [openCheck, setOpenCheck] = useState<number | null>(null);
+  useEffect(() => {
+    if (openCheck === null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenCheck(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openCheck]);
 
   // Pinch to zoom, keeping the point between the fingers under them. Native listeners: React's are passive.
   const pxRef = useRef(pxPerSec);
@@ -140,6 +211,22 @@ export function EditorTimeline({
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onEnd);
     };
+  }, []);
+  // Ctrl/⌘ + wheel (and a trackpad pinch, which browsers send as one): zoom around the pointer.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !zoomRef.current) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      anchor.current = { t: (x + el.scrollLeft) / pxRef.current, x };
+      const next = Math.max(6, Math.min(400, pxRef.current * Math.exp(-e.deltaY * 0.0025)));
+      if (Math.abs(next - pxRef.current) > 0.1) zoomRef.current(next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
   }, []);
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -319,16 +406,25 @@ export function EditorTimeline({
   const sel = (kind: string, i: number) => selection?.kind === kind && selection.i === i;
   const step = pxPerSec >= 120 ? 0.5 : pxPerSec >= 60 ? 1 : pxPerSec >= 25 ? 2 : pxPerSec >= 12 ? 5 : 10;
   const ticks = Array.from({ length: Math.floor(spec.duration / step) + 1 }, (_, i) => i * step);
-  const top = (key: string) => HEAD + TR.slice(0, TR.findIndex((t) => t.key === key)).reduce((a, t) => a + t.height, 0);
-  const trackH = (key: string) => TR.find((t) => t.key === key)!.height;
-  const block = (start: number, end: number, key: string) => ({ left: start * pxPerSec, width: Math.max(6, (end - start) * pxPerSec - 1), top: top(key) + 3, height: trackH(key) - 6 });
+  const top = (key: TrackKey) => HEAD + TR.slice(0, TR.findIndex((t) => t.key === key)).reduce((a, t) => a + t.height, 0);
+  const trackH = (key: TrackKey) => TR.find((t) => t.key === key)!.height;
+  const block = (start: number, end: number, key: TrackKey, row = 0) => {
+    const multi = (rowsOf(key)?.count ?? 1) > 1;
+    return {
+      left: start * pxPerSec,
+      width: Math.max(6, (end - start) * pxPerSec - 1),
+      top: top(key) + 3 + (multi ? row * SUB_ROW : 0),
+      height: multi ? SUB_ROW - 3 : trackH(key) - 6,
+      ...(multi ? { lineHeight: `${SUB_ROW - 3}px` } : {}),
+    };
+  };
   const totalH = HEAD + TR.reduce((a, t) => a + t.height, 0);
   // Android opens a context menu on long press; the editor shows its own.
   const noMenu = (e: ReactMouseEvent) => {
     if (touch) e.preventDefault();
   };
   // Right-click (a mouse; touch keeps its long press): the item is selected and its menu opens at the pointer.
-  const itemMenu = (e: ReactMouseEvent, kind: "scenes" | "captions" | "segments" | "sfx", i: number) => {
+  const itemMenu = (e: ReactMouseEvent, kind: "scenes" | "captions" | "segments" | "sfx" | "zooms", i: number) => {
     if (touch || !onItemMenu) return noMenu(e);
     e.preventDefault();
     e.stopPropagation();
@@ -339,14 +435,36 @@ export function EditorTimeline({
   const touchStyle = (kind: string, i: number) => (touch ? { touchAction: sel(kind, i) ? "none" : "pan-x pan-y" } : undefined);
 
   return (
-    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] bg-stage-raised text-[11px] sm:grid-cols-[4.5rem_minmax(0,1fr)]" onContextMenu={noMenu}>
+    <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] bg-stage-raised text-[11px] sm:grid-cols-[7.25rem_minmax(0,1fr)]" onContextMenu={noMenu}>
       <div className="border-r border-stage-line">
         <div style={{ height: HEAD }} className="border-b border-stage-line" />
-        {TR.map((t) => (
-          <div key={t.key} style={{ height: t.height }} className="flex items-center border-b border-white/[0.05] px-1.5 text-[10px] font-medium text-stage-muted sm:px-2 sm:text-[11px]">
-            {t.label}
-          </div>
-        ))}
+        {TR.map((t) => {
+          const f = flags(t.key);
+          const sw = TRACK_SWITCHES[t.key];
+          const tbtn = "hidden size-5 items-center justify-center rounded text-stage-muted hover:bg-white/10 hover:text-white sm:flex";
+          return (
+            <div key={t.key} style={{ height: t.height }} className="flex items-center gap-0.5 border-b border-white/[0.05] px-1.5 text-[10px] font-medium text-stage-muted sm:px-2 sm:text-[11px]">
+              <span className="min-w-0 flex-1 truncate">{t.label}</span>
+              {onTrackState && (
+                <>
+                  {sw.hide && (
+                    <button type="button" className={cn(tbtn, f.hidden && "text-stage-accent")} aria-pressed={Boolean(f.hidden)} aria-label={f.hidden ? `Show ${t.label} in the preview` : `Hide ${t.label} in the preview`} title={f.hidden ? "Hidden in the preview (the export keeps it)" : "Hide in the preview"} onClick={() => setFlag(t.key, "hidden")}>
+                      {f.hidden ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
+                    </button>
+                  )}
+                  {sw.mute && (
+                    <button type="button" className={cn(tbtn, f.muted && "text-stage-accent")} aria-pressed={Boolean(f.muted)} aria-label={f.muted ? `Unmute ${t.label}` : `Mute ${t.label}`} title={f.muted ? "Muted in the preview (the export keeps it)" : "Mute in the preview"} onClick={() => setFlag(t.key, "muted")}>
+                      {f.muted ? <VolumeX className="size-3" /> : <Volume2 className="size-3" />}
+                    </button>
+                  )}
+                  <button type="button" className={cn(tbtn, f.locked && "text-stage-accent")} aria-pressed={Boolean(f.locked)} aria-label={f.locked ? `Unlock ${t.label}` : `Lock ${t.label}`} title={f.locked ? "Locked: its items can't be moved" : "Lock"} onClick={() => setFlag(t.key, "locked")}>
+                    {f.locked ? <Lock className="size-3" /> : <LockOpen className="size-3" />}
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div ref={scroller} className="relative overflow-x-auto overscroll-x-contain select-none [-webkit-touch-callout:none] pointer-coarse:touch-pan-x pointer-coarse:touch-pan-y" onPointerDown={scrub} aria-label="Timeline" role="group">
         <div className="relative" style={{ width, height: totalH }}>
@@ -358,6 +476,38 @@ export function EditorTimeline({
               </span>
             ))}
           </div>
+          {/* checks: a badge where each problem starts; click selects it, the popover fixes it */}
+          {checks.map((c, k) => c.at == null ? null : (
+            <div key={`q${k}`} className="absolute top-0 z-30" style={{ left: c.at * pxPerSec }}>
+              <button
+                type="button"
+                data-item
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => {
+                  const target = violationTarget(c);
+                  if (target) onSelect(target);
+                  onSeek(c.at ?? 0);
+                  setOpenCheck(openCheck === k ? null : k);
+                }}
+                aria-label={`Check: ${c.message}`}
+                title={c.message}
+                className={cn("flex size-5 -translate-x-1/2 translate-y-0.5 items-center justify-center rounded-full ring-1 ring-black/50", c.severity === "error" ? "bg-red-500 text-white" : "bg-amber-400 text-black")}
+              >
+                <AlertTriangle className="size-3" aria-hidden />
+              </button>
+              {openCheck === k && (
+                <div role="dialog" aria-label="Check" data-item onPointerDown={(e) => e.stopPropagation()} className="absolute left-0 top-6 w-60 -translate-x-1/2 rounded-lg border border-stage-line-strong bg-stage-raised p-2 text-[11px] text-stage-ink shadow-[0_16px_40px_-12px_rgba(0,0,0,0.9)]">
+                  <p>{c.message}</p>
+                  <div className="mt-2 flex gap-1.5">
+                    {onFix && (
+                      <button type="button" className="rounded-md bg-white px-2 py-1 font-medium text-black hover:bg-white/90" onClick={() => { onFix(c.ruleId); setOpenCheck(null); }}>Fix it</button>
+                    )}
+                    <button type="button" className="rounded-md border border-stage-line px-2 py-1 text-stage-muted hover:text-white" onClick={() => setOpenCheck(null)}>Close</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
           {/* lanes */}
           {TR.map((t) => (
             <div key={t.key} className="absolute inset-x-0 border-b border-white/[0.05]" style={{ top: top(t.key), height: t.height }} />
@@ -371,16 +521,16 @@ export function EditorTimeline({
               data-item
               onPointerDown={(e) => startDrag(e, "scenes", i)}
               onContextMenu={(e) => itemMenu(e, "scenes", i)}
-              title={`${s.keywords.join(" ") || s.type} — drag to move, edges to resize`}
+              title={`${overlayLabel(s)} — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] px-1.5 text-left font-medium leading-[28px] active:cursor-grabbing",
-                s.media ? "bg-emerald-600 text-white" : s.type === "text" ? "bg-amber-400 text-black" : "bg-fuchsia-600 text-white",
-                sel("scenes", i) ? "ring-2 ring-white" : "ring-1 ring-black/40 hover:brightness-110",
+                s.template ? "bg-indigo-500 text-white" : s.media ? "bg-emerald-600 text-white" : s.type === "text" ? "bg-amber-400 text-black" : "bg-fuchsia-600 text-white",
+                sel("scenes", i) ? "ring-2 ring-white" : hi("scenes", i) ? "ring-2 ring-amber-300 animate-pulse" : "ring-1 ring-black/40 hover:brightness-110",
+                trackCls("scenes"),
               )}
-              style={{ ...block(s.start, s.end, "scenes"), ...touchStyle("scenes", i) }}
+              style={{ ...block(s.start, s.end, "scenes", sceneRows.rows[i]), ...touchStyle("scenes", i) }}
             >
-              {s.media ? "Media" : s.primitive && s.primitive !== "standard" ? s.primitive.replace("_", " ") : s.type === "text" ? "Text" : "Motion"}
-              {s.keywords[0] ? ` · ${s.keywords[0]}` : ""}
+              {overlayLabel(s)}
             </button>
           ))}
 
@@ -395,11 +545,67 @@ export function EditorTimeline({
               title={`“${c.text}” — drag to move, edges to resize`}
               className={cn(
                 "absolute cursor-grab overflow-hidden truncate rounded-[5px] bg-zinc-200 px-1.5 text-left font-medium leading-[28px] text-zinc-900 active:cursor-grabbing",
-                sel("captions", i) ? "ring-2 ring-stage-accent" : "ring-1 ring-black/40 hover:brightness-110",
+                sel("captions", i) ? "ring-2 ring-stage-accent" : hi("captions", i) ? "ring-2 ring-amber-300 animate-pulse" : "ring-1 ring-black/40 hover:brightness-110",
+                trackCls("captions"),
               )}
-              style={{ ...block(c.start, c.end, "captions"), ...touchStyle("captions", i) }}
+              style={{ ...block(c.start, c.end, "captions", capRows.rows[i]), ...touchStyle("captions", i) }}
             >
               {c.text}
+            </button>
+          ))}
+
+          {/* punch-ins: a click on the empty lane adds one there */}
+          <div
+            data-item
+            className={cn("absolute inset-x-0 cursor-copy", flags("zooms").locked && "pointer-events-none")}
+            style={{ top: top("zooms"), height: trackH("zooms") }}
+            title="Click to add a punch-in here"
+            aria-label="Zoom lane: click to add a punch-in"
+            onPointerDown={(e) => {
+              if (e.button !== 0 || e.target !== e.currentTarget || e.pointerType === "touch") return;
+              e.stopPropagation();
+              const at = Math.min(spec.duration, timeAt(e.clientX));
+              const next = addZoom(present, at);
+              if (next === present) return;
+              onCommit(next);
+              onSelect({ kind: "zooms", i: Math.max(0, indexAt(next.zooms, Math.round(Math.max(0, Math.min(at, spec.duration - 0.1)) * 1e6) / 1e6)) });
+              onSeek(at);
+            }}
+          />
+          {(spec.zooms ?? []).map((z, i) => (
+            <button
+              key={`z${i}`}
+              type="button"
+              data-item
+              onPointerDown={(e) => startDrag(e, "zooms", i)}
+              onContextMenu={(e) => itemMenu(e, "zooms", i)}
+              title={`Punch-in ${Math.round(z.scale * 100)}% · ${z.start.toFixed(2)}–${z.end.toFixed(2)} s — drag to move, edges to resize`}
+              className={cn(
+                "absolute z-[11] cursor-grab overflow-hidden truncate rounded-[4px] bg-orange-500 px-1 text-left text-[10px] font-medium text-black active:cursor-grabbing",
+                sel("zooms", i) ? "ring-2 ring-white" : hi("zooms", i) ? "ring-2 ring-amber-300 animate-pulse" : "ring-1 ring-black/40 hover:brightness-110",
+                trackCls("zooms"),
+              )}
+              style={{ ...block(z.start, z.end, "zooms"), lineHeight: `${trackH("zooms") - 6}px`, ...touchStyle("zooms", i) }}
+            >
+              {Math.round(z.scale * 100)}%
+            </button>
+          ))}
+
+          {/* suggested moments: ghost blocks, one click puts them on the timeline */}
+          {onAcceptSuggestion && suggestions.map((g, i) => (
+            <button
+              key={`g${i}`}
+              type="button"
+              data-item
+              onPointerDown={(e) => { e.stopPropagation(); }}
+              onClick={() => onAcceptSuggestion(i)}
+              title={`${g.reason} — click to add`}
+              aria-label={`Suggested: ${g.kind === "zoom" ? "punch in" : "graphic"} at ${g.start.toFixed(1)} s (${g.label}). Add it`}
+              className="absolute z-[11] flex items-center gap-0.5 overflow-hidden truncate rounded-[5px] border border-dashed border-white/70 bg-white/10 px-1 text-left text-[10px] font-medium text-white hover:bg-white/25"
+              style={g.kind === "zoom" ? { ...block(g.start, g.end, "zooms") } : { ...block(g.start, g.end, "scenes"), top: top("scenes") + 3, height: Math.min(trackH("scenes") - 6, 28), lineHeight: "normal" }}
+            >
+              <Plus className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{g.kind === "zoom" ? "Punch in" : "Graphic"} · {g.label}</span>
             </button>
           ))}
 
@@ -419,13 +625,23 @@ export function EditorTimeline({
                     title={`Clip ${i + 1}: source ${s.srcIn.toFixed(2)}–${s.srcOut.toFixed(2)} s — drag to reorder, edges to trim`}
                     className={cn(
                       "absolute cursor-grab overflow-hidden rounded-[6px] bg-sky-700 px-1.5 text-left text-white active:cursor-grabbing",
-                      sel("segments", i) ? "ring-2 ring-white" : "ring-1 ring-black/50 hover:brightness-110",
+                      sel("segments", i) ? "ring-2 ring-white" : hi("segments", i) ? "ring-2 ring-amber-300 animate-pulse" : "ring-1 ring-black/50 hover:brightness-110",
                       s.volume === 0 && "opacity-80",
+                      trackCls("segments"),
                     )}
                     style={{ ...block(start, end, "segments"), ...touchStyle("segments", i) }}
                   >
-                    <span className="block truncate pt-1 font-medium leading-4">Clip {i + 1}{s.speed && s.speed !== 1 ? ` · ${s.speed}×` : ""}</span>
-                    <span className="block truncate font-mono text-[9px] leading-4 text-white/70">
+                    <SegmentMedia
+                      thumbs={media.thumbs[s.src ?? 0] ?? []}
+                      wave={media.waves[s.src ?? 0] ?? null}
+                      srcIn={s.srcIn}
+                      srcOut={s.srcOut}
+                      width={Math.max(6, (end - start) * pxPerSec - 1)}
+                      height={trackH("segments") - 6}
+                      ratio={spec.width / spec.height}
+                    />
+                    <span className="relative block truncate pt-1 font-medium leading-4 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">Clip {i + 1}{s.speed && s.speed !== 1 ? ` · ${s.speed}×` : ""}</span>
+                    <span className="relative block truncate font-mono text-[9px] leading-4 text-white/80 [text-shadow:0_1px_2px_rgba(0,0,0,0.9)]">
                       {(s.src ? `#${s.src + 1} ` : "") + `${s.srcIn.toFixed(1)}–${s.srcOut.toFixed(1)}s`}{s.look ? ` · ${s.look}` : ""}{s.volume === 0 ? " · muted" : ""}
                     </span>
                     <span className={cn("pointer-events-none absolute inset-y-1 left-0.5 w-1 rounded-full bg-white/40", touch && sel("segments", i) && "w-2 bg-white")} />
@@ -469,7 +685,8 @@ export function EditorTimeline({
                 title={`${lib ? categoryLabel(lib.category) : c.sound} at ${c.at.toFixed(2)} s — drag to move`}
                 className={cn(
                   "absolute cursor-grab overflow-hidden truncate rounded-[4px] bg-yellow-300 px-1 text-left font-medium leading-[24px] text-black active:cursor-grabbing",
-                  sel("sfx", i) ? "ring-2 ring-white" : "ring-1 ring-black/40",
+                  sel("sfx", i) ? "ring-2 ring-white" : hi("sfx", i) ? "ring-2 ring-amber-300 animate-pulse" : "ring-1 ring-black/40",
+                  trackCls("sfx"),
                 )}
                 style={{ ...block(c.at, c.at + Math.max(0.25, soundLen(c.id)), "sfx"), ...touchStyle("sfx", i) }}
               >
@@ -484,7 +701,7 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => { e.stopPropagation(); if (!touchItem(e, "voiceover", 0)) onSelect({ kind: "voiceover", i: 0 }); }}
-              className={cn("absolute truncate rounded-[4px] bg-violet-600 px-1.5 text-left font-medium leading-[24px] text-white", sel("voiceover", 0) && "ring-2 ring-white")}
+              className={cn("absolute truncate rounded-[4px] bg-violet-600 px-1.5 text-left font-medium leading-[24px] text-white", sel("voiceover", 0) && "ring-2 ring-white", trackCls("audio"))}
               style={{ ...block(0, spec.duration, "audio"), height: (trackH("audio") - 6) / (spec.music ? 2 : 1), lineHeight: spec.music ? "12px" : "24px" }}
             >
               Voiceover
@@ -495,7 +712,7 @@ export function EditorTimeline({
               type="button"
               data-item
               onPointerDown={(e) => { e.stopPropagation(); if (!touchItem(e, "music", 0)) onSelect({ kind: "music", i: 0 }); }}
-              className={cn("absolute truncate rounded-[4px] bg-teal-700 px-1.5 text-left font-medium text-white", sel("music", 0) && "ring-2 ring-white")}
+              className={cn("absolute truncate rounded-[4px] bg-teal-700 px-1.5 text-left font-medium text-white", sel("music", 0) && "ring-2 ring-white", trackCls("audio"))}
               style={{
                 ...block(0, spec.duration, "audio"),
                 top: top("audio") + 3 + (spec.voiceover ? (trackH("audio") - 6) / 2 : 0),
@@ -515,5 +732,50 @@ export function EditorTimeline({
         </div>
       </div>
     </div>
+  );
+}
+
+
+/** A footage piece's filmstrip (thumbnails at its source times) with the source's waveform along its foot. */
+function SegmentMedia({ thumbs, wave, srcIn, srcOut, width, height, ratio }: { thumbs: { t: number; url: string }[]; wave: Float32Array | null; srcIn: number; srcOut: number; width: number; height: number; ratio: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tileW = Math.max(12, Math.round(Math.min(height, THUMB_H * 1.4) * Math.min(1.8, Math.max(0.5, ratio))));
+  const tiles = thumbs.length ? Math.max(1, Math.min(200, Math.ceil(width / tileW))) : 0;
+  const waveH = Math.round(height * 0.38);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !wave) return;
+    const w = Math.max(1, Math.min(2000, Math.round(width)));
+    c.width = w;
+    c.height = waveH * 2;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "rgba(186, 230, 253, 0.9)";
+    const a = srcIn * WAVE_PER_SEC;
+    const per = ((srcOut - srcIn) * WAVE_PER_SEC) / w;
+    for (let x = 0; x < w; x++) {
+      let m = 0;
+      const j0 = Math.floor(a + x * per);
+      const j1 = Math.max(j0 + 1, Math.floor(a + (x + 1) * per));
+      for (let j = j0; j < j1 && j < wave.length; j++) if (wave[j] > m) m = wave[j];
+      const h = Math.max(1, m * c.height);
+      ctx.fillRect(x, c.height - h, 1, h);
+    }
+  }, [wave, srcIn, srcOut, width, waveH]);
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+      {tiles > 0 && (
+        <span className="absolute inset-0 flex opacity-70">
+          {Array.from({ length: tiles }, (_, k) => {
+            const at = srcIn + ((k + 0.5) / tiles) * (srcOut - srcIn);
+            const th = thumbAt(thumbs, at);
+            // eslint-disable-next-line @next/next/no-img-element
+            return th ? <img key={k} src={th.url} alt="" draggable={false} className="h-full shrink-0 object-cover" style={{ width: tileW }} /> : null;
+          })}
+        </span>
+      )}
+      {wave && <canvas ref={canvas} className="absolute inset-x-0 bottom-0 w-full bg-black/35" style={{ height: waveH }} />}
+    </span>
   );
 }
