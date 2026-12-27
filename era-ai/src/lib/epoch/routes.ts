@@ -7,7 +7,7 @@ import { rateLimit } from "../rate-limit.ts";
 import { EpochError, friendlyEpochError, type EpochClient, type EpochLanguage } from "./client.ts";
 import { epochStyleFor, transcriptFromText } from "./convert.ts";
 import { BrandLinkError, brandFromLink } from "./brand-link.ts";
-import { LOGO_TYPES, MAX_LOGO_BYTES, brandKitSchema, isOwnLogoKey, isStyleFamily, logoKeyFor, parseBrandKit, styleLabel, type BrandKit } from "./editing.ts";
+import { LOGO_TYPES, MAX_LOGO_BYTES, brandKitSchema, imageMatches, isOwnLogoKey, isStyleFamily, logoKeyFor, parseBrandKit, styleLabel, type BrandKit } from "./editing.ts";
 import type { EpochFeature } from "./features.ts";
 import { publicGenJob, type EpochGen, type GenJob, type GenKind, type GenStore, type StartRefusal } from "./jobs.ts";
 import type { EpochRun } from "./planner.ts";
@@ -148,12 +148,6 @@ const RECORDING_TYPES: Record<string, { type: string; ext: string }> = {
 };
 
 /** The file starts the way its type does (PNG, JPEG, WebP), so a renamed file isn't stored as an image. */
-function imageMatches(b: Uint8Array, ext: string): boolean {
-  if (ext === "png") return b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47;
-  if (ext === "jpg") return b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  if (ext === "webp") return b.length > 12 && String.fromCharCode(...b.slice(0, 4)) === "RIFF" && String.fromCharCode(...b.slice(8, 12)) === "WEBP";
-  return false;
-}
 
 export function createEpochRoutes(d: RouteDeps) {
   let languageCache: { at: number; list: EpochLanguage[] } | null = null;

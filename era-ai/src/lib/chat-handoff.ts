@@ -34,7 +34,7 @@ export type PendingChat = {
 
 const KEY = "era.chat.pending.v1";
 const TTL_MS = 60 * 60 * 1000;
-let memoryFiles: { mainVideoFile?: File | null; extraFootage?: ExtraFootageItem[]; photos?: PhotoItem[]; autoSend?: boolean } | null = null;
+let memoryFiles: { mainVideoFile?: File | null; extraFootage?: ExtraFootageItem[]; photos?: PhotoItem[]; autoSend?: boolean; referenceFile?: File } | null = null;
 
 export function savePendingChat(p: PendingChat) {
   memoryFiles = {
@@ -42,6 +42,8 @@ export function savePendingChat(p: PendingChat) {
     extraFootage: p.extraFootage,
     photos: p.photos,
     autoSend: p.autoSend,
+    // The style reference's file stays in memory (same tab) so the chat can upload it; its analysis is serialised.
+    referenceFile: p.referenceAnalysis?.file,
   };
   try {
     const serializable: PendingChat = {
@@ -49,6 +51,7 @@ export function savePendingChat(p: PendingChat) {
       mainVideoFile: undefined,
       extraFootage: undefined,
       autoSend: undefined,
+      referenceAnalysis: p.referenceAnalysis ? { ...p.referenceAnalysis, file: undefined } : p.referenceAnalysis,
     };
     localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), p: serializable }));
   } catch {}
@@ -74,6 +77,7 @@ export function takePendingChat(): PendingChat | null {
       extraFootage: mem?.extraFootage ?? p.extraFootage,
       photos: mem?.photos ?? p.photos,
       autoSend: mem?.autoSend === true,
+      referenceAnalysis: p.referenceAnalysis ? { ...p.referenceAnalysis, ...(mem?.referenceFile ? { file: mem.referenceFile } : {}) } : p.referenceAnalysis,
     };
   } catch {
     return null;

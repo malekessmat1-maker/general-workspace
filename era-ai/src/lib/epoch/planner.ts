@@ -6,6 +6,9 @@ import { epochPrompt, musicFor, stockBrollFor, toEpochBrand, type BrandKit, type
 import { MAX_BROLL } from "../claude/broll.ts";
 import { aspectFromPrompt, parsePlan } from "../render/spec.ts";
 import { isLaunchRequest, LAUNCH_STYLES } from "../render/launch.ts";
+import type { EpochMyStyle } from "./client.ts";
+import type { ReferenceOutcome, ReferenceStyle } from "../claude/reference.ts";
+import { dnaEditFields, withCaptionTemplate, type DnaEdit } from "./dna-map.ts";
 
 /**
  * Who plans an export: Claude, or Epoch (Era's own engine).
@@ -44,7 +47,11 @@ export type FootageFile = { name: string; size: number; contentType: string; rea
 
 /** The footage Epoch started importing when the edit began (see `prepare`): the main clip, or every take. */
 /** `joining`: the takes are in and `prepare` is joining them (`joined` follows); `joinFailed`: it gave up. */
-export type PreparedFootage = { main?: string; takes?: string[]; joined?: string; joining?: boolean; joinFailed?: boolean };
+export type PreparedFootage = {
+  main?: string; takes?: string[]; joined?: string; joining?: boolean; joinFailed?: boolean;
+  /** The style reference, imported and its learning started early: the Epoch asset and the job's style name. */
+  reference?: { asset: string; style: string };
+}; // prettier-ignore
 
 export type EpochPlannerDeps = {
   client: EpochClient;
@@ -68,12 +75,94 @@ export type EpochPlannerDeps = {
   readUrl?: (key: string, seconds: number) => Promise<string | null>;
   prepared?: { get: (jobId: string) => Promise<PreparedFootage | null>; set: (jobId: string, p: PreparedFootage) => Promise<void>; drop?: (jobId: string) => Promise<void> };
   now?: () => number;
+  /** How long an edit waits for its reference video's style to be learned before going on without it (4 minutes). */
+  referenceTimeoutMs?: number;
+  /** How often the learning is checked (3 s). */
+  referencePollMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 };
+
+/** The saved-style name an edit's reference is learned under on Epoch (one per job, deleted after the edit). */
+export const referenceStyleName = (jobId: string) => `ref-${jobId.replace(/[^\w-]/g, "").slice(0, 56)}`;
+
+/** What Era's engine learned from a reference, for the job's output: its own summary lines and the numbers. */
+export function referenceStyleSummary(learned: NonNullable<EpochMyStyle["learned"]>): ReferenceStyle {
+  const prof = (learned.profile ?? {}) as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : undefined);
+  const caps = ((learned.pack ?? {}) as { captions?: Record<string, unknown> }).captions;
+  const grade = (prof.grade ?? {}) as Record<string, unknown>;
+  const zooms = (num(prof.punch_ins_per_min) ?? 0) + (num(prof.slow_zooms_per_min) ?? 0);
+  return {
+    summary: (learned.card ?? []).slice(0, 12),
+    pace: { shotSeconds: num(prof.shot_median_s), editsPerMinute: num(prof.edits_per_min) },
+    captions: caps
+      ? {
+          color: typeof caps.color === "string" ? caps.color : undefined,
+          highlight: typeof caps.highlight_color === "string" ? caps.highlight_color : undefined,
+          uppercase: typeof caps.uppercase === "boolean" ? caps.uppercase : undefined,
+          size: num(caps.font_size),
+        }
+      : null,
+    colours: { saturation: num(grade.saturation), warmth: num(grade.warmth) },
+    zoomsPerMinute: Math.round(zooms * 100) / 100,
+  };
+}
 
 const short = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 500);
 
 export function createEpochPlanner(deps: EpochPlannerDeps) {
   const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+
+  /**
+   * The job's style reference on Epoch: imported (Epoch downloads it from Era's storage, or Era uploads it) and its
+   * style learning started under the job's own name (POST /v1/my-styles/{name}/learn). Returns at once: Epoch learns
+   * in the background, once the video is processed.
+   */
+  async function startReference(job: JobRow): Promise<{ asset: string; style: string }> {
+    const ref = job.input.reference;
+    if (!ref) throw new EpochError(422, "no_reference", "There's no reference video.");
+    const file = await deps.footage(ref.key);
+    if (!file) throw new EpochError(422, "no_reference", "The reference video isn't in Era's storage any more.");
+    const url = deps.readUrl ? await deps.readUrl(ref.key, 6 * 3600).catch(() => null) : null;
+    const asset = url
+      ? await deps.client.importUrl(job.user_id, { url, filename: ref.name.slice(0, 200) || file.name, contentType: file.contentType, size: file.size })
+      : await deps.client.upload(job.user_id, { ...file, name: ref.name.slice(0, 200) || file.name }, undefined, { preview: false });
+    const style = referenceStyleName(job.id);
+    await deps.client.learnStyle(job.user_id, [asset.id], {}, style);
+    return { asset: asset.id, style };
+  }
+
+  /**
+   * Waits (bounded) for the reference's style to be learned. Never throws: a reference that can't be learned in time
+   * is reported (`referenceUsed: false` and why) and the edit goes on without it.
+   */
+  async function learnedReference(job: JobRow, early?: { asset: string; style: string }): Promise<ReferenceOutcome & { style?: string }> {
+    const until = now() + (deps.referenceTimeoutMs ?? 240_000);
+    try {
+      const started = early ?? (await startReference(job));
+      for (;;) {
+        const s = await deps.client.myStyle(job.user_id, started.style).catch((err) => {
+          if (err instanceof EpochError && err.status === 429) return undefined; // asked too fast: ask again
+          throw err;
+        });
+        if (s === null) return { referenceUsed: false, referenceReason: "Era's engine lost the reference while learning it, so this edit didn't use it." };
+        const l = s?.learned;
+        if (l?.status === "ready" && l.pack) {
+          return { referenceUsed: true, referenceReason: "Era's engine learned the reference video's style and edited in it.", referenceStyle: referenceStyleSummary(l), style: started.style };
+        }
+        if (l?.status === "failed") {
+          return { referenceUsed: false, referenceReason: `Era's engine couldn't learn the reference video's style (${(l.error ?? "it couldn't be measured").slice(0, 200)}), so this edit didn't use it.` };
+        }
+        if (now() >= until) {
+          return { referenceUsed: false, referenceReason: "Learning the reference video's style took too long, so this edit went ahead without it.", style: started.style };
+        }
+        await sleep(deps.referencePollMs ?? 3_000);
+      }
+    } catch (err) {
+      return { referenceUsed: false, referenceReason: `Era's engine couldn't read the reference video (${short(err).slice(0, 200)}), so this edit didn't use it.` };
+    }
+  }
 
   async function modeFor(userId: string): Promise<EpochMode> {
     try {
@@ -160,7 +249,9 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
     const takes = job.input.epoch?.takes ?? [];
     const keys = [job.input.media.key, ...takes.map((t) => t.key)];
     const names = [job.input.media.name, ...takes.map((t) => t.name)];
-    const ids = await Promise.all(
+    // The style reference starts learning now too (it takes a minute or more), so the edit rarely waits for it.
+    const refStart = job.input.reference ? startReference(job).catch(() => null) : Promise.resolve(null);
+    const [reference, ids] = await Promise.all([refStart, Promise.all(
       keys.map(async (key, i) => {
         const [url, file] = await Promise.all([deps.readUrl!(key, 6 * 3600), deps.footage(key)]);
         if (!url || !file) throw new EpochError(422, "no_footage", "The footage isn't available to Epoch.");
@@ -169,12 +260,13 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         return (await deps.client.importUrl(job.user_id, { url, filename: name, contentType: file.contentType, size: file.size },
                                             { transcribe: false, analyze: takes.length === 0 })).id; // prettier-ignore
       }),
-    );
+    )]);
+    const ref = reference ? { reference } : {};
     if (!takes.length) {
-      await deps.prepared.set(job.id, { main: ids[0] });
+      await deps.prepared.set(job.id, { main: ids[0], ...ref });
       return true;
     }
-    await deps.prepared.set(job.id, { takes: ids, joining: true });
+    await deps.prepared.set(job.id, { takes: ids, joining: true, ...ref });
     // The takes are probed in seconds; joining (and analysing the joined video) also starts now, without a
     // transcript (Era's goes with the edit), so it runs while Era is still transcribing.
     let joined: { id: string };
@@ -187,21 +279,31 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         transcribe: false,
       });
     } catch (err) {
-      await deps.prepared.set(job.id, { takes: ids, joinFailed: true }).catch(() => undefined); // the plan joins them
+      await deps.prepared.set(job.id, { takes: ids, joinFailed: true, ...ref }).catch(() => undefined); // the plan joins them
       throw err;
     }
-    await deps.prepared.set(job.id, { takes: ids, joined: joined.id });
+    await deps.prepared.set(job.id, { takes: ids, joined: joined.id, ...ref });
     return true;
   }
 
   /** The creator's brand kit for Epoch, its logo uploaded as an image asset. Any trouble: no logo, or no brand. */
-  async function brandFor(userId: string): Promise<EpochBrand | undefined> {
-    const kit = deps.brandKit ? await deps.brandKit(userId).catch(() => null) : null;
+  async function brandFor(userId: string, kit: BrandKit | null, dna?: DnaEdit | null): Promise<EpochBrand | undefined> {
+    if (dna?.brand) {
+      // The DNA's brand (its colours and fonts; its own logo, else the brand kit's).
+      const logoKey = dna.logoKey ?? kit?.logoKey ?? null;
+      const logoAsset = logoKey ? await logoOnEpoch(userId, logoKey) : null;
+      return { ...dna.brand, ...(logoAsset ? { logo_asset: logoAsset } : {}) };
+    }
     if (!kit) return undefined;
+    return toEpochBrand(kit, kit.logoKey ? await logoOnEpoch(userId, kit.logoKey) : null);
+  }
+
+  /** A logo from Era's storage uploaded to Epoch as an image asset; null on any trouble (the colours still apply). */
+  async function logoOnEpoch(userId: string, key: string): Promise<string | null> {
     let logoAsset: string | null = null;
-    if (kit.logoKey && deps.logo) {
+    if (key && deps.logo) {
       try {
-        const file = await deps.logo(kit.logoKey);
+        const file = await deps.logo(key);
         if (file) {
           const a = await deps.client.upload(userId, file);
           await deps.client.waitReady(userId, a.id, { timeoutMs: 120_000 });
@@ -211,7 +313,7 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         logoAsset = null; // the colours and fonts still apply
       }
     }
-    return toEpochBrand(kit, logoAsset);
+    return logoAsset;
   }
 
   /**
@@ -238,17 +340,33 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
   async function planExport(job: JobRow) {
     const transcript = job.input.transcript ? transcriptFromText(job.input.transcript) : null;
     if (!transcript) throw new EpochError(422, "no_transcript", "There's no transcript for Epoch to cut from.");
+    // The style reference learns while the footage uploads (or since `prepare` started it).
+    const early = job.input.reference && deps.prepared ? (await deps.prepared.get(job.id).catch(() => null))?.reference : undefined;
+    const learning = job.input.reference ? learnedReference(job, early) : Promise.resolve(null);
     const onEpoch = await footageOnEpoch(job, transcript);
     const broll = await brollOnEpoch(job);
-    const brand = await brandFor(job.user_id);
-    const edit = await deps.client.edit(job.user_id, {
-      assetId: onEpoch.asset.id, style: epochStyleFor({ kind: job.kind, epoch: job.input.epoch, prompt: job.input.prompt }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
-      ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
-      editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
-      ...(broll.length ? { broll } : {}),
-      ...(typeof stockBrollFor(job.input) === "boolean" ? { stockBroll: stockBrollFor(job.input) } : {}),
-    });
-    return { asset: onEpoch.asset, edit, broll };
+    const ref = await learning;
+    const kit = deps.brandKit ? await deps.brandKit(job.user_id).catch(() => null) : null;
+    // The account's DNA as Epoch's own fields (style pack, brand, stock b-roll) and the plan's caption look.
+    const dna = job.input.dna ? dnaEditFields(job.input.dna, { prompt: job.input.prompt, epoch: job.input.epoch, hasBrandKit: Boolean(kit), hasReference: Boolean(ref?.referenceUsed) }) : null;
+    const brand = await brandFor(job.user_id, kit, dna);
+    const stock = dna?.stockBroll ?? stockBrollFor(job.input);
+    let edit;
+    try {
+      edit = await deps.client.edit(job.user_id, {
+        assetId: onEpoch.asset.id, style: dna?.style ?? epochStyleFor({ kind: job.kind, epoch: job.input.epoch, prompt: job.input.prompt }), platform: platformFor(job.input.prompt), prompt: epochPrompt(job.input),
+        ...(onEpoch.transcript ? { transcript: onEpoch.transcript } : {}), idempotencyKey: job.id,
+        editorial: true, music: musicFor(job.input), ...(brand ? { brand } : {}), ...(job.input.epoch?.title ? { title: job.input.epoch.title } : {}),
+        ...(broll.length ? { broll } : {}),
+        ...(typeof stock === "boolean" ? { stockBroll: stock } : {}),
+        ...(ref?.referenceUsed && ref.style ? { myStyle: ref.style } : {}),
+      });
+    } finally {
+      // The job's reference style has done its work (Epoch keeps 50 saved styles a user): best effort.
+      if (ref?.style) void deps.client.deleteMyStyle(job.user_id, ref.style).catch(() => undefined);
+    }
+    const reference: ReferenceOutcome | null = ref ? { referenceUsed: ref.referenceUsed, referenceReason: ref.referenceReason, ...(ref.referenceStyle ? { referenceStyle: ref.referenceStyle } : {}) } : null;
+    return { asset: onEpoch.asset, edit, broll, reference, dna };
   }
 
   return {
@@ -296,7 +414,11 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
           const r = await deps.client.revise(job.user_id, parent.epoch_timeline_id, job.input.prompt);
           await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, epoch_timeline_id: parent.epoch_timeline_id,
                               created_by: r.timeline.metadata?.created_by ?? null, latency_ms: now() - started }).catch(() => undefined); // prettier-ignore
-          const revised = JSON.stringify({ ...planFromTimeline(r.timeline), notes: r.explanation });
+          const revised = JSON.stringify({
+            ...planFromTimeline(r.timeline), notes: r.explanation,
+            // A change keeps the timeline it changes; a reference shapes new edits.
+            ...(job.input.reference ? { referenceUsed: false, referenceReason: "A change to an edit keeps its timeline: Era's engine learns a reference video's style for new edits." } : {}),
+          }); // prettier-ignore
           if (!parsePlan(revised).ok) throw new EpochError(422, "unreadable_plan", "Epoch's revision isn't one Era's renderer can read.");
           return revised;
         } catch (err) {
@@ -306,14 +428,18 @@ export function createEpochPlanner(deps: EpochPlannerDeps) {
         }
       }
       try {
-        const { asset, edit, broll } = await planExport(job);
-        const plan = planFromTimeline(edit.timeline, broll);
+        const { asset, edit, broll, reference, dna } = await planExport(job);
+        const plan = withCaptionTemplate(planFromTimeline(edit.timeline, broll), dna?.captionTemplate);
         if (!plan.clips.length) throw new EpochError(422, "empty_plan", "Epoch's edit used none of the footage.");
         // Never store a plan Era's renderer can't read: the other planner takes the edit instead.
         if (!parsePlan(JSON.stringify(plan)).ok) throw new EpochError(422, "unreadable_plan", "Epoch's edit isn't one Era's renderer can read.");
         await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "ok", used: true, epoch_asset_id: asset.id, epoch_timeline_id: edit.id,
                             created_by: edit.timeline.metadata?.created_by ?? null, critique_score: edit.critique?.score ?? null, latency_ms: now() - started }); // prettier-ignore
-        return JSON.stringify(plan);
+        return JSON.stringify({
+          ...plan,
+          ...(reference ?? {}),
+          ...(job.input.dna ? { dnaId: job.input.dna.id, dnaName: job.input.dna.name, dnaApplied: dna?.applied ?? [], dnaSkipped: dna?.skipped ?? [] } : {}),
+        });
       } catch (err) {
         await deps.record({ job_id: job.id, user_id: job.user_id, mode: "on", status: "failed", used: false, error: short(err), latency_ms: now() - started }).catch(() => undefined);
         return null;

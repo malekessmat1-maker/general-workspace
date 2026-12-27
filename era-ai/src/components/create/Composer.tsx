@@ -379,7 +379,8 @@ export function Composer({
   const look = getLook(lookId);
   const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
 
-  function buildFullPrompt(): string {
+  /** `forChat`: the reference video goes to the chat as a file (sent as the job's `reference`), not as a sentence. */
+  function buildFullPrompt(forChat = false): string {
     const directives = formatEraBotDirectives({
       brollMode,
       motionStyle,
@@ -388,7 +389,7 @@ export function Composer({
       sfxPack,
       customSfxName: customSfxFile?.name ?? null,
       sampleId,
-      referenceSummary: referenceAnalysis?.summary ?? null,
+      referenceSummary: forChat ? null : (referenceAnalysis?.summary ?? null),
       photos,
       extraFootage,
     });
@@ -413,7 +414,7 @@ export function Composer({
     };
     const firstFile = ready_[0];
     savePendingChat({
-      prompt: buildFullPrompt(),
+      prompt: buildFullPrompt(true),
       kind: kindMap[output],
       aspect,
       effort,

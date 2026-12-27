@@ -7,6 +7,7 @@ import { looks, resolveLookId } from "@/content/looks";
 import { motionStyleIds } from "@/content/motionLibrary";
 import { isHeavyMotion } from "@/lib/credits";
 import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
+import { BRAND_FONTS } from "@/lib/epoch/editing";
 
 const ids = <T extends { id: string }>(list: readonly T[]) =>
   list.map((x) => x.id) as [T["id"], ...T["id"][]];
@@ -58,6 +59,14 @@ const briefObject = z.object({
   }),
   lookId: z.preprocess(resolveLookId, z.enum(ids(looks)).optional()),
   notes: z.string().trim().max(1000).optional(),
+  /** Optional brand step: the creator's logo (stored under brand/<user>/) and the fonts Era's engine can draw. */
+  brand: z
+    .object({
+      logoKey: z.string().regex(/^brand\/[\w-]+\/logo-[\w-]+\.(png|jpg|webp)$/).max(200).optional(),
+      fontFamily: z.enum(BRAND_FONTS).optional(),
+      bodyFont: z.enum(BRAND_FONTS).optional(),
+    })
+    .optional(),
 });
 
 export const briefSchema = z.preprocess(upgrade, briefObject);

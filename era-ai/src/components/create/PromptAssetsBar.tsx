@@ -414,7 +414,7 @@ export function PromptAssetsBar({
                   [
                     { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },
                     { key: "footage", icon: Film, label: "B-roll footage", hint: "Cutaways, not your main clips" },
-                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "Era studies its pacing, captions and look" },
+                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "Era learns its style: pace, captions, colours, zooms" },
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
                     { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },
@@ -786,10 +786,19 @@ export function PromptAssetsBar({
           {referenceAnalysis && (
             <div className="inline-flex items-center gap-2 rounded-lg border border-[#ff5a1f]/50 bg-[#ff5a1f]/10 px-2.5 py-1 text-xs">
               <Wand2 className="size-3.5 text-[#ff5a1f]" />
-              <span className="font-medium">Ref: {referenceAnalysis.fileName}</span>
+              <span className="max-w-[140px] truncate font-medium">Reference video: {referenceAnalysis.fileName}</span>
               <span className="font-mono text-[10px] text-[#ff5a1f]">
                 {referenceAnalysis.cuts.length} cuts · {referenceAnalysis.avgShotSec}s avg ({referenceAnalysis.pace})
               </span>
+              {referenceAnalysis.error ? (
+                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[10px] text-red-400" title={referenceAnalysis.error}>Upload failed</span>
+              ) : !referenceAnalysis.uploadedKey && typeof referenceAnalysis.progress === "number" ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums opacity-75" aria-live="polite">
+                  Uploading {Math.round(referenceAnalysis.progress * 100)}%
+                </span>
+              ) : referenceAnalysis.uploadedKey ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75" title="Era's engine learns this video's style for the edit">Style reference</span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onReferenceAnalysisChange(null)}

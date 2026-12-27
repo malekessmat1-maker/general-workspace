@@ -36,7 +36,15 @@ export function uploadReferenceImage(file: File, onProgress: (p: number) => void
   return uploadToStorage(file, "reference", onProgress, signal);
 }
 
-async function uploadToStorage(file: File, purpose: "footage" | "reference", onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
+/**
+ * Uploads a style reference video (a finished edit whose style the next edit copies) under uploads/<uid>/refs/videos/.
+ * It's sent with the job as `reference`; Era's engine learns its style from the file. Returns its key.
+ */
+export function uploadReferenceVideo(file: File, onProgress: (p: number) => void = () => undefined, signal?: AbortSignal): Promise<string> {
+  return uploadToStorage(file, "reference_video", onProgress, signal);
+}
+
+async function uploadToStorage(file: File, purpose: "footage" | "reference" | "reference_video", onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
   const res = await fetch("/api/uploads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

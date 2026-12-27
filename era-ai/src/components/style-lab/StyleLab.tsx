@@ -15,7 +15,7 @@ import { CaptionPlayer } from "@/components/previews/CaptionPlayer";
 import { TemplateViews } from "@/components/previews/TemplateSample";
 import { captionStyles, templateFor } from "@/content/captions";
 import { MotionStyleScene } from "@/components/motion/MotionStyleScene";
-import { CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
+import { BrandStep, CaptionAnimationStep, CaptionStyleStep, ColorSizeStep, LookStep, MotionStep, PaletteStep } from "./Steps";
 import { Review } from "./Review";
 
 const steps = [
@@ -25,6 +25,7 @@ const steps = [
   { id: "motion", label: "Motion", Component: MotionStep },
   { id: "look", label: "Look", Component: LookStep },
   { id: "palette", label: "Palette", Component: PaletteStep },
+  { id: "brand", label: "Logo & fonts", Component: BrandStep },
   { id: "review", label: "Your brief", Component: null },
 ] as const;
 

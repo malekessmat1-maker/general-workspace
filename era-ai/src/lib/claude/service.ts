@@ -9,7 +9,10 @@ import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 import { cleanBroll, type BrollItem } from "./broll.ts";
 import { engineOn } from "../engines/flags.ts";
-import { withoutSfx } from "../render/sfx.ts";
+import { sfxWish, withoutSfx } from "../render/sfx.ts";
+import type { JobReference } from "./reference.ts";
+import type { Dna } from "../dna.ts";
+import { brandFromDna, dnaNoSfx, ownWords } from "../epoch/dna-map.ts";
 
 /**
  * A short brief gets a direction from Era's editing brain (Rushes 7.3, lib/engines/director.ts) when the "director"
@@ -180,6 +183,10 @@ export type SubmitRequest = {
   voiceover?: { key: string; text: string; voice?: string };
   /** Era's engine's editing options (exports only; the route keeps them only when the `editing` feature is on). */
   epoch?: EpochEditOptions;
+  /** A style reference video (the route checks it is the customer's own and stored). Revisions keep the export's. */
+  reference?: JobReference;
+  /** The account's active Era DNA, loaded on the server by the route (never taken from the browser). */
+  dna?: Dna | null;
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -349,7 +356,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       }
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
       if (planned) {
-        const output = withPlanner(withEveryClip(job, planned), "epoch", null);
+        const output = withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null);
         if (output.length > MAX_STORED_OUTPUT) {
           plannerFallbackReason = "Era's editing engine's plan was too large to store";
           console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
@@ -396,7 +403,10 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     if (!text) return fail("The AI planner returned no plan.", usage, cost, false, message.model);
     // A reply that isn't a plan (a question back, or an error object) is stored as it is and shown as it is: never
     // swapped for a made-up plan.
-    const finalOutput = job.job_type !== "analysis" && isPlan(text) ? withPlanner(withEveryClip(job, text), "vivi", plannerFallbackReason) : job.job_type === "analysis" ? withEveryClip(job, text) : text;
+    const planned = job.job_type !== "analysis" && isPlan(text);
+    const finalOutput = planned
+      ? withPlanner(annotate(job, withEveryClip(job, text), mode), "vivi", plannerFallbackReason)
+      : job.job_type === "analysis" ? withEveryClip(job, text) : text;
     const done = await store.finishJob({ jobId: job.id, ok: true, model: message.model, usage, costUsd: cost, costEstimated: false, output: finalOutput, error: null });
     if (epoch && mode === "shadow" && isPlan(text)) epoch.shadow(done);
     return done;
@@ -425,6 +435,12 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       if (req.attachments?.length) input.attachments = req.attachments;
       if (req.type === "export" && req.voiceover) input.voiceover = { key: req.voiceover.key, text: req.voiceover.text, ...(req.voiceover.voice ? { voice: req.voiceover.voice } : {}) };
       if (req.type === "export" && req.epoch && Object.keys(req.epoch).length) input.epoch = req.epoch;
+      if (req.reference) input.reference = req.reference;
+      if (req.dna) {
+        input.dna = req.dna;
+        // "No meme sounds" in the DNA: the render plays no sound effects, unless the customer's words ask for them.
+        if (req.type === "export" && dnaNoSfx(req.dna, req.prompt, req.sfxPack)) input.noSfx = true;
+      }
       if (req.type === "export" && req.media?.key && !req.transcript) input.media = { key: req.media.key, ...(req.media.name ? { name: req.media.name } : {}) };
       // Several main clips: the first one is `media`; all of them are transcribed as one joined timeline.
       if (input.media && req.clips && req.clips.length >= 2 && req.clips[0].key === input.media.key) {
@@ -460,6 +476,12 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         if (!input.sfxPack && lastPack) input.sfxPack = lastPack;
         // What the whole chat says about sound effects: "no sfx" two messages ago still holds for this change.
         input.noSfx = withoutSfx([...thread.map((j) => j.input), input]);
+        // The DNA's "no meme sounds" holds for the whole chat, until a message in it asks for sound effects.
+        if (!input.noSfx && req.dna && dnaNoSfx(req.dna, req.prompt, req.sfxPack) && ![...thread.map((j) => j.input), input].some((m) => sfxWish(m.prompt) === "some")) {
+          input.noSfx = true;
+        }
+        // The style reference: the one this message brings, else the chat's (the export's or an earlier change's).
+        input.reference ??= [...thread].reverse().find((j) => j.input.reference)?.input.reference;
         if (parent.input.attachments?.length || req.attachments?.length) {
           input.attachments = [...(parent.input.attachments ?? []), ...(req.attachments ?? [])];
         }
@@ -570,6 +592,34 @@ export function withEveryClip(job: Pick<JobRow, "job_type" | "input">, output: s
   if (spans.length < 2) return output;
   const fixed = ensureEveryClip(JSON.parse(output) as Record<string, unknown>, spans, job.input.clipOrder, job.input.transcript);
   return fixed.added.length || fixed.reordered ? JSON.stringify(fixed.plan) : output;
+}
+
+/**
+ * The plan with what shaped it, for the chat to tell the customer: `dnaId` / `dnaName` (the account's DNA the edit
+ * used) and, with a style reference, `referenceUsed` / `referenceReason` (Era's engine sets them when it learned the
+ * reference; any plan without them didn't use the file itself). Anything that isn't a plan is returned as it was.
+ */
+export function annotate(job: Pick<JobRow, "input">, output: string, epochMode: "off" | "shadow" | "on"): string {
+  const { dna, reference } = job.input;
+  if ((!dna && !reference) || !isPlan(output)) return output;
+  const plan = JSON.parse(output) as Record<string, unknown>;
+  if (dna && plan.dnaId === undefined) {
+    plan.dnaId = dna.id;
+    plan.dnaName = dna.name;
+  }
+  // The DNA's colours are the graphics' default palette in Era's renderer (a colour the plan names still wins).
+  if (dna && plan.brand === undefined && !/#[0-9a-f]{6}\b|\b(brand|my) colou?rs?\b/i.test(ownWords(job.input.prompt))) {
+    const b = brandFromDna(dna);
+    plan.brand = { bg: dna.graphics.palettes[dna.graphics.types[0] ?? "type1"][2].toUpperCase(), fg: b.text, accent: b.accent };
+  }
+  if (reference && typeof plan.referenceUsed !== "boolean") {
+    plan.referenceUsed = false;
+    plan.referenceReason =
+      epochMode === "on"
+        ? "Era's engine couldn't take this edit, so the reference was matched from its cut timings only: no style was learned from the file."
+        : "Era's engine isn't on for this edit, so the reference was matched from its cut timings only: no style was learned from the file.";
+  }
+  return JSON.stringify(plan);
 }
 
 /** True when a job's output is an edit plan (a JSON object), not a clarification or error reply. */

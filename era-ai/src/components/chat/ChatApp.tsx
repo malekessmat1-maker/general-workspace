@@ -32,6 +32,7 @@ import { formatEraBotDirectives, type BrollChoice } from "@/components/create/Er
 import { EffortSelect, PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { TimelineEditor } from "@/components/projects/TimelineEditor";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
+import { useReferenceUpload } from "./useReferenceUpload";
 import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
@@ -44,8 +45,11 @@ import { editFromPlan } from "@/lib/timeline";
 import { takeUploadSpanMs, uploadFootage } from "@/lib/upload-footage";
 import { MAX_FOOTAGE_SECONDS } from "@/lib/claude/transcript";
 import {
+  analyzeReferenceVideo,
   buildAttachmentsList,
   fileToCompactDataUrl,
+  referenceForJob,
+  referencePending,
   type ExtraFootageItem,
   type PhotoItem,
   type ReferenceVideoAnalysis,
@@ -161,6 +165,10 @@ export function ChatApp({
   // B-roll uploads as soon as it's added (the + menu, or a video dropped mid-chat); its chip shows the progress.
   useBrollUploads(extraFootage, setExtraFootage);
   const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
+  // The style reference uploads as soon as it's added: the job sends it as `reference`, not as frames or a sentence.
+  useReferenceUpload(referenceAnalysis, setReferenceAnalysis);
+  /** Videos dropped after the main footage: the customer says whether they're more footage or a style reference. */
+  const [videoChoice, setVideoChoice] = useState<File[] | null>(null);
 
   const [aspect, setAspect] = useState<Aspect>("9:16");
   /** Era's engine's editing options (feature `editing`); unused, and never shown, without it. */
@@ -195,10 +203,12 @@ export function ChatApp({
   const [viewId, setViewId] = useState<string | null>(null);
   const [handEdit, setHandEdit] = useState(false);
   const footageRef = useRef<HTMLInputElement>(null);
-  /** The creator's DNA in use: its brief goes with every request while it's selected. */
+  /**
+   * The creator's DNA in use. It's applied on the server to every edit (PUT /api/dna/active), so nothing is added to
+   * the prompt here; only the free in-browser plan (no server DNA) still gets its brief.
+   */
   const dnaLib = useDnaLibrary();
   const dna = dnaLib.entries.find((e) => e.dna.id === dnaLib.activeId)?.dna ?? null;
-  const dnaText = dna ? `\n\n${dnaBrief(dna)}` : "";
   // /chat?dna=<id> (from the DNA pages) opens the chat with that DNA selected.
   const { setActive: setActiveDna } = dnaLib;
   const [dnaLink] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("dna")));
@@ -431,8 +441,6 @@ export function ChatApp({
     const nextPhotos: PhotoItem[] = [...photos];
     const nextExtra: ExtraFootageItem[] = [...extraFootage];
     let mainAssigned = Boolean(footage || exportId);
-    /** More videos for a new edit are main clips too (takes of the shoot, in the clip tray), up to MAX_CLIPS in all. */
-    const asTakes = !exportId;
     const takeFiles: File[] = [];
 
     for (const file of incoming) {
@@ -458,20 +466,41 @@ export function ChatApp({
         if (!mainAssigned) {
           mainAssigned = true;
           startUploadMainFootage(file);
-        } else if (asTakes) {
+        } else {
+          // Never silently: a second video may be more footage or the edit the customer wants to look like.
           takeFiles.push(file);
-        } else if (nextExtra.length < MAX_BROLL) {
-          nextExtra.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            file,
-            name: file.name,
-          });
         }
       }
     }
     setPhotos(nextPhotos);
     setExtraFootage(nextExtra);
-    if (takeFiles.length) addTakes(takeFiles, epochEdit.takes.length, setEpochEdit); // stops at MAX_CLIPS
+    if (takeFiles.length) setVideoChoice(takeFiles);
+  }
+
+  /** The answer to "Edit this clip or use it as a style reference?" for the videos dropped after the main footage. */
+  async function chooseDroppedVideos(as: "edit" | "reference") {
+    const files = videoChoice ?? [];
+    setVideoChoice(null);
+    if (!files.length) return;
+    let rest = files;
+    if (as === "reference") {
+      const [first, ...others] = files;
+      rest = others;
+      try {
+        setReferenceAnalysis(await analyzeReferenceVideo(first));
+      } catch {
+        setTurns((list) => [...list, { id: uid(), kind: "reply", text: `“${first.name}” couldn't be read as a reference video. Try an MP4, MOV or WebM file.`, suggestions: [] }]);
+      }
+      if (!rest.length) return;
+    }
+    if (!exportId) {
+      addTakes(rest, epochEdit.takes.length, setEpochEdit); // more clips of the edit, up to MAX_CLIPS
+      return;
+    }
+    setExtraFootage((list) => [
+      ...list,
+      ...rest.slice(0, Math.max(0, MAX_BROLL - list.length)).map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, file, name: file.name })),
+    ]);
   }
 
   /** The clip tray: the main clips of a new edit, the first one first (it's `footage`), then the other takes. */
@@ -570,9 +599,11 @@ export function ChatApp({
    */
   async function send(apply?: string) {
     const value = (apply ?? text).trim();
-    if (!value || busy) return;
-    let intent: string = apply ? (exportId ? "revise" : "edit") : "answer";
-    if (!apply) {
+    // "No more prompting": with a DNA on, footage and no words is a full edit in the DNA's style (the server writes the brief).
+    const dnaOnly = !value && Boolean(dna && footage && !exportId);
+    if ((!value && !dnaOnly) || busy) return;
+    let intent: string = apply || dnaOnly ? (exportId ? "revise" : "edit") : "answer";
+    if (!apply && !dnaOnly) {
       setSending(true);
       const ctrl = new AbortController();
       stopRef.current = ctrl;
@@ -636,7 +667,14 @@ export function ChatApp({
       ]);
       return;
     }
-    if (outOfCredits || value.length < 3) return;
+    if (outOfCredits || (value.length < 3 && !dnaOnly)) return;
+    const shown = value || `Edit in my style (${dna?.name ?? "my DNA"})`;
+    if (referencePending(referenceAnalysis)) return; // the reference video is still uploading (its chip shows how far)
+    if (referenceAnalysis?.error) {
+      setTurns((list) => [...list, { id: uid(), kind: "reply", text: "Your reference video didn't upload — remove it (or add it again), then send.", suggestions: [] }]);
+      return;
+    }
+    const reference = referenceForJob(referenceAnalysis);
     if (await engineBlocked()) return; // the message stays in the box; no job is created, nothing is charged
     if (brollPending(extraFootage)) return; // b-roll still uploading (its chip shows how far)
     if (brollFailed(extraFootage)) {
@@ -657,21 +695,19 @@ export function ChatApp({
       sfxPack,
       customSfxName: customSfxFile?.name ?? null,
       sampleId,
-      referenceSummary: referenceAnalysis?.summary ?? null,
+      // The reference video goes as `reference` (Era's engine learns its style from the file), not as a sentence.
+      referenceSummary: null,
       photos,
       // The customer's own b-roll goes as `broll` (the planner is told about it there); AI clips stay attachments.
       extraFootage: footageForPrompt,
     });
 
-    const combinedFrames = [
-      ...photos.map((p) => p.dataUrl),
-      ...(referenceAnalysis?.frames ?? []),
-    ].slice(0, 20);
+    // Photos only: the reference video's stills are never mixed in with them.
+    const combinedFrames = photos.map((p) => p.dataUrl).slice(0, 20);
 
     const attachments = buildAttachmentsList({
       photos,
       extraFootage: footageForPrompt,
-      referenceAnalysis,
       customSfxName: customSfxFile?.name ?? null,
     });
 
@@ -690,7 +726,8 @@ export function ChatApp({
       // A launch style picked in the style library (no footage): the launch planner reads it from this line.
       const launchStyle = !footage?.key ? LAUNCH_STYLES.find((s) => epochEdit.style?.id === `launch:${s.id}`) : undefined;
       const launchLine = launchStyle ? `\n\nLaunch video style: ${launchStyle.label} (${launchStyle.id}).` : "";
-      const fullPrompt = `${value}${launchLine}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
+      // No words with a DNA on: only the shape goes, and the server makes the DNA the brief.
+      const fullPrompt = dnaOnly ? `Format: ${aspect}` : `${value}${launchLine}\n\n${directives}\n\nFormat: ${aspect}`;
       const hadFootage = Boolean(footage?.key);
       // Every main clip goes in `clips` (the first is the footage), edited into one video in the creator's order or
       // the story order. Era's engine gets the same clips from the server, so its options go without takes.
@@ -716,9 +753,12 @@ export function ChatApp({
           ...clipOptions,
           ...(broll.length ? { broll } : {}),
           ...(epochOptions ? { epoch: epochOptions } : {}),
+          ...(reference ? { reference } : {}),
         };
       // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
       // straight away, as before; anything more is shown first (AI clips spend credits) and runs on Start.
+      if (reference) setReferenceAnalysis(null); // sent with this edit; the chat's changes keep it on the server
+      if (dnaOnly) return void submit(body, shown, true);
       setSending(true);
       const gated = await planStudio(value, { hasFootage: hadFootage, aspect, canEdit: enabled }).finally(() => setSending(false));
       if (gated && !(isPlainEdit(gated.plan) && !gated.skipped.length)) {
@@ -730,12 +770,10 @@ export function ChatApp({
 
     if (!canRevise) return;
     setText("");
-    const revisionPrompt =
-      (photos.length || extraFootage.length || referenceAnalysis
-        ? `${value}\n\n${directives}`
-        : value) + dnaText;
+    const revisionPrompt = photos.length || extraFootage.length ? `${value}\n\n${directives}` : value;
     setPhotos([]);
     setExtraFootage([]);
+    if (reference) setReferenceAnalysis(null);
     void submit(
       {
         type: "revision",
@@ -748,6 +786,7 @@ export function ChatApp({
         ...(attachments.length ? { attachments } : {}),
         ...(combinedFrames.length ? { frames: combinedFrames } : {}),
         ...(broll.length ? { broll } : {}),
+        ...(reference ? { reference } : {}),
         prompt: revisionPrompt,
       },
       value,
@@ -1174,7 +1213,7 @@ export function ChatApp({
               value={text}
               onChange={setText}
               onSubmit={() => void send()}
-              canSend={!inputLocked && Boolean(text.trim()) && !(footage && !footage.key) && !clipsUploading && !brollPending(extraFootage)}
+              canSend={!inputLocked && (Boolean(text.trim()) || Boolean(dna && footage && !exportId)) && !(footage && !footage.key) && !clipsUploading && !brollPending(extraFootage) && !referencePending(referenceAnalysis)}
               placeholder={placeholder}
               disabled={inputLocked}
               maxLength={MAX_MESSAGE}
@@ -1212,7 +1251,23 @@ export function ChatApp({
                   />
               )}
               attachments={
-                !exportId && clips.length > 0 ? (
+                videoChoice || (!exportId && clips.length > 0) ? (
+                  <>
+                  {videoChoice && (
+                    <div role="group" aria-label="What is this video for?" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
+                      <span className="font-medium text-ink">
+                        {videoChoice.length === 1 ? `“${videoChoice[0].name}”` : `${videoChoice.length} more videos`}: edit {videoChoice.length === 1 ? "this clip" : "these clips"} or use {videoChoice.length === 1 ? "it" : "the first"} as a style reference?
+                      </span>
+                      <button type="button" onClick={() => void chooseDroppedVideos("edit")} className="h-7 rounded-full border border-line px-3 font-medium hover:border-line-strong">
+                        {exportId ? "Use as b-roll" : "Edit this clip"}
+                      </button>
+                      <button type="button" onClick={() => void chooseDroppedVideos("reference")} className="h-7 rounded-full bg-accent px-3 font-medium text-white">
+                        Use as style reference
+                      </button>
+                      <button type="button" onClick={() => setVideoChoice(null)} aria-label="Don't add" className="ml-auto opacity-60 hover:opacity-100"><X className="size-3.5" /></button>
+                    </div>
+                  )}
+                  {!exportId && clips.length > 0 && (
                   <ClipTray
                     clips={clips}
                     max={MAX_CLIPS}
@@ -1223,6 +1278,8 @@ export function ChatApp({
                     onRemove={removeClip}
                     disabled={inputLocked || clipsUploading}
                   />
+                  )}
+                  </>
                 ) : undefined
               }
               options={
@@ -1307,20 +1364,40 @@ export function ChatApp({
               }
               leading={
                 <>
-                {dnaLib.entries.length > 0 && (
-                  <label className="relative inline-flex shrink-0" title="Your DNA: VIVI edits in your style while it's selected">
-                    <span className="sr-only">Your DNA</span>
+                {dna ? (
+                  // Persistent: Era uses this style for every edit until it's changed or turned off.
+                  <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent/15 pl-3 pr-2 text-xs" title="Era uses this style for every edit until you change or turn it off">
+                    <span className="max-w-32 truncate font-medium text-ink">Your style: {dna.name}</span>
+                    <span aria-hidden className="opacity-50">·</span>
+                    <label className="relative inline-flex cursor-pointer items-center text-ink-2 underline-offset-2 hover:underline">
+                      change
+                      <select
+                        aria-label="Change your style"
+                        value={dna.id}
+                        onChange={(e) => (e.target.value === "__new" ? router.push("/style-lab") : dnaLib.setActive(e.target.value || null))}
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                      >
+                        {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>{e.dna.name}</option>)}
+                        <option value="__new">New style (Style Test)…</option>
+                      </select>
+                    </label>
+                    <span aria-hidden className="opacity-50">·</span>
+                    <button type="button" onClick={() => dnaLib.setActive(null)} className="text-ink-2 underline-offset-2 hover:underline">off</button>
+                  </span>
+                ) : dnaLib.entries.length > 0 ? (
+                  <label className="relative inline-flex shrink-0" title="Pick a style: Era uses it for every edit until you change or turn it off">
+                    <span className="sr-only">Your style</span>
                     <select
-                      value={dna?.id ?? ""}
+                      value=""
                       onChange={(e) => dnaLib.setActive(e.target.value || null)}
-                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-accent bg-accent/15 text-ink" : "border-line text-muted")}
+                      className="h-9 max-w-36 appearance-none truncate rounded-full border border-line pl-3 pr-7 text-xs font-medium text-muted"
                     >
-                      <option value="">No DNA</option>
-                      {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>DNA · {e.dna.name}</option>)}
+                      <option value="">No style</option>
+                      {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>Style · {e.dna.name}</option>)}
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
                   </label>
-                )}
+                ) : null}
                 </>
               }
             />

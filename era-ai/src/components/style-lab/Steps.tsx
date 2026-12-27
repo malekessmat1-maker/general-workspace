@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Check } from "lucide-react";
 import { CaptionPreview, type CaptionLook } from "@/components/previews/CaptionPreview";
 import { MotionPreview } from "@/components/previews/MotionPreview";
@@ -30,6 +30,7 @@ import { SampleVideo } from "@/components/previews/TemplateSample";
 import { motionStyles } from "@/content/motionLibrary";
 import { MotionLibraryPicker } from "@/components/motion/MotionLibraryPicker";
 import { SceneMonitor } from "@/components/previews/SceneMonitor";
+import { BRAND_FONTS, LOGO_TYPES, MAX_LOGO_BYTES } from "@/lib/epoch/editing";
 
 type StepProps = { brief: Brief; set: (next: Brief) => void };
 
@@ -371,6 +372,77 @@ export function PaletteStep({ brief, set }: StepProps) {
           </div>
         </fieldset>
       )}
+    </>
+  );
+}
+
+/* ── Brand (optional): logo and fonts ─────────────────────────────────────── */
+export function BrandStep({ brief, set }: StepProps) {
+  const fileId = useId();
+  const [state, setState] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
+  const brand = brief.brand ?? {};
+  const update = (next: NonNullable<Brief["brand"]>) => set({ ...brief, brand: next });
+  async function upload(file: File) {
+    if (!LOGO_TYPES[file.type]) return setState({ busy: false, error: "Use a PNG, JPEG or WebP image." });
+    if (file.size > MAX_LOGO_BYTES) return setState({ busy: false, error: "That image is too large (2 MB at most)." });
+    setState({ busy: true, error: null });
+    try {
+      const res = await fetch("/api/dna/logo", { method: "POST", headers: { "Content-Type": file.type }, body: file });
+      const data = (await res.json().catch(() => ({}))) as { logoKey?: string; error?: string };
+      if (!res.ok || !data.logoKey) throw new Error(res.status === 401 ? "Log in to add your logo." : (data.error ?? "The logo couldn't be uploaded."));
+      update({ ...brand, logoKey: data.logoKey });
+      setState({ busy: false, error: null });
+    } catch (err) {
+      setState({ busy: false, error: (err as Error).message });
+    }
+  }
+  const fontSelect = (label: string, value: string | undefined, onChange: (v: string | undefined) => void) => (
+    <label className="flex flex-col gap-1.5">
+      <span className="t-label text-muted">{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        className="h-11 rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3 text-[0.9375rem]"
+      >
+        <option value="">Era’s choice</option>
+        {BRAND_FONTS.map((f) => (
+          <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <>
+      <StepIntro title="Your brand (optional)" body="Add your logo and pick your fonts. Era puts them on every edit with your colours. Skip this step to let Era choose." />
+      <fieldset className="frame bg-raised p-5">
+        <legend className="t-label px-1 text-muted">Logo</legend>
+        <div className="flex flex-wrap items-center gap-4">
+          {brand.logoKey ? (
+            // eslint-disable-next-line @next/next/no-img-element -- the creator's own private logo, served by Era
+            <img src={`/api/dna/logo?key=${encodeURIComponent(brand.logoKey)}`} alt="Your logo" className="h-16 w-auto max-w-40 rounded bg-surface object-contain p-1" />
+          ) : (
+            <span className="grid h-16 w-28 place-items-center rounded border border-dashed border-line-strong text-xs text-muted">No logo</span>
+          )}
+          <label htmlFor={fileId} className="inline-flex h-10 cursor-pointer items-center rounded-full border border-line-strong px-4 text-sm hover:border-ink">
+            {state.busy ? "Uploading…" : brand.logoKey ? "Replace logo" : "Upload logo"}
+          </label>
+          <input id={fileId} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={state.busy}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
+          {brand.logoKey && (
+            <button type="button" onClick={() => update({ ...brand, logoKey: undefined })} className="text-sm text-muted underline underline-offset-4">Remove</button>
+          )}
+        </div>
+        {state.error && <p role="alert" className="mt-3 text-sm text-red-500">{state.error}</p>}
+        <p className="mt-3 text-xs text-muted">PNG, JPEG or WebP, up to 2 MB. A transparent PNG looks best.</p>
+      </fieldset>
+      <fieldset className="frame mt-6 bg-raised p-5">
+        <legend className="t-label px-1 text-muted">Fonts</legend>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {fontSelect("Headings", brand.fontFamily, (v) => update({ ...brand, fontFamily: v as NonNullable<Brief["brand"]>["fontFamily"] }))}
+          {fontSelect("Body text", brand.bodyFont, (v) => update({ ...brand, bodyFont: v as NonNullable<Brief["brand"]>["bodyFont"] }))}
+        </div>
+      </fieldset>
+      <p className="mt-6 text-sm text-ink-2">Your brand colours are the palette you picked in the step before.</p>
     </>
   );
 }
