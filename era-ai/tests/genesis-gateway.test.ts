@@ -176,3 +176,12 @@ test("private testing works only when everything is on this computer", () => {
     assert.notEqual(genesisConfig({ ...env, ...change })?.mode, "on");
   }
 });
+
+test("the still of a film opens with and without the number of its version", () => {
+  const ask = (q: string) => allow("GET", ["projects", "proj_1", "poster"], new URLSearchParams(q));
+  assert.equal(ask("")?.path, "projects/proj_1/poster");
+  assert.equal(ask("v=3")?.path, "projects/proj_1/poster");
+  assert.equal(ask("v=3")?.search, "");
+  assert.equal(ask("v=../x"), null);
+  assert.equal(ask("size=big"), null);
+});
