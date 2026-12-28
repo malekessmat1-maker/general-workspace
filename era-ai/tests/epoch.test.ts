@@ -70,10 +70,10 @@ test("a number's call-out and its counter are drawn once, and different texts st
   }) as unknown as EtsTimeline;
   const callout = (text: string, at: number, d: number) => ({ type: "motion_graphic", kind: "callout", timeline_start: r(at), duration: r(d), params: { text } });
   const shown = (g: unknown[]) => planFromTimeline(tl(g)).overlays.map((o) => [o.detail, o.start, o.end]);
-  assert.deepEqual(shown([callout("3", 2, 2), callout("3", 2, 1.7)]), [["'3'", 2, 3.999]]);
-  assert.deepEqual(shown([callout("3", 2, 1), callout("3", 2.1, 2)]), [["'3'", 2, 4.099]]);
-  assert.deepEqual(shown([callout("3", 2, 2), callout("5", 3, 2)]), [["'3'", 2, 3], ["'5'", 3, 4.999]]);
-  assert.deepEqual(shown([callout("3", 1, 1), callout("3", 5, 1)]), [["'3'", 1, 1.999], ["'3'", 5, 5.999]]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("3", 2, 1.7)]), [["[primitive:stat_pop] '3'", 2, 3.999]]);
+  assert.deepEqual(shown([callout("3", 2, 1), callout("3", 2.1, 2)]), [["[primitive:stat_pop] '3'", 2, 4.099]]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("5", 3, 2)]), [["[primitive:stat_pop] '3'", 2, 3], ["[primitive:stat_pop] '5'", 3, 4.999]]);
+  assert.deepEqual(shown([callout("3", 1, 1), callout("3", 5, 1)]), [["[primitive:stat_pop] '3'", 1, 1.999], ["[primitive:stat_pop] '3'", 5, 5.999]]);
 });
 
 test("platform and mode parsing", () => {

@@ -243,6 +243,9 @@ const LOOK_FOR_LUT: Record<string, NonNullable<RenderPlan["grade"]>> = {
 const MAX_WORDS_PER_LINE = 6;
 const LINE_GAP = 0.6; // a pause this long starts a new caption line
 
+/** The longest pause (s) cut out of the speech that a figure or key phrase plays on over. */
+const MAX_SKIP = 2;
+
 /** A clip's timeline run: [tlStart, tlEnd) plays source from srcIn at `speed` source seconds per timeline second. */
 type Piece = { tlStart: number; tlEnd: number; srcIn: number; speed: number; clip: number };
 
@@ -282,13 +285,24 @@ function toSource(pieces: Piece[], t: number): number | null {
   return p ? p.srcIn + (t - p.tlStart) * p.speed : null;
 }
 
+/** Whether piece j + 1 goes on where piece j stops in the source, or at most `skip` seconds further on. */
+function follows(pieces: Piece[], j: number, skip: number): boolean {
+  const outOf = (p: Piece) => p.srcIn + (p.tlEnd - p.tlStart) * p.speed;
+  if (Math.abs(pieces[j + 1].speed - pieces[j].speed) >= 1e-6) return false;
+  const out = outOf(pieces[j]), next = pieces[j + 1].srcIn;
+  if (Math.abs(next - out) < 0.05) return true;
+  return next > out && next - out <= skip && !pieces.some((p) => p.srcIn < next - 1e-3 && outOf(p) > out + 1e-3);
+}
+
 /**
  * A timeline span [t0, t1) in source seconds, kept inside one run of pieces that play the source continuously.
  * Overlays live in source time, so a span that crosses into a piece taken from elsewhere in the source (story order,
  * a cold open, a J/L cut) would otherwise stretch from its start to wherever that later piece came from and cover
  * everything in between. Returns null when t0 is in a gap.
+ * `skip` (s): how much of the source a cut inside the span may leave out, a pause taken out of the sentence: a graphic
+ * plays on over that cut. Only when no other piece shows the part left out.
  */
-function toSourceSpan(pieces: Piece[], t0: number, t1: number): [number, number] | null {
+function toSourceSpan(pieces: Piece[], t0: number, t1: number, skip = 0): [number, number] | null {
   const i = pieces.findIndex((x) => t0 >= x.tlStart - 1e-6 && t0 < x.tlEnd - 1e-9);
   if (i < 0) return null;
   let j = i;
@@ -296,13 +310,18 @@ function toSourceSpan(pieces: Piece[], t0: number, t1: number): [number, number]
     j + 1 < pieces.length &&
     t1 > pieces[j].tlEnd + 1e-6 &&
     Math.abs(pieces[j + 1].tlStart - pieces[j].tlEnd) < 0.05 &&
-    Math.abs(pieces[j + 1].speed - pieces[j].speed) < 1e-6 &&
-    Math.abs(pieces[j + 1].srcIn - (pieces[j].srcIn + (pieces[j].tlEnd - pieces[j].tlStart) * pieces[j].speed)) < 0.05
+    follows(pieces, j, skip)
   ) j++;
   const tEnd = Math.min(t1, pieces[j].tlEnd) - 1e-3;
   const start = pieces[i].srcIn + (t0 - pieces[i].tlStart) * pieces[i].speed;
   const end = pieces[j].srcIn + (tEnd - pieces[j].tlStart) * pieces[j].speed;
   return end > start ? [start, end] : null;
+}
+
+/** The same words, or the same figure (a number's call-out and its counter, whichever says what it counts). */
+function saysSame(a: RenderPlan["overlays"][number], b: RenderPlan["overlays"][number]): boolean {
+  const first = (d = "") => (/^\[primitive:stat_pop\] ('[^']*')/.exec(d)?.[1] ?? null);
+  return a.detail === b.detail || (first(a.detail) !== null && first(a.detail) === first(b.detail));
 }
 
 /** Text pops that overlap one another take turns (each ends where the next begins) instead of drawing on top of each
@@ -314,7 +333,8 @@ function untangleText(overlays: RenderPlan["overlays"]): RenderPlan["overlays"] 
   for (let k = 0; k + 1 < texts.length; k++) {
     const a = texts[k], b = texts[k + 1];
     if (b.start >= a.end) continue;
-    if (b.detail === a.detail) {
+    if (saysSame(a, b)) {
+      if ((a.detail ?? "").length > (b.detail ?? "").length) b.detail = a.detail; // the one that says what it counts
       b.start = a.start;
       b.end = Math.max(a.end, b.end);
       a.end = a.start; // dropped below
@@ -582,8 +602,13 @@ export function planFromTimeline(tl: EtsTimeline, brollAssets: readonly string[]
     }
     if (item.kind === "progress_bar") { dropped.add("the progress bar (no Era template draws one)"); continue; }
     const text = item.kind === "callout" ? (typeof item.params?.text === "string" ? item.params.text.trim() : "") : item.kind === "counter" ? counterText(item.params) : "";
-    if (!text || !span) continue;
-    add(t0, { start: round(span[0]), end: round(span[1]), type: "text", detail: quote(text) });
+    const over = toSourceSpan(pieces, t0, t0 + sec(item.duration), MAX_SKIP);
+    if (!text || !over) continue;
+    const label = typeof item.params?.label === "string" ? item.params.label.trim().slice(0, 60) : "";
+    const detail = item.params?.role === "phrase" ? `[primitive:key_phrase] ${quote(text.slice(0, 60))}`
+      : !pro && /\d/.test(text) && text.length <= 12 ? `[primitive:stat_pop] ${quote(text)}${label ? ` ${quote(label)}` : ""}`
+      : quote(text);
+    add(t0, { start: round(over[0]), end: round(over[1]), type: "text", detail });
   }
 
   // Punch-ins on the footage (zoom_punch, smooth_zoom, scale keyframes): Era's zooms, held for the effect's span.

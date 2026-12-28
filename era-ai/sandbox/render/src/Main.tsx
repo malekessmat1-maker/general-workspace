@@ -2,10 +2,11 @@ import { useMemo } from "react";
 import { AbsoluteFill, Easing, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { CaptionView } from "./Captions";
 import { LaunchFilm } from "./LaunchFilm";
-import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "./Scenes";
+import { CardScene, FullScene, IdleBackdrop, MediaScene } from "./Scenes";
 import { KitScene } from "./kit/KitScene";
 import { scriptLang, useScriptFonts } from "./fonts";
 import { isPro, ProScene } from "./ProShort";
+import { TextOverlay } from "./Pops";
 import { CutTransitions } from "./Transitions";
 import type { RenderSpec } from "./types";
 
@@ -69,7 +70,7 @@ export function Main({ spec, videoFile, overlay = false }: RenderProps) {
       ))}
       {over.map((s, i) => (
         <Sequence key={`o${i}`} {...span(s.start, s.end)} name={`${s.type} ${i}`}>
-          {s.type === "text" ? <TextPop scene={s} spec={spec} /> : <CardScene scene={s} spec={spec} />}
+          {s.type === "text" ? <TextOverlay scene={s} spec={spec} /> : <CardScene scene={s} spec={spec} />}
         </Sequence>
       ))}
       {spec.captions.map((c, i) => (

@@ -109,7 +109,7 @@ export const planSchema = z.object({
     type: z.string().max(40).default("graphic"),
     detail: z.string().max(4_000).default(""),
     transition: z.enum(["film_burn", "glitch", "whip_pan", "flash", "zoom_punch", "dissolve"]).optional().catch(undefined),
-    primitive: z.enum(["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard", "word_cards", "node_map", "big_number", "cutout"]).optional().catch(undefined),
+    primitive: z.enum(["chart", "timeline", "ui_card", "terminal", "kinetic_slam", "standard", "word_cards", "node_map", "big_number", "cutout", "stat_pop", "key_phrase"]).optional().catch(undefined),
     cameraMove: z.enum(["crash_zoom", "dolly_in", "dutch_tilt", "handheld", "parallax_3d", "speed_ramp"]).optional().catch(undefined),
     vfx: z.enum(["halation", "chromatic", "anamorphic", "crt_vhs"]).optional().catch(undefined),
     sfx: z.string().trim().max(80).optional().catch(undefined),
@@ -618,7 +618,7 @@ export function parseTransitionKind(detail: string, explicit?: TransitionKind): 
 
 export function parseMotionPrimitive(detail: string, explicit?: MotionPrimitive): MotionPrimitive | undefined {
   if (explicit) return explicit;
-  const tag = /\[primitive:(chart|timeline|ui_card|terminal|kinetic_slam|standard|word_cards|node_map|big_number|cutout)\]/i.exec(detail);
+  const tag = /\[primitive:(chart|timeline|ui_card|terminal|kinetic_slam|standard|word_cards|node_map|big_number|cutout|stat_pop|key_phrase)\]/i.exec(detail);
   if (tag) return tag[1].toLowerCase() as MotionPrimitive;
   return undefined;
 }

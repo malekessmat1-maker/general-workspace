@@ -11,6 +11,11 @@ import type { CaptionStyle, RenderCaption, RenderSpec } from "./types";
 export type FontNames = { inter: string; anton: string; montserrat: string; arabic: string };
 
 const SHADOW = "0 0 2px rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.6), 0 4px 18px rgba(0,0,0,0.55)";
+/** A dark edge all round the letters, then the soft shadow: light words stay readable on any colour behind them. */
+const OUTLINE = (size: number) => {
+  const e = Math.max(2, size * 0.035).toFixed(1);
+  return `${e}px 0 0 #000, -${e}px 0 0 #000, 0 ${e}px 0 #000, 0 -${e}px 0 #000, ${SHADOW}`;
+};
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿ]/;
 export const isArabic = (text: string, language: string | null) => language === "ar" || ARABIC.test(text);
 
@@ -22,7 +27,7 @@ function look(style: CaptionStyle, base: number, arabic: boolean, fonts: FontNam
     case "vu_blue": return { font: arabic ? fonts.arabic : fonts.montserrat, weight: 800, size: base, upper: !arabic, color: "#FFFFFF", active: "#2F6BFF" };
     case "vu_yellow": return { font: arabic ? fonts.arabic : fonts.anton, weight: arabic ? 800 : 400, size: base * 1.2, upper: !arabic, color: "#FFFFFF", active: "#FFD60A" };
     case "vu_glow": return { font: sans, weight: 600, size: base * 0.92, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
-    case "karaoke": return { font: sans, weight: 800, size: base * 0.92, upper: false, color: "#FFE066", active: "#FFE066", dim: "rgba(255,255,255,0.55)" };
+    case "karaoke": return { font: sans, weight: 800, size: base * 0.92, upper: false, color: "#FFFFFF", active: "#FFD60A", dim: "#FFFFFF" };
     case "minimal": return { font: sans, weight: 600, size: base * 0.75, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
     case "word_pill": return { font: sans, weight: 800, size: base * 0.78, upper: false, color: "#FFFFFF", active: "#7C8CFF" };
     case "clean_block": return { font: sans, weight: 600, size: base * 0.66, upper: false, color: "#FFFFFF", active: "#FFFFFF" };
@@ -139,7 +144,9 @@ export function captionLayout(caption: RenderCaption, spec: RenderSpec, frame: n
           break;
         }
         case "karaoke":
+          // Words still to come are solid white: see-through ones let the shadow behind them show, a grey nobody could read.
           style.color = spoken ? l.active : l.dim!;
+          style.textShadow = OUTLINE(l.size);
           break;
         case "minimal":
           break;

@@ -21,7 +21,8 @@ function contains(seq: string[], run: string[]): boolean {
 
 /** Is this scene a text pop repeating the captions on screen with it? */
 export function repeatsCaptions(scene: RenderScene, captions: RenderCaption[]): boolean {
-  if (scene.type !== "text" || scene.fullFrame) return false;
+  // The planner's figures and key words are drawn as graphics, not as a second line of captions: they stay.
+  if (scene.type !== "text" || scene.fullFrame || scene.primitive === "stat_pop" || scene.primitive === "key_phrase") return false;
   const run = words(scene.keywords.join(" "));
   if (!run.length) return false;
   const on = captions.filter((c) => c.start < scene.end && c.end > scene.start);

@@ -107,7 +107,7 @@ test("a stock cutaway Epoch chose is named on its timeline, kept in a caption-on
     ],
   };
   const plan = planFromTimeline(tl, ["a_own"]);
-  assert.deepEqual(plan.overlays.map((o) => [o.type, o.media?.query ?? o.detail]), [["broll", "epoch:prj_7/lib_0123456789abcdef0123"], ["text", "'70%'"], ["text", "'28'"]]);
+  assert.deepEqual(plan.overlays.map((o) => [o.type, o.media?.query ?? o.detail]), [["broll", "epoch:prj_7/lib_0123456789abcdef0123"], ["text", "[primitive:stat_pop] '70%'"], ["text", "[primitive:stat_pop] '28'"]]);
   assert.deepEqual(parseEpochMediaRef(plan.overlays[0].media!.query), { timelineId: "prj_7", assetId: "lib_0123456789abcdef0123" });
   assert.equal(parseEpochMediaRef("epoch:a/b/c"), null);
   assert.equal(epochMediaRef("x".repeat(80), "y".repeat(60)), null, "too long for a plan's media query");

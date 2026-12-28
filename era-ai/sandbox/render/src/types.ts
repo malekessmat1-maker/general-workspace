@@ -90,7 +90,9 @@ export type SceneMedia = { kind: "video" | "photo" | "logo"; url: string; key?: 
 export type TransitionKind = "film_burn" | "glitch" | "whip_pan" | "flash" | "zoom_punch" | "dissolve";
 export type MotionPrimitive = "chart" | "timeline" | "ui_card" | "terminal" | "kinetic_slam" | "standard"
   // Pro short-form moves (ProShort.tsx): word cards on paper, an idea map, a counting figure, the speaker cut out.
-  | "word_cards" | "node_map" | "big_number" | "cutout";
+  | "word_cards" | "node_map" | "big_number" | "cutout"
+  // Over the footage, above the captions (Pops.tsx): a figure counting up with what it counts, a line's key words.
+  | "stat_pop" | "key_phrase";
 export type CameraMove = "crash_zoom" | "dolly_in" | "dutch_tilt" | "handheld" | "parallax_3d" | "speed_ramp";
 export type VfxLook = "halation" | "chromatic" | "anamorphic" | "crt_vhs";
 

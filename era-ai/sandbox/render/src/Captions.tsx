@@ -1,7 +1,7 @@
 import { AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { captionLayout } from "./captionStyle";
 import { fonts } from "./fonts";
-import { KineticView } from "./Kinetic";
+import { KineticView } from "./Kinetic.tsx"; // (with its ending: where capitals do not count, as on a Mac, "./Kinetic" is kinetic.ts)
 import type { RenderCaption, RenderSpec } from "./types";
 
 /**

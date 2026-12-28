@@ -1,6 +1,7 @@
 import { AbsoluteFill, Audio, Easing, interpolate, Sequence, useCurrentFrame, useVideoConfig, Video } from "remotion";
 import { CaptionView } from "../../../sandbox/render/src/Captions";
-import { CardScene, FullScene, IdleBackdrop, MediaScene, TextPop } from "../../../sandbox/render/src/Scenes";
+import { CardScene, FullScene, IdleBackdrop, MediaScene } from "../../../sandbox/render/src/Scenes";
+import { TextOverlay } from "../../../sandbox/render/src/Pops";
 import { KitScene } from "../../../sandbox/render/src/kit/KitScene";
 import { CutTransitions } from "../../../sandbox/render/src/Transitions";
 import type { RenderSpec } from "../../../sandbox/render/src/types";
@@ -85,7 +86,7 @@ export function PreviewComposition({ spec, footage }: PreviewProps) {
       ))}
       {over.map((s, i) => (
         <Sequence key={`o${i}`} {...span(s.start, s.end)} name={`${s.type} ${i + 1}`}>
-          {s.type === "text" ? <TextPop scene={s} spec={spec} /> : <CardScene scene={s} spec={spec} />}
+          {s.type === "text" ? <TextOverlay scene={s} spec={spec} /> : <CardScene scene={s} spec={spec} />}
         </Sequence>
       ))}
       {spec.captions.map((c, i) => (
