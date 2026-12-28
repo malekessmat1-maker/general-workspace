@@ -16,7 +16,7 @@ import { TimelineView } from "./TimelineView";
 import { ToPhone } from "./ToPhone";
 import { VoicePanel } from "./VoicePanel";
 import { playing } from "./playing";
-import { busy as isBusy, clock, engine, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
+import { busy as isBusy, clock, engine, fileUrl, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
 import { secondsLeft } from "./left";
@@ -355,6 +355,8 @@ export function EditRoom({ id }: { id: string }) {
             {uri ? (
               <video
                 key={uri} ref={player} src={mediaUrl(id, uri)} controls playsInline preload="auto" data-testid="player"
+                // a film may come into focus from a blur: before it plays, its sharpest early picture is shown
+                poster={ready && shown?.version === p.version ? fileUrl(`projects/${id}/poster?v=${p.version}`) : undefined}
                 onLoadedMetadata={(e) => {
                   // a new version opens where the customer was looking, so a change can be compared at the same moment
                   if (at > 0 && at < e.currentTarget.duration - 0.5) e.currentTarget.currentTime = at;
