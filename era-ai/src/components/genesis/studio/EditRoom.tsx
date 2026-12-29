@@ -275,11 +275,15 @@ export function EditRoom({ id }: { id: string }) {
   async function ask(e: FormEvent) {
     e.preventDefault();
     const request = text.trim();
-    if (!request || working || acting) return;
+    if (!request || acting) return;
+    const wait = working || !versions.length || !hasEdit; // questions are answered all the time, a change needs a film
     setSent(request);
     setText("");
     const r = await act("ask", `projects/${id}/revise`, { request });
-    if (!r.ok) setText(request);
+    if (!r.ok) {
+      setText(request);
+      if (wait && r.status === 409) setError(/[\u0600-\u06ff]/.test(request) ? "ده تعديل، والفيديو لسه مش جاهز. كلامك محفوظ في الخانة: ابعته لما الفيديو يخلص." : "That is a change, and there is no finished film to change yet. Your words are still in the box: send them when it is ready.");
+    }
     else if (r.data?.status === "angles") {
       setAngles(true); // "try another angle", typed
       if (r.data.say) setReply({ to: request, text: r.data.say });
@@ -310,6 +314,7 @@ export function EditRoom({ id }: { id: string }) {
   if (!view) return error ? <p role="alert" className="mt-10">{error}</p> : lost ? <p role="status" className="mt-10 text-muted">The editor is not answering. Trying again.</p> : <div className="skeleton mt-6 h-[60vh] rounded-xl" role="status" aria-label="Loading your edit" />;
 
   const p = view.project;
+  const waits = working || !hasEdit || ["failed", "cancelled"].includes(p.state);
   const made = versions.filter((v) => !v.restored_from); // going back is not a new version to the customer
   const current = versions.find((v) => v.current);
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
@@ -405,25 +410,25 @@ export function EditRoom({ id }: { id: string }) {
             </div>
           ) : null}
 
-          {versions.length && ready ? (
+          {(versions.length && ready) || working || ["failed", "cancelled"].includes(p.state) ? (
             <div className="flex min-h-0 flex-col rounded-[var(--radius-lg)] border border-line">
               <ul className="flex max-h-[42vh] min-h-32 flex-col gap-5 overflow-y-auto p-5" aria-label="Your changes" data-testid="conversation">
                 {(view.not_done ?? []).map((d) => <li key={d} dir="auto" data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
-                {view.conversation.every((t) => t.outcome === "made") && !pending ? <li className="text-sm text-muted">Say what to change, in any words. Only that changes.</li> : null}
+                {view.conversation.every((t) => t.outcome === "made") && !pending ? <li className="text-sm text-muted">{waits ? "Ask anything about this edit while you wait. Changes can be made when the film is here." : "Say what to change, in any words. Only that changes."}</li> : null}
                 {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
                 {pending || reply ? <li className="flex flex-col gap-2"><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending ?? reply?.to}</p>{reply && !pending ? <p dir="auto" data-testid="answer" className="max-w-[92%] text-sm">{sentence(reply.text)}</p> : null}</li> : null}
                 <div ref={end} />
               </ul>
               <form onSubmit={ask} className="border-t border-line p-3">
-                {turns < 2 ? (
+                {turns < 2 && !waits ? (
                   <div className="mb-3 flex flex-wrap gap-1.5">
                     {suggested.map((t) => <button key={t} type="button" dir="auto" disabled={!idle} onClick={() => setText(t)} className="min-h-8 rounded-full border border-line px-3 text-xs text-ink-2 hover:bg-surface disabled:opacity-50">{t}</button>)}
                   </div>
                 ) : null}
                 <div className="flex items-end gap-2">
-                  <label htmlFor="ask" className="sr-only">What should change?</label>
+                  <label htmlFor="ask" className="sr-only">{waits ? "Ask about this edit" : "What should change?"}</label>
                   <textarea
-                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={!idle} placeholder={suggested[0]}
+                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={acting !== null} placeholder={waits ? "Did you use my reference?" : suggested[0]}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -433,7 +438,7 @@ export function EditRoom({ id }: { id: string }) {
                     }}
                     className="min-h-11 flex-1 resize-none rounded-[var(--radius-md)] bg-transparent px-2 py-2 placeholder:text-muted disabled:opacity-60"
                   />
-                  <button type="submit" aria-label="Change it" disabled={!idle || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"><ArrowUp aria-hidden className="size-5" /></button>
+                  <button type="submit" aria-label={waits ? "Ask" : "Change it"} disabled={acting !== null || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"><ArrowUp aria-hidden className="size-5" /></button>
                 </div>
               </form>
             </div>
