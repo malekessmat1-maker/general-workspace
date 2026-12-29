@@ -68,6 +68,7 @@ import { MAX_BROLL } from "@/lib/claude/broll";
 import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
 import { humanError } from "@/lib/ui/human-error";
 import { classify } from "@/lib/assistant";
+import { addNote, readNotes, withNotes } from "@/lib/chat-notes";
 import { ENGINE_OFFLINE_MESSAGE, checkEngine } from "@/lib/status/engine";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
@@ -120,6 +121,14 @@ type OutOfCredits = { need: number; have: number; prompt?: string };
  */
 /** The sound pack a chat was last sent with. Back at the default, the next message looked like another pack had been
  * picked, which brought back sound effects the customer had turned off. */
+/** A chat as the server has it, with the free answers this browser kept (lib/chat-notes.ts). */
+function withAnswers(id: string, turns: Turn[]): Turn[] {
+  return withNotes<Turn>(turns, readNotes(localStorage, id), (n, i) => [
+    { id: `ask-${i}`, kind: "user", text: n.ask },
+    { id: `note-${i}`, kind: "reply", text: n.reply, suggestions: n.suggestions ?? [], ...(n.action ? { action: n.action } : {}) },
+  ]);
+}
+
 const packOf = (thread: PublicClaudeJob[]) => thread.findLast((j) => j.sfxPack)?.sfxPack ?? "whoosh_hit";
 
 export function ChatApp({
@@ -350,6 +359,14 @@ export function ChatApp({
     };
   }, [check]);
 
+  // The answers of this chat come back after a refresh (once, in the browser: the server does not know them).
+  const opened = useRef<string | null>(initialThread[0]?.id ?? null);
+  useEffect(() => {
+    const id = opened.current;
+    opened.current = null;
+    if (id && readNotes(localStorage, id).length) setTurns((list) => (list.some((t) => t.kind === "reply") ? list : withAnswers(id, list)));
+  }, []);
+
   const locked = Boolean(outOfCredits);
   useEffect(() => {
     if (!locked) return;
@@ -418,7 +435,7 @@ export function ChatApp({
         if (thread.length) {
           setExportId(thread[0].id);
           setTitle(chatTitle || cleanPromptText(thread[0].prompt).slice(0, 70));
-          setTurns(turnsFrom(thread));
+          setTurns(withAnswers(thread[0].id, turnsFrom(thread)));
           setSfxPack(packOf(thread));
           window.history.pushState(null, "", `/chat/${id}`);
           return;
@@ -638,6 +655,7 @@ export function ChatApp({
       if (intent === "answer") {
         setText("");
         const textOut = reply?.text ?? "I couldn't look that up just now — nothing was charged. Please ask again in a moment.";
+        if (exportId && reply) addNote(localStorage, exportId, { after: turns.filter((t) => t.kind === "job").length, ask: value, reply: textOut, suggestions: reply.suggestions ?? [], ...(reply.action ? { action: { label: reply.action.label, message: reply.action.message } } : {}) });
         setTurns((list) => [
           ...list,
           { id: uid(), kind: "user", text: value },

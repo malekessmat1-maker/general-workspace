@@ -104,22 +104,47 @@ export function isQuestion(message: string): boolean {
 const EDIT = /\b(edits?|cut|trim|captions?|subtitles?|make (it|this|the|a|me)|turn (it|this)|add|remove|zooms?|reels?|tiktok|hook|music|transitions?|faster|slower|shorter|longer|bigger|smaller|colou?rs?|yellow|red|blue|green|white|pauses?|silence|intro|outro|professional|cinematic|hype|viral|generate|voice[- ]?overs?|narrat\w*|ai (?:clips?|shots?|videos?|footage|b-?roll)|b-?roll|graphics?|titles?|font|sfx|shorts?|podcast|trailer|vertical|horizontal)\b|عدل|اقطع|قص|كابشن|اعمل|اعملي|ضيف|شيل|زووم|ريلز|اسرع|أسرع|أكبر|اكبر|أصفر|احمر|أحمر|بروفيشنال|غير|خلي|حط/i;
 /** A clear order: starts with an imperative (after "please", "ok", "now", "also"…), or says what the customer wants. */
 const IMPERATIVE =
-  /^(?:(?:please|pls|plz|ok|okay|now|also|and|just|then|vivi|era)[,!.]?\s+)*(make|add|remove|cut|trim|turn|change|put|use|give|speed|slow|zoom|caption|edit|delete|replace|move|shorten|extend|swap|set|apply|crop|colou?r|mute|fix|tighten|insert|include|drop|keep|try|redo|create|generate|do|bring|lower|raise|increase|decrease|center|centre|highlight|translate|reframe|resize|split|join|merge|reorder|start|end|open|close|show|hide|get rid|lose|switch|go)\b|\b(i want|i'?d like|i need|i wanna|let'?s|lets)\b|^(?:(?:لو سمحت|من فضلك|يلا)\s+)?(اعمل|اعملي|اعملها|ضيف|ضيفي|شيل|شيلي|غير|غيري|عدل|عدلي|اقطع|قص|قصي|خلي|خليه|خليها|حط|حطي|زود|قلل|كبر|صغر|سرع|بطأ|ترجم|استخدم)|^(e3mel|e3mly|e3mli|7ot|7otly|sheel|sheely|ghayar|ghayyar|3adel|zawed|kabar|sa3'?ar|khaly|khalli|khalih|esta5dem)\b|\b(3ayez|3ayz|3awz|3ayza|عايز|عاوز|عايزة|محتاج)\b/i;
+  /^(?:(?:please|pls|plz|ok|okay|now|also|and|just|then|vivi|era)[,!.]?\s+)*(make|add|remove|cut|trim|turn|change|put|use|give|speed|slow|zoom|caption|edit|delete|replace|move|shorten|extend|swap|set|apply|crop|colou?r|mute|fix|tighten|insert|include|drop|keep|try|redo|create|generate|do|bring|lower|raise|increase|decrease|center|centre|highlight|translate|reframe|resize|split|join|merge|reorder|start|end|open|close|show|hide|get rid|lose|switch|go|undo|revert)\b|\b(i want|i'?d like|i need|i wanna|let'?s|lets)\b|^(?:(?:لو سمحت|من فضلك|يلا)\s+)?(اعمل|اعملي|اعملها|ضيف|ضيفي|شيل|شيلي|غير|غيري|عدل|عدلي|اقطع|قص|قصي|خلي|خليه|خليها|حط|حطي|زود|قلل|كبر|صغر|سرع|بطأ|ترجم|استخدم)|^(e3mel|e3mly|e3mli|7ot|7otly|sheel|sheely|ghayar|ghayyar|3adel|zawed|kabar|sa3'?ar|khaly|khalli|khalih|esta5dem)\b|\b(3ayez|3ayz|3awz|3ayza|عايز|عاوز|عايزة|محتاج)\b/i;
 const GREETING = /^(hi|hey|hello|yo|salam|thanks|thank you|thx|ok|okay|cool|nice|great|السلام|سلام|اهلا|أهلا|مرحبا|شكرا|تمام|ماشي)\b[!. ]*$/i;
+
+/** "I'm only asking, don't change anything": whatever else it names, nothing is changed and no change is offered. */
+const HANDS_OFF =
+  /\b(?:just|only) asking\b|\b(?:don'?t|do not) (?:change|touch|edit) (?:anything|a thing|it|(?:the|my) (?:edit|video))\b(?! else| except| but )|(?:^|[^\u0600-\u06FF])(?:بسأل|بسال)(?:[^\u0600-\u06FF]|$)|(?:متغيرش|ماتغيرش|متعدلش|ما تغيرش)\s+(?:اي |أي )?(?:حاجة|حاجه)(?!\s*تان)|\bbas2a?l\b|\bmat?\s?(?:8|gh)ay+[ae]r(?:sh|ash|ush)\s+(?:ay )?7a?ga\b(?!\s*tan)/i;
+const handsOff = (m: string) => HANDS_OFF.test(m) && !IMPERATIVE.test(m);
+
+/** An order with no verb: "larger gold captions only", "no music". */
+const WANTED =
+  /^(?:(?:please|pls|ok|okay|now|also|and|just|then|a bit|a little|much)[,!.]?\s+)*(?:(?:larger|bigger|smaller|shorter|longer|faster|slower|bolder|brighter|darker|louder|quieter|softer|thicker|thinner|fewer|less|more)\s+(?!about\b|info|of\b|than\b)(?:[\w-]+\s+){0,3}?|(?:no|without)\s+(?:more\s+|extra\s+|any\s+)?)(?:captions?|subtitles?|titles?|text|words?|fonts?|music|sounds?|sfx|zooms?|cuts?|transitions?|graphics?|colou?rs?|intro|outro|pauses?|animations?|b-?roll|emojis?)\b/i;
+
+/** "undo", "go back to the version before": nothing here can take a version away, so it is told where the earlier one is. */
+const UNDO =
+  /^(?:(?:please|pls|ok|can you|no)[,]?\s+)*(?:(?:undo|revert)(?:\s+(?:that|it|this|(?:the|my)?\s*last\s+(?:change|edit|one)))?|go back(?:\s+to\s+(?:the\s+)?(?:previous|last|first|original|earlier|old)\b.*|\s+to\s+version\s+\d+)?)[\s.!?]*$|^(?:رجع|ارجع)(?:ها|ه|لي|لى)?\s*(?:(?:لل|ل|ال)?(?:نسخة|نسخه)?\s*(?:اللي|الي|الى)\s*(?:قبل|فات).*|زي الاول|زي الأول)?[\s.!؟]*$|^(?:raga+3|erga3|rag+a3)(?:ha|o|ly)?(?:\s+(?:l\s*)?(?:el+y|elli|elle|el)\s+.*)?[\s.!?]*$/i;
 
 export function classify(message: string, hasProject: boolean): Intent {
   const m = message.trim();
-  if (!m || GREETING.test(m) || isQuestion(m)) return "answer";
-  const ordered = IMPERATIVE.test(m);
+  if (!m || GREETING.test(m) || isQuestion(m) || handsOff(m) || (hasProject && UNDO.test(m))) return "answer";
+  const ordered = IMPERATIVE.test(m) || WANTED.test(m);
   // A new edit: an order, or a brief that names what to make ("30s TikTok with yellow captions").
   if (!hasProject) return ordered || EDIT.test(m) ? "edit" : "answer";
   // A change to an existing edit costs a revision after the free ones: only a clear order counts.
   return ordered ? "revise" : "answer";
 }
 
+/** Asks what happened or why: no change is meant. "What if you cut the intro" and "is it possible to" may still be one. */
+const INFORMATION =
+  /^(?:(?:so|and|but|ok|hey|wait)[, ]+)*(?:why(?! (?:not|don'?t you)\b)|how come|did (?:you|u|it|the|my)|have (?:you|u)|which|who|when|where|what (?:did|was|were|is|are|does|font|colou?r|music)|(?:is|was) (?:it|this|the \w+) (?:done|finished|ready))\b|^(?:هو )?(?:ليه|لية|فين|امتى|إمتى|مين)(?:[^\u0600-\u06FF]|$)|^(?:leh|leih|fen|fein|emta|meen)\b/i;
+
+/** The orders in a message that also asks: "Did you use my reference? Make the captions bigger." → "Make the captions bigger." */
+function ordersIn(message: string, hasProject: boolean): string {
+  const parts = message.trim().split(/(?<=[.!?؟])\s+|,\s+(?=(?:and |but |also )?(?:did|do|why|what|how|is|are|was|have)\s)/i);
+  const orders = parts.filter((p) => classify(p, hasProject) !== "answer");
+  return orders.length && orders.length < parts.length ? orders.join(" ") : "";
+}
+
 /** True when a message answered as a question still reads like a change the customer may want ("can you cut the pause?"). */
 export function looksLikeChange(message: string): boolean {
   const m = message.trim();
+  if (handsOff(m) || INFORMATION.test(m)) return false;
   return !GREETING.test(m) && (EDIT.test(m) || IMPERATIVE.test(m.replace(/^(can|could|would|will) (you|u)( please)?\s+/i, "")));
 }
 
@@ -161,9 +186,24 @@ export const MAKE_LABEL = "Make this edit";
 export function answer(message: string, hasProject = false, grounded: string | null = null, opts: { hasFootage?: boolean } = {}): AssistantReply {
   const intent = classify(message, hasProject);
   if (intent !== "answer") return { intent, text: intent === "edit" ? "On it — planning that edit now." : "Updating your edit.", topics: [], suggestions: [] };
+  const m = message.trim();
+  const arabic = ARABIC.test(m);
+  const franco = !arabic && /\d[a-z]|[a-z]\d|\b(?:bas|elly|elli)\b/i.test(m);
+  if (hasProject && UNDO.test(m)) {
+    return {
+      intent,
+      text: arabic || franco ? "مغيرتش حاجة. النسخة اللي قبل آخر تعديل لسه موجودة هنا: اطلع فوق في الشات وافتحها. ولو عايز ترجع حاجة معينة قولي هي إيه." : "Nothing was changed. The version from before your last change is still here: scroll up in this chat to open it. If you want one thing put back in the newest version, tell me which.",
+      topics: ["undo"],
+      suggestions: [],
+    };
+  }
+  if (!grounded && handsOff(m) && !faqMatches(m.replace(HANDS_OFF, " ")).length) {
+    return { intent, text: arabic || franco ? "تمام، مغيرتش حاجة. اسألني أي سؤال عن الفيديو، والأسئلة مش بتخصم رصيد." : "OK, nothing was changed. Ask me anything about your video: questions are free.", topics: ["hands-off"], suggestions: [] };
+  }
   // Footage attached and no edit yet: a message that isn't a question may be the brief, so offer to make it.
-  const offer = looksLikeChange(message) || (Boolean(opts.hasFootage) && !hasProject && !isQuestion(message));
-  const action: AssistantAction | undefined = offer ? { type: "apply", label: hasProject ? APPLY_LABEL : MAKE_LABEL, message: message.trim() } : undefined;
+  const orders = ordersIn(m, hasProject);
+  const offer = Boolean(orders) || looksLikeChange(message) || (Boolean(opts.hasFootage) && !hasProject && !isQuestion(message) && !handsOff(m));
+  const action: AssistantAction | undefined = offer ? { type: "apply", label: hasProject ? APPLY_LABEL : MAKE_LABEL, message: orders || m } : undefined;
   const withAction = (r: AssistantReply): AssistantReply => (action ? { ...r, action } : r);
   if (GREETING.test(message.trim())) {
     return {
