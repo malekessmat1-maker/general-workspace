@@ -179,6 +179,13 @@ export function StyleTest({ id }: { id: string }) {
             <div className="mt-6 flex justify-center"><Button variant="outline" onClick={() => void remove()}>Start again</Button></div>
           </div>
         )}
+        {/* a test nobody wants to finish, or one started over, is a style too: it stands in the list until it is deleted */}
+        {next.state === "no_clips" ? null : (
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-3 text-sm text-muted">
+            <span>Do not want this style any more?</span>
+            <ConfirmButton ask="Delete this style" disabled={busy} onConfirm={() => void remove()}>Delete</ConfirmButton>
+          </div>
+        )}
         {error ? <p role="alert" className="field-error text-center">{error}</p> : null}
       </section>
     );
