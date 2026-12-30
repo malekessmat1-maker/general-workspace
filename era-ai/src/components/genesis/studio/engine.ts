@@ -6,6 +6,9 @@ import { waker } from "./awake.ts";
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
+/** No call but an upload takes longer than the gateway waits (20 s, at most 2 minutes). Without an end, a connection that
+ *  died without a word would keep a button switched off for as long as the page is open. */
+export const PATIENCE_MS = 130_000;
 const OFFLINE = "Could not reach Era. Check your connection and try again.";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -33,6 +36,7 @@ async function call<T>(path: string, method: Method, body?: unknown): Promise<An
     const r = await fetch(`/api/genesis/engine/${path}`, {
       method,
       cache: "no-store",
+      signal: AbortSignal.timeout(PATIENCE_MS),
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -340,26 +344,9 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** The edit being set up, kept in this browser tab so a refresh or the style test does not lose it. */
 export type Reference = {
   reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string;
   style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
 };
 export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };
-export type Draft = { files: { id: string; name: string; size: number; seconds?: number; tall?: boolean; sound?: boolean }[]; prompt: string; aspect: string; style: string };
-const DRAFT = "era-genesis-draft";
-export function readDraft(): Draft | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as Draft | null;
-  } catch {
-    return null;
-  }
-}
-export function saveDraft(d: Draft | null) {
-  try {
-    if (d) sessionStorage.setItem(DRAFT, JSON.stringify(d));
-    else sessionStorage.removeItem(DRAFT);
-  } catch {
-    // private windows may refuse storage: the form still works
-  }
-}
+export { readDraft, saveDraft, type Draft } from "./draft.ts";

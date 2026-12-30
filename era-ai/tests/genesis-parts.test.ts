@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { about, moment, type Part, trim, wishes } from "../src/components/genesis/studio/parts.ts";
+import { about, moment, type Part, pulled, saidIn, strokes, trim, wishes } from "../src/components/genesis/studio/parts.ts";
 
 const shot: Part = { layer: "cut", start: 8.27, end: 17.6, label: "Shot 4" };
 const graphic: Part = { layer: "visuals", start: 4.47, end: 8.27, label: "course" };
@@ -30,10 +30,29 @@ test("only what can be done is offered", () => {
     const w = wishes({ ...shot, layer });
     assert.ok(w.length > 0 && new Set(w.map((x) => x.id)).size === w.length, layer);
   }
-  assert.ok(wishes({ ...shot, layer: "captions" }).every((x) => x.asks));
+  assert.deepEqual(wishes({ ...shot, layer: "captions" }).filter((x) => !x.asks).map((x) => x.request), ["Cut out 0:08.3 to 0:17.6"]);
 });
 
 test("a graphic can be put higher or lower, at the tenth of a second it stands at", () => {
   const all = wishes({ layer: "visuals", start: 13.1, end: 14.9, label: "in love with teaching" });
   assert.deepEqual(all.map((w) => w.request).slice(1), ["Move the graphic higher at 0:14", "Move the graphic lower at 0:14", "Remove the graphic at 0:14"]);
+});
+
+test("a shot knows the lines that are said in it, each in one shot only", () => {
+  const lines = [{ start: 7.5, end: 8.4, label: "before" }, { start: 8.2, end: 10, label: "one" }, { start: 16.8, end: 18, label: "two" }, { start: 17.2, end: 19, label: "after" }];
+  assert.deepEqual(saidIn(shot, lines).map((l) => [l.layer, l.label]), [["captions", "one"], ["captions", "two"]]);
+});
+
+test("an edge that is pulled stays inside its shot and leaves half a second", () => {
+  const whole = { from: shot.start, to: shot.end };
+  assert.deepEqual(pulled(shot, "end", 15.04, whole), { from: 8.27, to: 15 });
+  assert.deepEqual(pulled(shot, "end", 99, whole), whole);
+  assert.deepEqual(pulled(shot, "start", 0, whole), whole);
+  assert.deepEqual(pulled(shot, "start", 17.5, { from: 8.27, to: 12 }), { from: 11.5, to: 12 });
+});
+
+test("the sound's strokes keep its loudest moments, whatever their number", () => {
+  assert.deepEqual(strokes([0, 1, 0.2, 0.4], 2), [1, 0.4]);
+  assert.deepEqual(strokes([0.5, 1], 4), [0.5, 0.5, 1, 1]);
+  assert.deepEqual(strokes([], 2), [0, 0]);
 });

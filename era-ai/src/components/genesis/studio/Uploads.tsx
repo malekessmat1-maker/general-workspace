@@ -15,6 +15,8 @@ export type Item = {
   sound?: boolean;
   /** The file itself is the problem: sending it again would not help. */
   refused?: boolean;
+  /** The page was closed or refreshed before it had arrived: only its name is known here, and it has to be chosen again. */
+  lost?: boolean;
 };
 
 /** The most the editor takes in one file (GENESIS_MAX_UPLOAD_MB and MAX_SOURCE_SECONDS on its side). */
@@ -41,6 +43,14 @@ function lengthOf(file: File): Promise<number | null> {
     video.src = url;
   });
 }
+
+/** A video that was being sent when the page went away. */
+export const lostItem = (f: { name: string; size: number }): Item => ({
+  key: `lost:${f.name}:${f.size}`, name: f.name, size: f.size, sent: 0, state: "failed", lost: true,
+  error: "This video had not arrived when the page was closed. Choose it again: what was already sent does not have to be sent twice.",
+});
+/** The file is here again: its line that asked for it goes. */
+export const without = (items: Item[], again: { name: string; size: number }[]) => items.filter((i) => !(i.lost && again.some((f) => f.name === i.name && f.size === i.size)));
 
 /** Why a file cannot be used, said before it is sent: nobody should wait for an upload to hear that. */
 export async function refusal(file: File, length = lengthOf): Promise<string | null> {
@@ -95,7 +105,7 @@ export function useUploads(initial: Item[] = []) {
   const add = useCallback((list: File[]) => {
     const fresh = list.map((file) => ({ key: crypto.randomUUID(), name: file.name, size: file.size, sent: 0, state: "waiting" as const }));
     fresh.forEach((i, k) => files.current.set(i.key, { file: list[k], stop: new AbortController() }));
-    setItems((all) => [...all, ...fresh]);
+    setItems((all) => [...without(all, list), ...fresh]);
     fresh.forEach((i) => send(i.key));
   }, [send]);
 
@@ -193,7 +203,7 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
               {i.state === "failed" ? (
                 <p role="alert" className="field-error">
                   {i.error}{" "}
-                  {i.refused ? null : <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">Try again</button>}
+                  {i.refused || i.lost ? null : <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">Try again</button>}
                 </p>
               ) : null}
             </li>
