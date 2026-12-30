@@ -74,7 +74,11 @@ const film = { recordVideo: { dir: O + "video", size: { width: 1360, height: 850
     await shot("7-questions");
     let t = Date.now(); await say("Larger gold captions only. Keep every cut."); const s1 = await newer(s0.version); times.captions = Math.round((Date.now() - t) / 1000);
     const changed = Object.keys({ ...s0.layers, ...s1.layers }).filter((k) => s0.layers[k] !== s1.layers[k]);
-    ok("the type is changed and nothing else", s1.version === s0.version + 1 && s1.shots === s0.shots && s1.sound === s0.sound && changed.join() === "genesis_captions", `${changed.join()} in ${times.captions} s`); await shot("8-captions");
+    // in a reel like the example the words are drawn among the graphics: there too only their size and colour may be another
+    const ets = (v) => JSON.parse(fs.readFileSync(media(P) + `v${v}.ets.json`)).tracks, flat = (x, at = "") => (x && typeof x === "object" ? Object.entries(x).flatMap(([k, y]) => flat(y, at + "/" + k)) : [[at, x]]);
+    const was = new Map(flat(ets(s0.version))), is = new Map(flat(ets(s1.version))), TYPE = /\/params\/(tint|ink_tint|scale|layers\/\d+\/by(\/\d+)?)$/;
+    const other = [...new Set([...was.keys(), ...is.keys()])].filter((k) => was.get(k) !== is.get(k) && !TYPE.test(k));
+    ok("the type is changed and nothing else", s1.version === s0.version + 1 && s1.shots === s0.shots && s1.sound === s0.sound && !other.length, `${changed.join()}: only size and colour of words${other.length ? ", but also " + other.slice(0, 5).join(", ") : ""}, in ${times.captions} s`); await shot("8-captions");
     await p.locator('button:has-text("Undo")').first().click(); await p.waitForTimeout(7000); ok("undo", (await snap()).hash === s0.hash);
     await p.locator('button:has-text("Redo")').first().click(); await p.waitForTimeout(7000); ok("redo", (await snap()).hash === s1.hash);
     // the longest shot made shorter by hand
