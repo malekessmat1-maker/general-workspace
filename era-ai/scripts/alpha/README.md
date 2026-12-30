@@ -1,0 +1,15 @@
+# Checks of the private alpha
+
+They use the real pages in a browser, against the private stack on this computer (`scripts/private-stack.mjs`), and
+compare what the page says with the timeline and the film the engine wrote. They make edits, so they refuse any address
+that is not on this computer.
+
+```sh
+export ERA_STACK_HOME=... ALPHA_OUT=... ALPHA_PASSWORD=...
+EMAIL=a@example.com PROFILE=a node scripts/alpha/new-account.cjs
+PROJ=proj_... EMAIL=a@example.com PROFILE=a node scripts/alpha/chat-contract.cjs      # questions change nothing, one change changes one layer
+PROJ=proj_... EMAIL=a@example.com PROFILE=a node scripts/alpha/timeline-by-hand.cjs   # trim, move, undo, redo, export, decode
+PROJ=... EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/style-is-theirs.cjs
+FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
+```
+`PROJ` is a finished edit of that account.
