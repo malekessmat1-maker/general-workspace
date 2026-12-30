@@ -30,7 +30,7 @@ export function FilmsOfOne({ id, stamp, working }: { id: string; stamp: string; 
           key={f.id} href={`/genesis/${f.id}`} aria-current={f.id === id ? "page" : undefined}
           className={cn("flex min-h-11 items-center rounded-full border px-4", f.id === id ? "border-accent text-accent-ink" : "border-line-strong hover:text-ink")}
         >
-          Film {f.n}{f.state === "failed" ? ", not made" : SOON.has(f.state) ? ", being made" : ""}
+          Film {f.n}{f.id === id ? "" : f.state === "failed" ? ", not made" : SOON.has(f.state) ? ", being made" : ""}
         </Link>
       ))}
     </nav>

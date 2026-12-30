@@ -18,6 +18,7 @@ PROJ=... EMAIL=... PROFILE=... node scripts/alpha/page-stays-true.cjs  # a faile
 PROJ=... EMAIL=... PROFILE=... node scripts/alpha/words-and-edges.cjs  # the timeline by hand: a pulled edge, a spoken line cut out, undo, an older version back
 STEP=test|film|change|end EMAIL=... PROFILE=... node scripts/alpha/dna-in-films.cjs  # Era DNA from the test on own footage to new films in a new browser, reset, deletion
 PROJ=... UPLOAD=clip.mp4 PHOTO=picture.png EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/not-my-things.cjs  # one customer's things in another's new edit
+PROJ=... EMAIL=... PROFILE=... node scripts/alpha/three-films.cjs  # several films from one recording: from one to the others, a change in one, its export
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.
