@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- run by node as they are, like the stack they drive */
 // Two customers of the private stack. What belongs to one is tried by the other, through every door the website has and at the engine itself.
-// Then links after signing out, with expired and forged keys. A=alpha1 OWNER_PROJECT=proj_.. B=alpha2
+// Then links with expired and forged keys (signing out: signout.cjs). A=alpha1 OWNER_PROJECT=proj_.. B=alpha2
 const { open, B, out, rows: begin, PASSWORD } = require(process.env.A + "/lib.cjs");
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto"); const { execFileSync } = require("node:child_process");
 const O = out("apart"), { rows, ok } = begin(), HOME = process.env.ERA_STACK_HOME, OWNERS = path.join(HOME, "genesis/projects/owners");
@@ -55,12 +55,6 @@ print(sign_service_token(k,'${user}',ttl_s=300,now=time.time()+(${ttl})))`]).toS
     const T = async (tok) => (await fetch("http://127.0.0.1:8123/v1/" + film, { headers: tok ? { authorization: "Bearer " + tok } : {} })).status;
     const fresh = signed(owner, 0); const codes = { fresh: await T(fresh), expired: await T(signed(owner, -3600)), justExpired: await T(signed(owner, -400)), otherKey: await T(signed(owner, 0, "x".repeat(64))), changed: await T(fresh.slice(0, -3) + "abc"), dev: await T("dev:" + owner), none: await T("") };
     ok("at the engine a fresh key works; an expired, a forged, a changed, a developer's and a missing one do not", codes.fresh === 200 && Object.entries(codes).every(([k, v]) => k === "fresh" || v === 401), JSON.stringify(codes));
-    const cookies = (await a.c.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
-    const old = async () => (await fetch(B + "/api/genesis/engine/" + film, { headers: { cookie: cookies } })).status; const was = await old();
-    await a.p.goto(B + "/settings"); await a.p.waitForTimeout(3000); const menu = a.p.locator('header button[aria-haspopup], header button[aria-expanded]').last(); await menu.click().catch(() => {}); await a.p.waitForTimeout(600);
-    const outBtn = a.p.locator('button:text-is("Sign out"), [role=menuitem]:has-text("Sign out")').first(); const seen = await outBtn.isVisible().catch(() => false); if (seen) { await outBtn.click(); await a.p.waitForTimeout(4000); } await a.p.screenshot({ path: O + "out.png" });
-    ok("signing out is offered", seen); const viaPage = (await A1("GET", film)).s, copied = await old();
-    ok("after signing out the link is refused in that browser", viaPage === 401, String(viaPage)); ok("a copied session does not open it either after signing out", copied === 401, `before ${was}, after ${copied}`);
   } catch (e) { ok("the run went through", false, String(e.stack).slice(0, 500)); }
   fs.writeFileSync(O + "apart.json", JSON.stringify({ project: PID, rows }, null, 1)); await a.b.close(); await b.b.close();
 })();

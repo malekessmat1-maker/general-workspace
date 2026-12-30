@@ -1,6 +1,6 @@
 # Breaking it on purpose
 
-Each file does to the private stack what happens to a service sooner or later, through the real pages, and compares what
+`all.sh` runs everything in one go (about 35 minutes) and writes `$ALPHA_OUT/SUMMARY.txt` with both commits. Each file does to the private stack what happens to a service sooner or later, through the real pages, and compares what
 the customer sees and what lies on the disk. Use a stack of its own (`ERA_STACK_HOME`), never one others work with, and
 only test accounts made for this: `gone.cjs` deletes the account it is given.
 
