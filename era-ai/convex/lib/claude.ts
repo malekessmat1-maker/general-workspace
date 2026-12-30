@@ -120,7 +120,7 @@ export async function lockWallet(ctx: MutationCtx, userId: Id<"users">): Promise
   return (await ctx.db.get(id))!;
 }
 
-type LedgerRefs = { job_id?: Id<"claude_jobs"> | null; plan?: Doc<"claude_credit_ledger">["plan"]; payment_ref?: string | null; project_ref?: string | null; epoch_job_id?: Id<"epoch_jobs"> | null };
+type LedgerRefs = { job_id?: Id<"claude_jobs"> | null; plan?: Doc<"claude_credit_ledger">["plan"]; payment_ref?: string | null; project_ref?: string | null; epoch_job_id?: Id<"epoch_jobs"> | null; plan_part_tenths?: number };
 
 /** Appends one claude_credit_ledger row (the table is append-only: nothing ever patches or deletes it). */
 export async function ledgerRow(ctx: MutationCtx, userId: Id<"users">, entry: Doc<"claude_credit_ledger">["entry"], delta: number, after: number, refs: LedgerRefs, actor: string, reason: string) {
@@ -147,21 +147,28 @@ export async function ledgerRow(ctx: MutationCtx, userId: Id<"users">, entry: Do
   await ctx.db.insert("claude_credit_ledger", {
     user_id: userId, entry, delta_tenths: delta, balance_after: after, job_id: refs.job_id ?? null, plan: refs.plan ?? null,
     payment_ref: refs.payment_ref ?? null, project_ref: refs.project_ref ?? null, epoch_job_id: refs.epoch_job_id ?? null,
-    actor, reason, created_at: nowIso(), legacy_id: null,
+    ...(refs.plan_part_tenths === undefined ? {} : { plan_part_tenths: refs.plan_part_tenths }), actor, reason, created_at: nowIso(), legacy_id: null,
   });
 }
 
 /**
  * claude.move_credits (20261019150000): a balance change and its ledger row together; never below zero.
- * plan_tenths: grants add to it, charges spend it first, refunds/expiry/revocations move it, never above the balance.
+ * plan_tenths: grants add to it, charges spend it first, a refund gives back as much of it as the charge took (credits that never expire stay so),
+ * expiry/revocations move it, never above the balance.
  */
 export async function moveCredits(ctx: MutationCtx, userId: Id<"users">, entry: Doc<"claude_credit_ledger">["entry"], delta: number, refs: LedgerRefs, actor: string, reason: string): Promise<number> {
   const w = await lockWallet(ctx, userId);
   const after = w.balance_tenths + delta;
   if (after < 0) fail("insufficient credits", "22023");
   let plan = w.plan_tenths;
-  if (entry === "grant" || entry === "refund" || entry === "expire" || entry === "revoke") plan = w.plan_tenths + delta;
-  else if (entry === "charge") plan = Math.max(w.plan_tenths + delta, 0);
+  if (entry === "grant" || entry === "expire" || entry === "revoke") plan = w.plan_tenths + delta;
+  else if (entry === "charge") {
+    plan = Math.max(w.plan_tenths + delta, 0);
+    refs = { ...refs, plan_part_tenths: w.plan_tenths - plan };
+  } else if (entry === "refund") {
+    const paid = refs.job_id ? await ctx.db.query("claude_credit_ledger").withIndex("by_job_entry", (q) => q.eq("job_id", refs.job_id!).eq("entry", "charge")).first() : null;
+    plan = w.plan_tenths + (paid?.plan_part_tenths ?? delta);
+  }
   plan = Math.min(Math.max(plan, 0), after);
   await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: plan, updated_at: nowIso() });
   await ledgerRow(ctx, userId, entry, delta, after, refs, actor, reason);
