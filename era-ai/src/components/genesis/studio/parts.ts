@@ -36,6 +36,8 @@ export function wishes(p: Part): Wish[] {
       return [why, { id: "remove", label: "Take it out", request: "Remove the title" }];
     case "music":
       return [{ id: "quieter", label: "Quieter", request: "Make the music quieter" }, { id: "louder", label: "Louder", request: "Make the music louder" }, { id: "remove", label: "Take it out", request: "Remove the music" }];
+    case "captions":
+      return [why, { id: "remove", label: "Cut these words out", request: `Cut out ${moment(p.start)} to ${moment(p.end)}` }];
     default:
       return [why];
   }
@@ -47,6 +49,32 @@ export function trim(p: Part, from: number, to: number): string | null {
   if (from - p.start >= 0.3) cuts.push(`cut out ${moment(p.start)} to ${moment(from)}`);
   if (p.end - to >= 0.3) cuts.push(`cut out ${moment(to)} to ${moment(p.end)}`);
   return cuts.length && to - from >= 0.5 ? cuts.join(" and ") : null;
+}
+
+/** What is said in a shot: the caption lines that are mostly inside it, in their order. */
+export function saidIn(shot: { start: number; end: number }, captions: readonly Omit<Part, "layer">[]): Part[] {
+  return captions.filter((c) => {
+    const middle = (c.start + c.end) / 2;
+    return middle >= shot.start && middle < shot.end;
+  }).map((c) => ({ layer: "captions", ...c }));
+}
+
+/** An edge of a shot pulled to another moment: inside the shot, half a second of it always stays. */
+export function pulled(p: Part, edge: "start" | "end", to: number, now: { from: number; to: number }): { from: number; to: number } {
+  const t = Math.min(p.end, Math.max(p.start, Math.round(to * 10) / 10));
+  return edge === "start" ? { ...now, from: Math.max(p.start, Math.min(t, now.to - 0.5)) } : { ...now, to: Math.min(p.end, Math.max(t, now.from + 0.5)) };
+}
+
+/** Heights (0 to 1) for `bars` strokes across a film, out of levels at a steady rate. */
+export function strokes(levels: ArrayLike<number>, bars: number): number[] {
+  const out: number[] = [];
+  for (let k = 0; k < bars; k++) {
+    let most = 0;
+    const end = Math.max(Math.floor((k * levels.length) / bars) + 1, Math.floor(((k + 1) * levels.length) / bars));
+    for (let i = Math.floor((k * levels.length) / bars); i < end && i < levels.length; i++) most = Math.max(most, levels[i]);
+    out.push(most);
+  }
+  return out;
 }
 
 /** "Make it blue", said about a block: with the block's name and time in it. A time that is there already stays. */
