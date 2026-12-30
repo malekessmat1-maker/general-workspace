@@ -23,8 +23,9 @@ const working = async (r) => { try { const a = await r.fetch(); const d = await 
     const block = p.locator('[data-testid=timeline] button[aria-label^="Shots:"]').first();
     if (await block.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
       await block.click(); const said = p.locator("#about"); const can = await said.isEnabled(); ok("a part can be asked about while a film is made", can);
-      if (can) { const before = await p.locator("[data-testid=conversation] li").count(); await said.fill("Why is this here?"); await p.click('[data-testid=part] button:has-text("Send")'); await p.waitForTimeout(4000);
-        ok("and the question is answered", (await p.locator("[data-testid=conversation] li").count()) > before, (await p.locator("[data-testid=conversation] li").allInnerTexts()).at(-1).replace(/\s+/g, " ").slice(0, 200)); }
+      if (can) { await said.fill("Why is this here?"); await p.click('[data-testid=part] button:has-text("Send")');
+        const answer = p.locator("[data-testid=conversation] li").last().locator("[data-testid=answer]"); // it stands under its question; an earlier answer makes room for it
+        ok("and the question is answered", await answer.waitFor({ timeout: 9000 }).then(() => true, () => false), (await p.locator("[data-testid=conversation] li").last().innerText()).replace(/\s+/g, " ").slice(0, 200)); }
     } else ok("the timeline stays while a change is made", false);
     await p.screenshot({ path: O + "3.png" });
   } catch (e) { ok("no exception", false, String(e).slice(0, 300)); }
