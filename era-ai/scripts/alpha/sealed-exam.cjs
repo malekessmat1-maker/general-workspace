@@ -49,6 +49,9 @@ const sec = (x) => (typeof x === "number" ? x : x.value / x.rate);
         await p.screenshot({ path: `${O}${N}.then.png` });
       }
       for (const [k, m] of mine.entries()) { if (k) await room(m); rec.films.push(await take(m, mine.length > 1 ? `${N}-${k + 1}` : N)); }
+      // Era may mend its own film after the first "ready": the page beside the file that was downloaded is the one to judge
+      await room(P); await p.waitForTimeout(3000);
+      rec.page_at_download = (await p.innerText("main")).slice(0, 3000); rec.page_changed = rec.page_at_download !== rec.page; await p.screenshot({ path: `${O}${N}.page_at_download.png`, fullPage: true });
     } catch (e) { rec.error = String(e).slice(0, 500); await p.screenshot({ path: `${O}${N}.err.png` }).catch(() => {}); }
     fs.writeFileSync(file, JSON.stringify(rec, null, 1)); console.log(N, rec.state, rec.seconds + "s", rec.error || "", rec.films.map((f) => `${f.width}x${f.height} ${f.picture}`).join(" | ")); await b.close();
   }
