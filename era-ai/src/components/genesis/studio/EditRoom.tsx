@@ -21,7 +21,7 @@ import { busy as isBusy, clock, engine, fileUrl, mediaUrl, saveDraft, WORKING, t
 import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
 import { secondsLeft } from "./left";
-import { inOrder } from "./order";
+import { inOrder, oneAtATime } from "./order";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -216,7 +216,8 @@ export function EditRoom({ id }: { id: string }) {
   const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => (working || lost || looking || !document.hidden) && void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
+    const again = oneAtATime(load);
+    const t = setInterval(() => (working || lost || looking || !document.hidden) && again(), working || lost ? 1000 : looking ? 3000 : 15_000);
     const back = () => document.hidden || void load(); // back on this page: what happened meanwhile is shown at once
     document.addEventListener("visibilitychange", back);
     return () => {
@@ -266,14 +267,20 @@ export function EditRoom({ id }: { id: string }) {
     if (box) box.scrollTop = box.scrollHeight;
   }, [turns, working]);
 
-  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string; say?: string } | null>> {
+  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string; say?: string; turn?: Turn } | null>> {
     setActing(name);
     setError(null);
     setNote(null);
     setReply(null);
-    const r = await engine<{ status?: string; say?: string } | null>(path, method, method === "POST" ? body : undefined);
+    const r = await engine<{ status?: string; say?: string; turn?: Turn } | null>(path, method, method === "POST" ? body : undefined);
     if (!r.ok) setError(r.error);
     else setWatching(null);
+    const turn = r.ok && r.data?.status === "answered" ? r.data.turn : undefined;
+    if (turn) { // the answer is here already: it is shown at once, however long the next look at the edit takes
+      order()();
+      setView((v) => v && !v.conversation.some((t) => t.at === turn.at) ? { ...v, conversation: [...v.conversation, turn] } : v);
+      setSent(null);
+    }
     await load();
     setActing(null);
     return r;
