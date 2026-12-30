@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { authErrorCode, devCodesAllowed, isBcrypt, passwordCrypto } from "./auth";
-import { idOf, newUser, rpc, setup, TOKEN, type T } from "./test.helpers";
+import { idOf, newUser, rpc, setup, signedInAs, TOKEN, type T } from "./test.helpers";
 
 beforeAll(async () => {
   // Throwaway signing keys for Convex Auth's JWTs in this test process only.
@@ -15,7 +15,7 @@ beforeAll(async () => {
   process.env.SITE_URL = "http://localhost:3000";
 });
 
-const as = async (t: T, user: string) => t.withIdentity({ subject: `${await idOf(t, user)}|session`, issuer: "https://test.convex.site" });
+const as = async (t: T, user: string) => signedInAs(t, await idOf(t, user));
 
 describe("server path (gateway)", () => {
   test("every RPC needs ERA_SERVER_TOKEN; unknown functions are refused", async () => {
@@ -224,6 +224,19 @@ describe("Phase B: what the Next.js app calls on Convex", () => {
     expect((await t.run((ctx) => ctx.db.query("authSessions").collect())).filter((x) => x.userId === nia.id).length).toBeGreaterThan(1);
     await nia.as.action(api.account.signOutEverywhere, {});
     expect((await t.run((ctx) => ctx.db.query("authSessions").collect())).filter((x) => x.userId === nia.id)).toHaveLength(0);
+    // The key this browser still holds is good for up to an hour by itself: it opens nothing and changes nothing any more.
+    expect(await nia.as.query(api.account.profile, {})).toBeNull();
+    expect(await nia.as.query(api.account.project, { ref: "ERA-NIA001" })).toBeNull();
+    await expect(nia.as.action(api.account.changePassword, { password: "somebody else's 3" })).rejects.toThrow(/NotSignedIn/);
+  });
+
+  test("signing out ends a copied sign-in key; the customer's other browser stays signed in", async () => {
+    const t = setup();
+    const nia = await signedIn(t, "nia@example.test", "right password 1");
+    const other = await signedInAs(t, nia.id);
+    await nia.as.action(api.auth.signOut, {});
+    expect(await nia.as.query(api.account.profile, {})).toBeNull();
+    expect((await other.query(api.account.profile, {}))?.email).toBe("nia@example.test");
   });
 
   test("admin queue filters by status before the limit; account count", async () => {
