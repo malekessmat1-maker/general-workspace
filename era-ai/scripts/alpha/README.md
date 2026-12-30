@@ -10,6 +10,8 @@ EMAIL=a@example.com PROFILE=a node scripts/alpha/new-account.cjs
 PROJ=proj_... EMAIL=a@example.com PROFILE=a node scripts/alpha/chat-contract.cjs      # questions change nothing, one change changes one layer
 PROJ=proj_... EMAIL=a@example.com PROFILE=a node scripts/alpha/timeline-by-hand.cjs   # trim, move, undo, redo, export, decode
 PROJ=... EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/style-is-theirs.cjs
+RAW=talk.mp4 REF=example.mp4 EMAIL=... PROFILE=... node scripts/alpha/whole-journey.cjs   # the whole way of a new customer, recorded
+PROJ=... EMAIL=... PROFILE=... node scripts/alpha/chat-states.cjs                      # the same question before, during and after an edit
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.
