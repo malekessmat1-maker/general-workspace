@@ -112,7 +112,7 @@ export function publicProject(p: Doc): Doc {
   const brief = (p.creative_brief ?? {}) as Doc;
   const assets = Array.isArray(p.source_assets) ? (p.source_assets as Doc[]) : [];
   return {
-    project_id: p.project_id, state: p.state, version: p.version, instruction: p.instruction, aspect_ratio: p.aspect_ratio,
+    project_id: p.project_id, state: p.state, version: p.version, instruction: p.instruction, aspect_ratio: p.aspect_ratio, aspect_chosen: brief.aspect_chosen === true,
     updated_at: p.updated_at, deleted_at: p.deleted_at ?? null, dna_profile_id: p.dna_profile_id ?? null,
     brief: { story_form: brief.story_form ?? null, caption_direction: brief.caption_direction ?? null, style: brief.style ?? null },
     sources: assets.map((a) => ({ seconds: a.duration ?? null, width: a.width ?? null, height: a.height ?? null })),

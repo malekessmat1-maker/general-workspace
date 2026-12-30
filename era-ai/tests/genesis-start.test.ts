@@ -68,6 +68,9 @@ test("start: the form is checked before Genesis is called", () => {
   assert.equal(ok.value.aspect, "9:16"); // the default
   const wide = parseStart(form({ files: [file("a.mp4")], instruction: ["x".repeat(500)], aspect: ["16:9"] }));
   assert.ok(wide.ok && wide.value.aspect === "16:9");
+  assert.equal(ok.value.aspectChosen, undefined); // nobody pressed a shape
+  const pressed = parseStart(form({ files: [file("a.mp4")], aspect: ["9:16"], aspect_chosen: ["true"] }));
+  assert.ok(pressed.ok && pressed.value.aspectChosen === true);
 
   assert.equal(bodyTooLarge(null), false);
   assert.equal(bodyTooLarge(String(1024 ** 2)), false);

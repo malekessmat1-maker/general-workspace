@@ -10,7 +10,7 @@ import { ReferencePicker, type ExampleState } from "./ReferencePicker";
 import { Dropzone, lostItem, unheard, useUploads, type Item } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 import { whichFilm } from "./likethis";
-import { saysShape, shapeIn } from "./shapes";
+import { saysShape, shapeAsked, shapeIn, wasPressed } from "./shapes";
 import { inShort, says } from "./styles";
 
 const upright = (files: { tall?: boolean }[]) => files.length > 0 && files.every((f) => f.tall);
@@ -50,7 +50,7 @@ export function NewEdit({ who }: { who?: string }) {
       if (d) {
         setPrompt(d.prompt);
         setAspect(d.aspect);
-        setPressed(![null, d.aspect].includes(shapeIn(d.prompt, upright(d.files)))); // another one than they wrote: chosen by hand
+        setPressed(wasPressed(d, upright(d.files)));
         setStyle(d.style);
         setItems([...d.files.map((f): Item => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall, sound: f.sound })), ...(d.unsent ?? []).map(lostItem)]);
         setReference(d.reference ?? null);
@@ -74,6 +74,7 @@ export function NewEdit({ who }: { who?: string }) {
   // "a wide video for YouTube", written while the shape still stands on Tall
   const written = pressed ? null : shapeIn(words, upright(up.items));
   const shape = written ?? aspect;
+  const chosen = pressed || written !== null; // until then no shape is marked: pressing a marked one would not be noticed
   useEffect(() => {
     const t = setTimeout(() => setRested(words), 800);
     return () => clearTimeout(t);
@@ -84,7 +85,7 @@ export function NewEdit({ who }: { who?: string }) {
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
     if (!restored.current) return;
-    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect: shape, style: picked, reference, example: sending ?? lostExample, who,
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect, pressed, style: picked, reference, example: sending ?? lostExample, who,
       unsent: up.items.filter((i) => i.state !== "ready" && !i.refused).map((i) => ({ name: i.name, size: i.size })) });
   }); // cheap, and always the latest
 
@@ -101,7 +102,7 @@ export function NewEdit({ who }: { who?: string }) {
     setError(null);
     key.current ||= crypto.randomUUID();
     const r = await engine<{ project: Project }>("projects", "POST", {
-      upload_ids: ready.map((i) => i.uploadId), instruction: words, aspect_ratio: shape, client_key: key.current,
+      upload_ids: ready.map((i) => i.uploadId), instruction: words, ...shapeAsked(aspect, pressed, words, upright(up.items)), client_key: key.current,
       ...(picked === "none" ? { dna_mode: "none" } : picked === "auto" ? {} : { dna_profile_id: picked }),
       ...(reference ? { reference_id: reference } : {}),
     });
@@ -223,8 +224,9 @@ export function NewEdit({ who }: { who?: string }) {
         </div>
 
         <div>
-          <ChoiceGroup legend="Shape" options={SHAPES} value={shape as (typeof SHAPES)[number]["id"]} onChange={(s) => { setPressed(true); setAspect(s); }} />
-          {written && rested === words ? <p role="status" dir="auto" className="field-hint" data-testid="shape-as-written">{saysShape(written, words)}</p> : null}
+          <ChoiceGroup legend="Shape" options={SHAPES} value={chosen ? (shape as (typeof SHAPES)[number]["id"]) : null} onChange={(s) => { setPressed(true); setAspect(s); }} />
+          {written && rested === words ? <p role="status" dir="auto" className="field-hint" data-testid="shape-as-written">{saysShape(written, words)}</p>
+            : !chosen ? <p className="field-hint" data-testid="shape-open">Choose one, or leave it to Era: a short film is tall, a long one may be wide.</p> : null}
         </div>
 
         {styles === null ? null : mine.length ? (

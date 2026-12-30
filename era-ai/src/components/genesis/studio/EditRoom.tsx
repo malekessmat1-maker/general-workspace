@@ -145,7 +145,7 @@ function Stopped({ project: p, problem, idle, onRun }: { project: Project; probl
           <Button
             disabled={!idle}
             onClick={() => {
-              saveDraft({ files: [], prompt: p.instruction, aspect: p.aspect_ratio, style: p.dna_profile_id ?? "auto" });
+              saveDraft({ files: [], prompt: p.instruction, aspect: p.aspect_ratio, pressed: p.aspect_chosen, style: p.dna_profile_id ?? "auto" });
               router.push("/genesis/new");
             }}
           >

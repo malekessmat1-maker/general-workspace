@@ -19,6 +19,7 @@ PROJ=... EMAIL=... PROFILE=... node scripts/alpha/words-and-edges.cjs  # the tim
 STEP=test|film|change|end EMAIL=... PROFILE=... node scripts/alpha/dna-in-films.cjs  # Era DNA from the test on own footage to new films in a new browser, reset, deletion
 PROJ=... UPLOAD=clip.mp4 PHOTO=picture.png EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/not-my-things.cjs  # one customer's things in another's new edit
 PROJ=... EMAIL=... PROFILE=... node scripts/alpha/three-films.cjs  # several films from one recording: from one to the others, a change in one, its export
+RAW=short.mp4 EMAIL=... PROFILE=... node scripts/alpha/shape-is-chosen.cjs  # a pressed shape reaches the engine as their choice; makes no film
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.

@@ -165,6 +165,8 @@ test("a project shown to its owner has no internal bookkeeping", () => {
   const p = publicProject({ project_id: "p", owner_id: "o", checkpoints: {}, error: { message: "x" }, source_assets: [{ uri: "media/src/a.mp4", duration: 3 }] });
   assert.deepEqual(Object.keys(p).filter((k) => ["owner_id", "checkpoints", "error"].includes(k)), []);
   assert.deepEqual(p.sources, [{ seconds: 3, width: null, height: null }]);
+  assert.equal(p.aspect_chosen, false);
+  assert.equal(publicProject({ creative_brief: { aspect_chosen: true } }).aspect_chosen, true); // "choose another video" keeps their shape
 });
 
 test("private testing works only when everything is on this computer", () => {

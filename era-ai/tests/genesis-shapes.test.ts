@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { saysShape, shapeIn } from "../src/components/genesis/studio/shapes.ts";
+import { saysShape, shapeAsked, shapeIn, wasPressed } from "../src/components/genesis/studio/shapes.ts";
 
 test("a shape that is written is the shape that is made", () => {
   const says: Record<string, string[]> = {
@@ -32,4 +32,19 @@ test("what was filmed upright stays upright for YouTube, and becomes wide where 
 test("it is said in their language", () => {
   assert.equal(saysShape("16:9", "wide for YouTube"), "Wide, as you wrote.");
   assert.equal(saysShape("16:9", "بالعرض لليوتيوب"), "بالعرض، زي ما كتبت.");
+});
+
+test("the engine is told that a shape is the customer's own choice", () => {
+  assert.deepEqual(shapeAsked("9:16", true, "Make it calm"), { aspect_ratio: "9:16", aspect_chosen: true }); // upright was pressed
+  assert.deepEqual(shapeAsked("9:16", true, "for YouTube"), { aspect_ratio: "9:16", aspect_chosen: true }); // pressing counts more than words
+  assert.deepEqual(shapeAsked("9:16", false, "a reel about my bakery"), { aspect_ratio: "9:16", aspect_chosen: true });
+  assert.deepEqual(shapeAsked("9:16", false, "فيديو بالعرض لليوتيوب"), { aspect_ratio: "16:9", aspect_chosen: true });
+  assert.deepEqual(shapeAsked("9:16", false, "Make it calm"), { aspect_ratio: "9:16" }); // nobody chose: the engine may
+});
+
+test("a kept draft remembers whether the shape was pressed", () => {
+  assert.equal(wasPressed({ aspect: "9:16", pressed: true, prompt: "Make it calm" }), true);
+  assert.equal(wasPressed({ aspect: "16:9", pressed: false, prompt: "wide film" }), false);
+  assert.equal(wasPressed({ aspect: "9:16", prompt: "wide film" }), true); // kept before it was noted
+  assert.equal(wasPressed({ aspect: "9:16", prompt: "Make it calm" }), false);
 });

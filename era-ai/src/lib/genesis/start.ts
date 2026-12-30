@@ -24,7 +24,7 @@ const GENESIS_VIDEO_TYPES = new Set(["video/mp4", "video/quicktime", "video/webm
 
 /** What a file in the form looks like to this module (a web File fits; tests pass plain objects). */
 export type StartFile = { name: string; type: string; size: number; arrayBuffer(): Promise<ArrayBuffer> };
-export type StartRequest = { files: StartFile[]; instruction: string; aspect: StartAspect; dnaProfileId?: string };
+export type StartRequest = { files: StartFile[]; instruction: string; aspect: StartAspect; aspectChosen?: boolean; dnaProfileId?: string };
 type Invalid = { ok: false; status: number; error: string };
 
 /** The whole request body may not be larger than this (checked from Content-Length before the form is read). */
@@ -60,7 +60,7 @@ export function parseStart(form: { getAll(name: string): unknown[]; get(name: st
   if (rawDna !== null && rawDna !== "" && (typeof rawDna !== "string" || !/^dna_[A-Za-z0-9_-]{1,70}$/.test(rawDna))) return bad(400, "Pick one of your style profiles.");
   const dnaProfileId = typeof rawDna === "string" && rawDna ? rawDna : undefined;
 
-  return { ok: true, value: { files, instruction, aspect: aspect as StartAspect, ...(dnaProfileId ? { dnaProfileId } : {}) } };
+  return { ok: true, value: { files, instruction, aspect: aspect as StartAspect, ...(form.get("aspect_chosen") === "true" ? { aspectChosen: true } : {}), ...(dnaProfileId ? { dnaProfileId } : {}) } };
 }
 
 /** Uploads every file, then creates and starts the project. 201 {projectId}, or a plain {error}, never a stack trace. */
@@ -73,7 +73,7 @@ export async function startEdit(client: GenesisClient | null, req: StartRequest)
       uploadIds.push((await client.upload(new Uint8Array(await f.arrayBuffer()), type)).upload_id);
     }
     // Uploads left behind when this fails are swept by Genesis (they expire after a day).
-    const created = await client.createProject({ uploadIds, instruction: req.instruction, aspectRatio: req.aspect, dnaProfileId: req.dnaProfileId, run: true });
+    const created = await client.createProject({ uploadIds, instruction: req.instruction, aspectRatio: req.aspect, aspectChosen: req.aspectChosen, dnaProfileId: req.dnaProfileId, run: true });
     return { status: 201, body: { projectId: created.project.project_id } };
   } catch (e) {
     return genesisFailure(e);

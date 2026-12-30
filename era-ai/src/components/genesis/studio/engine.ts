@@ -253,6 +253,7 @@ export type Project = {
   version: number;
   instruction: string;
   aspect_ratio: string;
+  aspect_chosen?: boolean; // the customer's own choice, not the page's suggestion
   updated_at: number;
   deleted_at: number | null;
   dna_profile_id: string | null;
