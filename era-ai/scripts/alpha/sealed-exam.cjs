@@ -35,7 +35,7 @@ const sec = (x) => (typeof x === "number" ? x : x.value / x.rate);
       await p.locator("main button[type=submit]").last().click(); await p.waitForURL((u) => /genesis\/proj_/.test(u.href), { timeout: 420000 }); P = p.url().split("/").pop(); rec.project = P;
       const q = await settle(P); rec.state = q.state; rec.error = q.error; rec.seconds = Math.round((Date.now() - T) / 1000);
       let mine = [P];
-      if ((c.films || 1) > 1) { for (let i = 0; i < 6; i++) { mine = ((x) => (x.projects || x).map((q) => q.project_id))(await api("projects")).filter((x) => !before.has(x)); if (mine.length >= c.films) break; await p.waitForTimeout(10000); } for (const m of mine) await settle(m); rec.seconds = Math.round((Date.now() - T) / 1000); }
+      if ((c.films || 1) > 1) { for (let i = 0; i < 90; i++) { mine = ((x) => (x.projects || x).map((q) => q.project_id))(await api("projects")).filter((x) => !before.has(x)); if (mine.length >= c.films) break; await p.waitForTimeout(10000); } for (const m of mine) await settle(m); rec.seconds = Math.round((Date.now() - T) / 1000); }
       rec.made = mine.length;
       await room(P); await p.screenshot({ path: `${O}${N}.page.png`, fullPage: true }); rec.page = (await p.innerText("main")).slice(0, 3000);
       for (const t of c.then || []) {
