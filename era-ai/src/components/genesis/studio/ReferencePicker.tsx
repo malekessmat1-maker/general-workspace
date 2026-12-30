@@ -38,9 +38,10 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
   /** Called when examples can be used here. */
   onOffered: () => void;
   /** Told each time the example gets one step further. */
-  onState: (s: ExampleState) => void; disabled?: boolean;
+  onState: (s: ExampleState, name?: string) => void; disabled?: boolean;
 }) {
   const [list, setList] = useState<References | null>(null);
+  const [off, setOff] = useState(false); // example films cannot be used here
   const [agreed, setAgreed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,10 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
     if (r.ok) {
       setList(r.data);
       onOffered();
-    } else if (r.status === 404) setList(null);
+    } else if (r.status === 404) {
+      setList(null);
+      setOff(true);
+    }
   }, [onOffered]);
   const measuring = list?.waiting.some((w) => w.status === "measuring") ?? false;
   useEffect(() => {
@@ -68,8 +72,19 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
   const mineNow = list?.waiting.find((w) => w.reference_id === value);
   const state: ExampleState = film
     ? film.state === "failed" || film.sound === false || error ? "failed" : film.state !== "ready" ? "sending" : agreed ? "studying" : "rights"
-    : mineNow ? (mineNow.status === "failed" ? "failed" : "studying") : value ? "ready" : "none";
-  useEffect(() => onState(state), [state, onState]);
+    : mineNow ? (mineNow.status === "failed" ? "failed" : "studying") : value ? (list || off ? "ready" : "studying") : "none";
+  const sent = film && film.state !== "failed" ? film.name : undefined;
+  useEffect(() => onState(state, sent), [state, sent, onState]);
+  // an example chosen before a refresh, and forgotten or thrown away since: said, never quietly left out
+  const missing = Boolean(value && (off || (list && !mineNow && !list.references.some((r) => r.reference_id === value))));
+  useEffect(() => {
+    if (!missing) return;
+    const t = setTimeout(() => {
+      onChange(null);
+      setError("The example film you had chosen is no longer here. Choose another one, or go on without it.");
+    }, 0);
+    return () => clearTimeout(t);
+  }, [missing, onChange]);
   async function measure(uploadId: string, title: string) {
     setSending(true);
     setError(null);

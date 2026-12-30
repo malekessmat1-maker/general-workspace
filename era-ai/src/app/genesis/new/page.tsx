@@ -15,7 +15,7 @@ export default async function GenesisNewPage() {
     return (
       <div className="container-era pb-24 pt-10 md:pt-14">
         <BackLink />
-        <NewEdit />
+        <NewEdit who={account.id} />
       </div>
     );
   return (

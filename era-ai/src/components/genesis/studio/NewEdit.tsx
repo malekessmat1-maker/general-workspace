@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/Choice";
 import { MyMedia, useOwnMedia } from "./MyMedia";
 import { ReferencePicker, type ExampleState } from "./ReferencePicker";
-import { Dropzone, unheard, useUploads } from "./Uploads";
+import { Dropzone, lostItem, unheard, useUploads, type Item } from "./Uploads";
 import { engine, isPhoto, readDraft, saveDraft, type Project, type Style } from "./engine";
 import { whichFilm } from "./likethis";
 import { saysShape, shapeIn } from "./shapes";
@@ -19,7 +19,7 @@ const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, {
 const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
 
 /** Autopilot: footage, a few words, start. The files upload while the customer is still writing. */
-export function NewEdit() {
+export function NewEdit({ who }: { who?: string }) {
   const router = useRouter();
   const up = useUploads();
   const own = useOwnMedia();
@@ -36,7 +36,9 @@ export function NewEdit() {
   const [stopped, setStopped] = useState(false); // they pressed the button and were asked for the example instead
   const [starting, setStarting] = useState(false);
   const [exampleState, setExampleState] = useState<ExampleState>("none");
-  const [waiting, setWaiting] = useState(false); // they pressed the button while the example was still being studied
+  const [sending, setSending] = useState<string | null>(null); // the name of an example film that has not been learned yet
+  const [lostExample, setLostExample] = useState<string | null>(null); // one that had not arrived when the page was closed
+  const [waiting, setWaiting] = useState(false); // they pressed the button while something was still on its way
   const [error, setError] = useState<string | null>(null);
   const key = useRef("");
   const restored = useRef(false);
@@ -44,19 +46,21 @@ export function NewEdit() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const d = readDraft();
+      const d = readDraft(who);
       if (d) {
         setPrompt(d.prompt);
         setAspect(d.aspect);
         setPressed(![null, d.aspect].includes(shapeIn(d.prompt, upright(d.files)))); // another one than they wrote: chosen by hand
         setStyle(d.style);
-        setItems(d.files.map((f) => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall, sound: f.sound })));
+        setItems([...d.files.map((f): Item => ({ key: f.id, name: f.name, size: f.size, sent: f.size, state: "ready", uploadId: f.id, seconds: f.seconds, tall: f.tall, sound: f.sound })), ...(d.unsent ?? []).map(lostItem)]);
+        setReference(d.reference ?? null);
+        setLostExample(d.example ?? null);
       }
       restored.current = true;
     }, 0);
     void engine<Style[]>("styles").then((r) => setStyles(r.ok ? r.data.filter((s) => s.enabled && says(s).length) : []));
     return () => clearTimeout(t);
-  }, [setItems]);
+  }, [setItems, who]);
 
   // "always" is not one of the styles to choose from: it counts for all of them
   const every = styles?.find((s) => s.every_film);
@@ -80,7 +84,8 @@ export function NewEdit() {
   const moving = up.items.some((i) => ["waiting", "sending", "checking"].includes(i.state));
   useEffect(() => {
     if (!restored.current) return;
-    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect: shape, style: picked });
+    saveDraft({ files: ready.map((i) => ({ id: i.uploadId!, name: i.name, size: i.size, seconds: i.seconds, tall: i.tall, sound: i.sound })), prompt, aspect: shape, style: picked, reference, example: sending ?? lostExample, who,
+      unsent: up.items.filter((i) => i.state !== "ready" && !i.refused).map((i) => ({ name: i.name, size: i.size })) });
   }); // cheap, and always the latest
 
   // photos dropped among the videos are pictures to show, not footage to cut
@@ -110,25 +115,28 @@ export function NewEdit() {
     if (r.status === 404 && !reference) {
       setItems([]);
       setError("These uploads are no longer on the server (they are kept for a day). Add your videos again.");
-    } else setError(r.error);
+    } else setError(r.status === 404 ? "Your videos or your example film are no longer on the server. Add your videos again, or choose another example." : r.error);
   }
 
   function start(e: FormEvent) {
     e.preventDefault();
     if (starting) return;
-    if (!ready.length || moving) return setError(moving ? "Wait until your videos are uploaded." : "Add at least one video.");
-    if (unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
+    const missing = up.items.find((i) => i.state === "failed");
+    if (missing) return setError(`${missing.name} is not here yet. ${missing.refused ? "Remove it" : missing.lost ? "Choose it again, or remove it" : "Try it again, or remove it"} to go on.`);
+    if (!ready.length && !moving) return setError("Add a video first. ضيف فيديو الأول.");
+    if (!moving && unheard(up.items)) return setError("Add a video with sound first. ضيف فيديو فيه صوت الأول.");
     if (which) {
       setRested(words);
       setStopped(true);
       setError(which.arabic ? "اختار المثال الأول، أو كمّل من غيره." : "Choose the example first, or go on without one.");
       return;
     }
+    if (lostExample && exampleState === "none") return setError("Your example film had not arrived. Add it again, or go on without it.");
     if (exampleState === "rights") return setError("Tick the box under your example film, or cancel the example.");
     if (exampleState === "failed") return setError("Your example film could not be used. Remove it to go on without it, or add another one.");
-    if (exampleState === "sending" || exampleState === "studying") {
+    if (moving || exampleState === "sending" || exampleState === "studying") {
       setError(null);
-      return setWaiting(true); // the edit starts by itself as soon as the example is learned
+      return setWaiting(true); // the edit starts by itself as soon as everything is here
     }
     void make();
   }
@@ -136,16 +144,28 @@ export function NewEdit() {
   useEffect(() => {
     if (!waiting) return;
     const t = setTimeout(() => {
-      if (exampleState === "ready") {
+      const bad = up.items.find((i) => i.state === "failed");
+      if (bad || (!moving && (!ready.length || unheard(up.items)))) {
+        setWaiting(false);
+        setError(bad ? `${bad.name} did not arrive, so the edit has not started. Try it again, or remove it.` : "The edit has not started: add a video with sound first.");
+      } else if (moving) {
+        // still on its way
+      } else if (exampleState === "ready" || (exampleState === "none" && !reference)) {
         setWaiting(false);
         void make();
-      } else if (exampleState === "failed" || exampleState === "none" || exampleState === "rights") {
+      } else if (exampleState === "failed" || exampleState === "rights") {
         setWaiting(false);
-        if (exampleState !== "none") setError("Your example film could not be used, so the edit has not started. Remove it to go on without it, or add another one.");
+        setError("Your example film could not be used, so the edit has not started. Remove it to go on without it, or add another one.");
       }
     }, 0);
     return () => clearTimeout(t);
-  }, [waiting, exampleState]); // eslint-disable-line react-hooks/exhaustive-deps -- make() reads the latest form
+  }, [waiting, exampleState, up.items, reference]); // eslint-disable-line react-hooks/exhaustive-deps -- make() reads the latest form
+
+  const learns = useCallback((s: ExampleState, name?: string) => {
+    setExampleState(s);
+    setSending(name ?? null);
+    if (s !== "none") setLostExample(null);
+  }, []);
 
   function addExample() {
     setExample(true);
@@ -233,13 +253,22 @@ export function NewEdit() {
           </div>
         )}
 
-        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} onState={setExampleState} disabled={starting} />
+        <ReferencePicker value={reference} onChange={setReference} adding={example} onAdding={setExample} onOffered={canFollow} onState={learns} disabled={starting} />
+        {lostExample ? (
+          <div role="status" className="-mt-4 rounded-[var(--radius-md)] border border-line-strong bg-surface p-4 text-sm" data-testid="lost-example">
+            <p>Your example film <bdi>{lostExample}</bdi> had not arrived when the page was closed.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="outline" type="button" onClick={addExample}>Add it again</Button>
+              <Button variant="ghost" type="button" onClick={() => { setLostExample(null); setError(null); }}>Go on without it</Button>
+            </div>
+          </div>
+        ) : null}
 
         <div>
-          <Button type="submit" size="lg" disabled={starting || waiting || moving || !ready.length} aria-busy={starting || waiting} arrow className="w-full">
-            {starting ? "Starting" : waiting ? "Learning from your example first" : moving ? "Uploading your video" : "Make my edit"}
+          <Button type="submit" size="lg" disabled={starting || waiting} aria-busy={starting || waiting} arrow className="w-full">
+            {starting ? "Starting" : waiting ? (moving ? "Uploading your video first" : "Learning from your example first") : "Make my edit"}
           </Button>
-          {waiting ? <p role="status" className="field-hint">Your edit starts by itself as soon as Era has learned the style. <button type="button" className="underline underline-offset-4" onClick={() => setWaiting(false)}>Stop waiting</button></p> : null}
+          {waiting ? <p role="status" className="field-hint">Your edit starts by itself as soon as {moving ? "your video has arrived" : "Era has learned the style"}. Keep this page open. <button type="button" className="underline underline-offset-4" onClick={() => setWaiting(false)}>Stop waiting</button></p> : null}
           {error ? <p role="alert" dir="auto" className="field-error">{error}</p> : null}
         </div>
       </div>

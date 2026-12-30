@@ -13,6 +13,7 @@ PROJ=... EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/style-
 RAW=talk.mp4 REF=example.mp4 EMAIL=... PROFILE=... node scripts/alpha/whole-journey.cjs   # the whole way of a new customer, recorded
 PROJ=... EMAIL=... PROFILE=... node scripts/alpha/chat-states.cjs                      # the same question before, during and after an edit
 RAW=talk.mp4 EMAIL=... PROFILE=... node scripts/alpha/when-it-breaks.cjs              # lost connection, dead engine, stopped change
+RAW=long.mp4 SMALL=short.mp4 EMAIL=... PROFILE=... node scripts/alpha/nothing-is-lost.cjs  # refresh in mid-upload, a new tab, what the button says
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.
