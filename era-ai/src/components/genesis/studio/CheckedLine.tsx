@@ -25,7 +25,7 @@ export function CheckedLine({ checked, last, seek }: { checked: Checked; last?: 
   return (
     <p data-testid="checked" data-state={checked.state} className="mt-3 text-sm text-muted">
       {checked.state === "passed" ? (
-        <span className="inline-flex items-center gap-1.5"><Check aria-hidden className="size-4 text-success" /> Watched through after it was made. No faults found.</span>
+        <span className="inline-flex items-start gap-1.5"><Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" /> Checked automatically after it was made, and nothing was found. That check does not see everything: watch it once before you post it.</span>
       ) : checked.state === "looking" ? (
         "Being watched through right now. If something looks wrong, it will say so here."
       ) : checked.state === "unchecked" ? (
