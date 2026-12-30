@@ -21,11 +21,12 @@ type Props = {
   timeline: Timeline; now: number; /** Shows that moment. */ onSeek: (s: number) => void; /** Plays from there. */ onPlay: (s: number) => void;
   /** The film on the screen, for the pictures on the shots. */ film?: string | null;
   /** Sends a wish or a question about a block; true when it was taken. */ onAsk: (request: string) => Promise<boolean>;
-  disabled: boolean;
+  /** Nothing can be changed now. */ disabled: boolean;
+  /** Something is just being sent: only then can no question be asked either. */ busy?: boolean;
 };
 
 /** Everything in the edit over time. A block can be picked, asked about and changed; the change is an ordinary request in the conversation. */
-export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disabled }: Props) {
+export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disabled, busy = disabled }: Props) {
   const [zoom, setZoom] = useState(1);
   const [picked, setPicked] = useState<Part | null>(null);
   const [strip, setStrip] = useState<{ of: string; thumbs: Thumb[] } | null>(null);
@@ -102,7 +103,7 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
       </div>
       {picked ? (
         <PartPanel
-          key={`${picked.layer}${picked.start}`} part={picked} disabled={disabled} onClose={() => setPicked(null)} onSeek={onSeek} onPlay={onPlay}
+          key={`${picked.layer}${picked.start}`} part={picked} disabled={disabled} busy={busy} onClose={() => setPicked(null)} onSeek={onSeek} onPlay={onPlay}
           onAsk={async (request, asks) => {
             const taken = await onAsk(request);
             if (taken && !asks) setPicked(null); // the film changes: its blocks are others
@@ -114,9 +115,9 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
   );
 }
 
-type PanelProps = { part: Part; disabled: boolean; onClose: () => void; onSeek: (s: number) => void; onPlay: (s: number) => void; onAsk: (request: string, asks?: boolean) => Promise<boolean> };
+type PanelProps = { part: Part; disabled: boolean; busy: boolean; onClose: () => void; onSeek: (s: number) => void; onPlay: (s: number) => void; onAsk: (request: string, asks?: boolean) => Promise<boolean> };
 
-function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProps) {
+function PartPanel({ part, disabled, busy, onClose, onSeek, onPlay, onAsk }: PanelProps) {
   const [text, setText] = useState("");
   const [from, setFrom] = useState(part.start);
   const [to, setTo] = useState(part.end);
@@ -147,7 +148,7 @@ function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProp
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Chip onClick={() => onPlay(part.start)}><Play aria-hidden className="size-3.5" /> Play from here</Chip>
-        {wishes(part).map((w) => <Chip key={w.id} disabled={disabled} onClick={() => void onAsk(w.request, w.asks)}>{w.label}</Chip>)}
+        {wishes(part).map((w) => <Chip key={w.id} disabled={w.asks ? busy : disabled} onClick={() => void onAsk(w.request, w.asks)}>{w.label}</Chip>)}
       </div>
 
       {part.layer === "cut" && part.end - part.start >= 1.2 ? (
@@ -187,8 +188,8 @@ function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProp
 
       <form onSubmit={send} className="mt-4 flex gap-2">
         <label className="sr-only" htmlFor="about">Ask or say what to change here</label>
-        <input id="about" dir="auto" maxLength={500} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} placeholder="Ask, or say what to change here" className={cn(field, "flex-1")} />
-        <Button type="submit" disabled={disabled || !text.trim()}>Send</Button>
+        <input id="about" dir="auto" maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={disabled ? "Ask about this part" : "Ask, or say what to change here"} className={cn(field, "flex-1")} />
+        <Button type="submit" disabled={busy || !text.trim()}>Send</Button>
       </form>
     </div>
   );
