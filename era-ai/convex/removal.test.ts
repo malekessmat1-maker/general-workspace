@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { ceiling, fund, idOf, job, newUser, rpc, setup } from "./test.helpers";
+import { ceiling, fund, idOf, job, newUser, rpc, setup, signedInAs } from "./test.helpers";
 
 describe("deleting a chat or an account", () => {
   test("a chat's prompts, plans and transcripts go; the rows stay as shells; it is no longer listed", async () => {
@@ -165,7 +165,7 @@ describe("deleting a chat or an account", () => {
     );
     expect(await call("server_account_remove", { p_user_id: user })).toEqual({ ok: false, code: "in_progress" });
     await t.run((ctx) => ctx.db.patch("epoch_jobs", work, { status: "failed" }));
-    const open = t.withIdentity({ subject: `${id}|session`, issuer: "https://test.convex.site" });
+    const open = await signedInAs(t, id);
     expect(await open.query(api.account.profile, {})).toBeTruthy();
     expect(await call("server_account_remove", { p_user_id: user })).toMatchObject({ ok: true });
     expect(await open.query(api.account.profile, {})).toBeNull();
