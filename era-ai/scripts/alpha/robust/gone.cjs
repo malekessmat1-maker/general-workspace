@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- run by node as they are, like the stack they drive */
 // Deleting and bringing back, through the website: one film (bin, back, for good), then a whole account typed away in Settings.
 //   EMAIL=... PROFILE=... FILM=proj_..
-const { open, B, out, rows: begin, hash } = require(process.env.A + "/lib.cjs"); const fs = require("node:fs"), path = require("node:path"); const { execFileSync } = require("node:child_process");
+const { open, B, out, rows: begin, hash } = require(process.env.A + "/lib.cjs"); const fs = require("node:fs"); const { execFileSync } = require("node:child_process");
 const O = out("gone"), { rows, ok } = begin(), ROOT = process.env.ERA_STACK_HOME + "/genesis", PID = process.env.FILM, KEEP = process.env.KEEP;
 const found = (w) => { try { return execFileSync("grep", ["-rl", "--exclude=audit*", w, ROOT]).toString().trim().split("\n").concat(execFileSync("find", [ROOT, "-name", `*${w}*`]).toString().trim().split("\n")).filter(Boolean); } catch { return execFileSync("find", [ROOT, "-name", `*${w}*`]).toString().trim().split("\n").filter(Boolean); } };
 (async () => { const { b, p } = await open(), api = async (m, u) => { const r = await p.request.fetch(B + "/api/genesis/engine/" + u, { method: m, headers: { origin: B } }); const d = await r.body(); return { s: r.status(), d, t: d.toString().slice(0, 300) }; };

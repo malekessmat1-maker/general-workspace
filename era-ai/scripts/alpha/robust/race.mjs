@@ -1,7 +1,7 @@
 // Many payments and clicks at the same moment, on the running private database (127.0.0.1 only). No provider, no money.
 import { readFileSync } from "node:fs"; import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-const require=createRequire("/home/claude/jan/site/era-ai/package.json");
+const require=createRequire(new URL("../../../package.json", import.meta.url));
 const {ConvexHttpClient}=require("convex/browser"); const {anyApi}=require("convex/server");
 const s=JSON.parse(readFileSync(process.env.ERA_STACK_HOME+"/secrets.json")); 
 const client=()=>new ConvexHttpClient("http://127.0.0.1:3210",{logger:false});
