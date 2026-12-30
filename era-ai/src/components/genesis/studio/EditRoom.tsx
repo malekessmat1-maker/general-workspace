@@ -227,7 +227,7 @@ export function EditRoom({ id }: { id: string }) {
 
   const here = useRef(false); // a timeline is on the page
   // versions and the timeline only change when the version, the export or the job does
-  const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));
+  const hasEdit = !!view && (view.project.version > 1 || versions.length > 0 || ["reviewing", "completed"].includes(view.project.state));
   const stamp = view ? `${view.project.version}:${view.project.state}:${working}` : "";
   useEffect(() => {
     if (!stamp) return;
