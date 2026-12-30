@@ -15,3 +15,6 @@ PROJ=... EMAIL=... PROFILE=... node scripts/alpha/chat-states.cjs               
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.
+
+`sealed-exam.cjs` makes the films of the closed examination (`docs/alpha/EXAM.md` in the engine's repository) and keeps
+the downloaded files and the answers. It judges nothing.
