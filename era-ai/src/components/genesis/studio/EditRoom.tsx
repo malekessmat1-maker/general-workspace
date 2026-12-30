@@ -7,6 +7,7 @@ import { ArrowUp, Check, Download, Loader2, Redo2, Undo2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnglesPanel } from "./AnglesPanel";
+import { FilmsOfOne } from "./FilmsOfOne";
 import { CheckedLine } from "./CheckedLine";
 import { WhyLine } from "./WhyLine";
 import { ConfirmButton } from "./ConfirmButton";
@@ -373,6 +374,7 @@ export function EditRoom({ id }: { id: string }) {
           )}
         </div>
       </header>
+      <FilmsOfOne id={id} stamp={stamp} working={working} />
       {working ? null : <CreditLine credit={view.credit} wrote={[p.instruction ?? "", ...view.conversation.map((t) => t.request)]} />}
 
       {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}

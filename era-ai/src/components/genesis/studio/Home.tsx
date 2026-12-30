@@ -7,6 +7,7 @@ import { ButtonLink, Button } from "@/components/ui/Button";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/cn";
 import { ConfirmButton } from "./ConfirmButton";
+import { filmOf, together } from "./films";
 import { StatusPanel } from "./StatusPanel";
 import { engine, fileUrl, WORKING, type Deleted, type Status, type Style, type Summary } from "./engine";
 import { says } from "./styles";
@@ -136,7 +137,7 @@ export function GenesisHome() {
                   <Poster p={p} />
                   <span className="block p-3">
                     <span className="block truncate text-sm font-medium" dir="auto">{p.instruction || "Automatic edit"}</span>
-                    <span className="mt-1 block text-xs text-muted"><bdi>{(p.state === "failed" && p.why) || LABEL[p.state]}</bdi>{p.version > 1 ? ` · version ${p.version}` : ""}</span>
+                    <span className="mt-1 block text-xs text-muted"><bdi>{(p.state === "failed" && p.why) || LABEL[p.state]}</bdi>{p.version > 1 ? ` · version ${p.version}` : ""}{together(projects, p.project_id).length ? ` · film ${filmOf(p.project_id).n}` : ""}</span>
                   </span>
                 </Link>
               </li>
