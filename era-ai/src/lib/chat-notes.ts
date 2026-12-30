@@ -33,9 +33,11 @@ export function addNote(box: Box, id: string, note: ChatNote): void {
   }
 }
 
+/** Also the edit that was being set up: its words and file names are the account's, and browsers are shared. */
 export function forgetNotes(box: Box): void {
   try {
     box.removeItem(KEY);
+    box.removeItem("era-genesis-draft");
   } catch {
     // nothing was kept
   }

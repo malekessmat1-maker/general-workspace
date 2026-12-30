@@ -1,12 +1,12 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Play, Plus, X } from "lucide-react";
-import { loadFilmstrip, thumbAt, type Thumb } from "@/components/editor/filmstrip";
+import { loadFilmstrip, loadWaveform, thumbAt, type Thumb } from "@/components/editor/filmstrip";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { clock, type Timeline } from "./engine";
-import { about, moment, type Part, respell, trim, wishes } from "./parts";
+import { about, moment, type Part, pulled, respell, saidIn, strokes, trim, wishes } from "./parts";
 
 const NAME: Record<string, string> = {
   cut: "Shots", camera: "Camera", captions: "Captions", title: "Title", visuals: "Graphics", music: "Music", effects: "Sounds", voice: "Voice",
@@ -21,13 +21,16 @@ type Props = {
   timeline: Timeline; now: number; /** Shows that moment. */ onSeek: (s: number) => void; /** Plays from there. */ onPlay: (s: number) => void;
   /** The film on the screen, for the pictures on the shots. */ film?: string | null;
   /** Sends a wish or a question about a block; true when it was taken. */ onAsk: (request: string) => Promise<boolean>;
-  disabled: boolean;
+  /** Nothing can be changed now. */ disabled: boolean;
+  /** Something is just being sent: only then can no question be asked either. */ busy?: boolean;
 };
 
 /** Everything in the edit over time. A block can be picked, asked about and changed; the change is an ordinary request in the conversation. */
-export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disabled }: Props) {
+export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disabled, busy = disabled }: Props) {
   const [zoom, setZoom] = useState(1);
   const [picked, setPicked] = useState<Part | null>(null);
+  const [ends, setEnds] = useState({ from: 0, to: 0 }); // where the picked shot would begin and end
+  const [wave, setWave] = useState<{ of: string; levels: Float32Array } | null>(null);
   const [strip, setStrip] = useState<{ of: string; thumbs: Thumb[] } | null>(null);
   const total = timeline.seconds;
   const at = (s: number) => `${(100 * Math.min(s, total)) / total}%`;
@@ -35,10 +38,30 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
   useEffect(() => {
     if (!film) return;
     let here = true;
-    void loadFilmstrip(film, total, (t) => here && setStrip({ of: film, thumbs: t })).then((t) => here && t.length && setStrip({ of: film, thumbs: t }));
+    void loadFilmstrip(film, total, (t) => here && setStrip({ of: film, thumbs: t })).then((t) => here && t.length && setStrip({ of: film, thumbs: t }))
+      .then(() => loadWaveform(film)).then((levels) => here && levels && setWave({ of: film, levels }));
     return () => { here = false; };
   }, [film, total]);
   const thumbs = strip && strip.of === film ? strip.thumbs : [];
+
+  const bars = 160 * zoom;
+  const sound = useMemo(() => (wave && wave.of === film ? strokes(wave.levels, bars) : null), [wave, film, bars]);
+  const captions = timeline.layers.find((l) => l.id === "captions")?.items ?? [];
+  const spoken = (s: { start: number; end: number }) => saidIn(s, captions).map((c) => c.label).join(" ");
+  function pick(part: Part | null) {
+    setPicked(part);
+    if (!part) return;
+    setEnds({ from: part.start, to: part.end });
+    onSeek(part.start);
+  }
+  /** An edge of the picked shot, pulled along the row. */
+  function pull(e: PointerEvent<HTMLElement>, edge: "start" | "end") {
+    const row = e.currentTarget.closest("[data-row]")?.getBoundingClientRect();
+    if (!row || !picked || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const next = pulled(picked, edge, ((e.clientX - row.left) / row.width) * total, ends);
+    setEnds(next);
+    onSeek(edge === "start" ? next.from : next.to);
+  }
 
   const step = zoom >= 4 ? 1 : zoom >= 2 ? 2 : 5;
   const isPicked = (layer: string, b: { start: number; end: number }) => picked?.layer === layer && picked.start === b.start && picked.end === b.end;
@@ -46,7 +69,7 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
   return (
     <section aria-label="Timeline" className="rounded-[var(--radius-lg)] bg-stage text-stage-ink" data-testid="timeline">
       <div className="flex items-center justify-between gap-3 px-4 pt-3">
-        <p className="text-xs text-stage-muted">{picked ? "" : "Pick a part to ask about it or change it."}</p>
+        <p className="text-xs text-stage-muted">{picked ? "" : "Pick a part to ask about it or change it. Pull the edges of a picked shot to make it shorter."}</p>
         <div className="flex items-center gap-1" role="group" aria-label="Timeline size">
           <button type="button" aria-label="Show more of the film" disabled={zoom === ZOOMS[0]} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])} className="flex size-9 items-center justify-center rounded-md hover:bg-stage-raised disabled:opacity-40"><Minus aria-hidden className="size-4" /></button>
           <button type="button" aria-label="Look closer" disabled={zoom === ZOOMS.at(-1)} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1])} className="flex size-9 items-center justify-center rounded-md hover:bg-stage-raised disabled:opacity-40"><Plus aria-hidden className="size-4" /></button>
@@ -66,17 +89,14 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
           {timeline.layers.map((l) => (
             <div key={l.id} className="flex items-center">
               <span className="w-20 shrink-0 text-xs text-stage-muted">{NAME[l.id] ?? l.label}</span>
-              <div className={cn("relative my-0.5 flex-1 rounded-sm bg-stage-raised", l.id === "cut" ? "h-12" : "h-9")}>
+              <div data-row dir="ltr" className={cn("relative my-0.5 flex-1 rounded-sm bg-stage-raised", l.id === "cut" ? "h-12" : "h-9")}>
                 {l.items.map((b, k) => {
                   const on = isPicked(l.id, b);
                   const pictures = l.id === "cut" && thumbs.length ? Math.max(1, Math.round(((b.end - b.start) / total) * 14 * zoom)) : 0;
                   return (
                     <button
-                      key={k} type="button" aria-pressed={on} title={`${b.label} (${clock(b.start)})`} aria-label={`${NAME[l.id] ?? l.label}: ${b.label}, at ${clock(b.start)}`}
-                      onClick={() => {
-                        setPicked(on ? null : { layer: l.id, ...b });
-                        if (!on) onSeek(b.start);
-                      }}
+                      key={k} type="button" aria-pressed={on} title={`${b.label} (${clock(b.start)})${l.id === "cut" ? ` ${spoken(b)}` : ""}`} aria-label={`${NAME[l.id] ?? l.label}: ${b.label}, at ${clock(b.start)}`}
+                      onClick={() => pick(on ? null : { layer: l.id, ...b })}
                       className={cn("absolute inset-y-0.5 overflow-hidden rounded-[3px] text-start text-[0.6875rem] whitespace-nowrap text-white hover:brightness-125", on ? "z-10 outline-2 outline-offset-1 outline-white" : "")}
                       style={{ insetInlineStart: at(b.start), width: `max(4px, calc(${at(b.end - b.start)} - 1px))`, background: `color-mix(in oklab, ${TONE[l.id] ?? "var(--accent)"} 70%, black)` }}
                     >
@@ -88,13 +108,36 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
                           ))}
                         </span>
                       ) : null}
-                      <span dir="auto" className={cn("relative block truncate px-1.5", l.id === "cut" ? "leading-[2.75rem] [text-shadow:0_1px_3px_#000]" : "leading-8")}>{b.label}</span>
+                      <span dir="auto" className={cn("relative block truncate px-1.5", l.id === "cut" ? "leading-[2.75rem] [text-shadow:0_1px_3px_#000]" : "leading-8")}>{l.id === "cut" ? spoken(b) || b.label : b.label}</span>
                     </button>
                   );
                 })}
+                {l.id === "cut" && picked?.layer === "cut" && picked.end - picked.start >= 1.2 && !disabled ? (
+                  <>
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0.5 z-20 bg-black/70" style={{ insetInlineStart: at(picked.start), width: at(ends.from - picked.start) }} />
+                    <span aria-hidden className="pointer-events-none absolute inset-y-0.5 z-20 bg-black/70" style={{ insetInlineStart: at(ends.to), width: at(picked.end - ends.to) }} />
+                    {(["start", "end"] as const).map((edge) => (
+                      // the sliders below do the same for a keyboard
+                      <span
+                        key={edge} aria-hidden data-testid={`edge-${edge}`} className="absolute inset-y-0 z-20 w-4 -translate-x-1/2 cursor-ew-resize touch-none after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-white"
+                        style={{ insetInlineStart: at(edge === "start" ? ends.from : ends.to) }}
+                        onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); }}
+                        onPointerMove={(e) => pull(e, edge)}
+                      />
+                    ))}
+                  </>
+                ) : null}
               </div>
             </div>
           ))}
+          {sound ? (
+            <div className="flex items-center" data-testid="waveform">
+              <span className="w-20 shrink-0 text-xs text-stage-muted">Sound</span>
+              <svg aria-hidden viewBox={`0 0 ${bars} 100`} preserveAspectRatio="none" className="my-0.5 h-9 flex-1 rounded-sm bg-stage-raised">
+                <path d={sound.map((h, k) => `M${k + 0.5} ${50 - 46 * h}V${50 + 46 * h + 1}`).join("")} stroke="var(--accent)" strokeWidth="0.6" />
+              </svg>
+            </div>
+          ) : null}
           <div aria-hidden className="pointer-events-none absolute inset-y-0 end-0 start-20">
             <div className="absolute inset-y-0 w-0.5 bg-signal" style={{ insetInlineStart: at(now) }} />
           </div>
@@ -102,7 +145,7 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
       </div>
       {picked ? (
         <PartPanel
-          key={`${picked.layer}${picked.start}`} part={picked} disabled={disabled} onClose={() => setPicked(null)} onSeek={onSeek} onPlay={onPlay}
+          key={`${picked.layer}${picked.start}`} part={picked} said={picked.layer === "cut" ? saidIn(picked, captions) : []} onPick={pick} ends={ends} onEnds={setEnds} disabled={disabled} busy={busy} onClose={() => setPicked(null)} onSeek={onSeek} onPlay={onPlay}
           onAsk={async (request, asks) => {
             const taken = await onAsk(request);
             if (taken && !asks) setPicked(null); // the film changes: its blocks are others
@@ -114,12 +157,13 @@ export function TimelineView({ timeline, now, onSeek, onPlay, film, onAsk, disab
   );
 }
 
-type PanelProps = { part: Part; disabled: boolean; onClose: () => void; onSeek: (s: number) => void; onPlay: (s: number) => void; onAsk: (request: string, asks?: boolean) => Promise<boolean> };
+type PanelProps = {
+  part: Part; /** The lines that are said in it. */ said: Part[]; onPick: (p: Part) => void;
+  /** Where the shot would begin and end. */ ends: { from: number; to: number }; onEnds: (e: { from: number; to: number }) => void;
+  disabled: boolean; busy: boolean; onClose: () => void; onSeek: (s: number) => void; onPlay: (s: number) => void; onAsk: (request: string, asks?: boolean) => Promise<boolean> };
 
-function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProps) {
+function PartPanel({ part, said, onPick, ends: { from, to }, onEnds, disabled, busy, onClose, onSeek, onPlay, onAsk }: PanelProps) {
   const [text, setText] = useState("");
-  const [from, setFrom] = useState(part.start);
-  const [to, setTo] = useState(part.end);
   const [wrong, setWrong] = useState("");
   const [right, setRight] = useState("");
   const top = useRef<HTMLDivElement>(null);
@@ -147,18 +191,27 @@ function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProp
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Chip onClick={() => onPlay(part.start)}><Play aria-hidden className="size-3.5" /> Play from here</Chip>
-        {wishes(part).map((w) => <Chip key={w.id} disabled={disabled} onClick={() => void onAsk(w.request, w.asks)}>{w.label}</Chip>)}
+        {wishes(part).map((w) => <Chip key={w.id} disabled={w.asks ? busy : disabled} onClick={() => void onAsk(w.request, w.asks)}>{w.label}</Chip>)}
       </div>
+
+      {said.length ? (
+        <div className="mt-4" data-testid="said-in-shot">
+          <p className="text-xs text-stage-muted">Said in this shot. Pick a line to hear it or cut it out.</p>
+          <p dir="auto" className="mt-1.5 flex flex-wrap gap-1.5">
+            {said.map((c) => <button key={c.start} type="button" onClick={() => onPick(c)} className="min-h-9 rounded-md bg-stage-raised px-2.5 text-sm hover:brightness-125">{c.label}</button>)}
+          </p>
+        </div>
+      ) : null}
 
       {part.layer === "cut" && part.end - part.start >= 1.2 ? (
         <fieldset className="mt-4" disabled={disabled}>
           <legend className="text-xs text-stage-muted">Trim. Cuts land between words, never inside one.</legend>
           <div className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <label className="flex items-center gap-3 text-sm"><span className="w-10">Start</span>
-              <input type="range" className="h-9 flex-1" min={part.start} max={part.end} step={0.1} value={from} onChange={(e) => { const v = Math.min(Number(e.target.value), to - 0.5); setFrom(v); onSeek(v); }} aria-valuetext={moment(from)} />
+              <input type="range" className="h-9 flex-1" min={part.start} max={part.end} step={0.1} value={from} onChange={(e) => { const n = pulled(part, "start", Number(e.target.value), { from, to }); onEnds(n); onSeek(n.from); }} aria-valuetext={moment(from)} />
               <span className="w-12 font-mono text-xs">{moment(from)}</span></label>
             <label className="flex items-center gap-3 text-sm"><span className="w-10">End</span>
-              <input type="range" className="h-9 flex-1" min={part.start} max={part.end} step={0.1} value={to} onChange={(e) => { const v = Math.max(Number(e.target.value), from + 0.5); setTo(v); onSeek(v); }} aria-valuetext={moment(to)} />
+              <input type="range" className="h-9 flex-1" min={part.start} max={part.end} step={0.1} value={to} onChange={(e) => { const n = pulled(part, "end", Number(e.target.value), { from, to }); onEnds(n); onSeek(n.to); }} aria-valuetext={moment(to)} />
               <span className="w-12 font-mono text-xs">{moment(to)}</span></label>
           </div>
           {shorter ? <Chip className="mt-2" onClick={() => void onAsk(shorter)}>Trim to {(to - from).toFixed(1)} s</Chip> : null}
@@ -187,8 +240,8 @@ function PartPanel({ part, disabled, onClose, onSeek, onPlay, onAsk }: PanelProp
 
       <form onSubmit={send} className="mt-4 flex gap-2">
         <label className="sr-only" htmlFor="about">Ask or say what to change here</label>
-        <input id="about" dir="auto" maxLength={500} value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} placeholder="Ask, or say what to change here" className={cn(field, "flex-1")} />
-        <Button type="submit" disabled={disabled || !text.trim()}>Send</Button>
+        <input id="about" dir="auto" maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={disabled ? "Ask about this part" : "Ask, or say what to change here"} className={cn(field, "flex-1")} />
+        <Button type="submit" disabled={busy || !text.trim()}>Send</Button>
       </form>
     </div>
   );

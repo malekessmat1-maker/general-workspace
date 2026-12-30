@@ -93,7 +93,7 @@ export const server_premium_start = internalMutation({
       after = await chargeInline(ctx, w, charge);
       await ctx.db.insert("claude_credit_ledger", {
         user_id: profile._id, entry: "shot", delta_tenths: -charge, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
-        epoch_job_id: null, shot_id: id, actor: "system", reason: `AI video shot (${tier.label}, ${a.p_duration_s} s)`, created_at: now, legacy_id: null,
+        epoch_job_id: null, shot_id: id, plan_part_tenths: Math.min(w.plan_tenths, charge), actor: "system", reason: `AI video shot (${tier.label}, ${a.p_duration_s} s)`, created_at: now, legacy_id: null,
       });
     }
     return { ok: true, shot: rowJson((await ctx.db.get(id))!), balance_tenths: profile.unlimited ? null : (after ?? w.balance_tenths) };
@@ -133,7 +133,7 @@ export const server_premium_touch = internalMutation({
   },
 });
 
-/** Finishes a shot once; a failed shot's charge is refunded once (plan credits first), like epoch_gen_finish. */
+/** Finishes a shot once; a failed shot's charge is refunded once (in the kind of credits it was paid with), like epoch_gen_finish. */
 async function finish(ctx: MutationCtx, id: Id<"premium_shots">, status: "succeeded" | "failed", resultKey: string | null, resultBytes: number | null, error: string | null) {
   let shot = await ctx.db.get(id);
   if (!shot) return null;
@@ -150,10 +150,11 @@ async function finish(ctx: MutationCtx, id: Id<"premium_shots">, status: "succee
   });
   shot = (await ctx.db.get(id))!;
   const ledger = (entry: "shot" | "shot_refund") => ctx.db.query("claude_credit_ledger").withIndex("by_shot_entry", (q) => q.eq("shot_id", id).eq("entry", entry)).first();
-  if (status === "failed" && shot.credits_tenths > 0 && !shot.refunded && (await ledger("shot")) && !(await ledger("shot_refund"))) {
+  const paid = await ledger("shot");
+  if (status === "failed" && shot.credits_tenths > 0 && !shot.refunded && paid && !(await ledger("shot_refund"))) {
     const w = await lockWallet(ctx, shot.user_id);
     const after = w.balance_tenths + shot.credits_tenths;
-    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + shot.credits_tenths, after), updated_at: now });
+    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + (paid.plan_part_tenths ?? shot.credits_tenths), after), updated_at: now });
     await ctx.db.insert("claude_credit_ledger", {
       user_id: shot.user_id, entry: "shot_refund", delta_tenths: shot.credits_tenths, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
       epoch_job_id: null, shot_id: id, actor: "system", reason: "AI video shot failed", created_at: now, legacy_id: null,

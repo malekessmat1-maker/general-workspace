@@ -20,6 +20,7 @@ import { busy as isBusy, clock, engine, fileUrl, mediaUrl, saveDraft, WORKING, t
 import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
 import { secondsLeft } from "./left";
+import { inOrder } from "./order";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -160,6 +161,9 @@ function Stopped({ project: p, problem, idle, onRun }: { project: Project; probl
   );
 }
 
+/** A change that was sent while a film is being made. */
+const notYet = (request: string) => /[\u0600-\u06ff]/.test(request) ? "ده تعديل، والفيديو لسه مش جاهز. كلامك محفوظ في الخانة: ابعته لما الفيديو يخلص." : "That is a change, and there is no finished film to change yet. Your words are still in the box: send them when it is ready.";
+
 /** One edit: watch it, change it by asking, go back, export, download. */
 export function EditRoom({ id }: { id: string }) {
   const router = useRouter();
@@ -191,8 +195,11 @@ export function EditRoom({ id }: { id: string }) {
   };
   const end = useRef<HTMLDivElement>(null);
 
+  const [order] = useState(inOrder);
   const load = useCallback(async () => {
+    const newest = order();
     const r = await engine<ProjectView>(`projects/${id}`);
+    if (!newest()) return null; // a later question was answered first: this one tells how it was
     if (!r.ok) {
       if (r.status === 404) setGone(true);
       else if (r.status === 401) setError(r.error);
@@ -202,30 +209,46 @@ export function EditRoom({ id }: { id: string }) {
     setLost(false);
     setView(r.data);
     return r.data;
-  }, [id]);
+  }, [id, order]);
 
   const working = view ? isBusy(view) : false;
   const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
     const t = setInterval(() => (working || lost || looking || !document.hidden) && void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
+    const back = () => document.hidden || void load(); // back on this page: what happened meanwhile is shown at once
+    document.addEventListener("visibilitychange", back);
     return () => {
       clearTimeout(first);
       clearInterval(t);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [load, working, lost, looking]);
 
+  const here = useRef(false); // a timeline is on the page
   // versions and the timeline only change when the version, the export or the job does
-  const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));
+  const hasEdit = !!view && (view.project.version > 1 || versions.length > 0 || ["reviewing", "completed"].includes(view.project.state));
   const stamp = view ? `${view.project.version}:${view.project.state}:${working}` : "";
   useEffect(() => {
     if (!stamp) return;
     let live = true;
     const v = Number(stamp.split(":")[0]);
-    void engine<Version[]>(`projects/${id}/versions`).then((r) => live && r.ok && setVersions(r.data));
-    if (hasEdit) void engine<Timeline>(`projects/${id}/timeline`).then((r) => live && r.ok && setTimeline({ of: v, data: r.data }));
+    // asked again until there is an answer: without the versions the place to write in is not shown, and the timeline is an old one
+    const until = <T,>(path: string, keep: (data: T) => void, tries = 0): void => void engine<T>(path).then((r) => {
+      if (!live) return;
+      if (r.ok) keep(r.data);
+      else if (r.status !== 401 && r.status !== 404) again.add(setTimeout(() => until(path, keep, tries + 1), Math.min(30_000, 1500 * 2 ** tries)));
+    });
+    const again = new Set<ReturnType<typeof setTimeout>>();
+    until<Version[]>(`projects/${id}/versions`, setVersions);
+    // while a change is made the film from before is on the screen, and its timeline stays with it
+    if (hasEdit && !(here.current && stamp.endsWith(":true"))) until<Timeline>(`projects/${id}/timeline`, (data) => {
+      here.current = true;
+      setTimeline({ of: v, data });
+    });
     return () => {
       live = false;
+      again.forEach(clearTimeout);
     };
   }, [stamp, hasEdit, id]);
 
@@ -265,10 +288,11 @@ export function EditRoom({ id }: { id: string }) {
 
   /** A change that was picked on the page, sent as the words that ask for it. */
   async function askFor(request: string) {
-    if (working || acting) return false;
+    if (acting) return false;
     setSent(request);
     const r = await act("ask", `projects/${id}/revise`, { request });
     setSent(null);
+    if (!r.ok && working && r.status === 409) setError(notYet(request));
     return r.ok;
   }
 
@@ -282,7 +306,7 @@ export function EditRoom({ id }: { id: string }) {
     const r = await act("ask", `projects/${id}/revise`, { request });
     if (!r.ok) {
       setText(request);
-      if (wait && r.status === 409) setError(/[\u0600-\u06ff]/.test(request) ? "ده تعديل، والفيديو لسه مش جاهز. كلامك محفوظ في الخانة: ابعته لما الفيديو يخلص." : "That is a change, and there is no finished film to change yet. Your words are still in the box: send them when it is ready.");
+      if (wait && r.status === 409) setError(notYet(request));
     }
     else if (r.data?.status === "angles") {
       setAngles(true); // "try another angle", typed
@@ -492,11 +516,11 @@ export function EditRoom({ id }: { id: string }) {
               onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
             />
           ) : null}
-          {timeline && ready ? (
+          {timeline && (ready || (working && hasEdit)) ? (
             <div className="mt-6">
               <TimelineView
-                key={p.version} timeline={timeline.data} now={at} onSeek={look} onPlay={seek} film={uri ? mediaUrl(id, uri) : null}
-                onAsk={askFor} disabled={!idle || (watching !== null && watching !== p.version)}
+                key={timeline.of} timeline={timeline.data} now={at} onSeek={look} onPlay={seek} film={uri ? mediaUrl(id, uri) : null}
+                onAsk={askFor} disabled={!idle || (watching !== null && watching !== p.version)} busy={acting !== null}
               />
             </div>
           ) : null}

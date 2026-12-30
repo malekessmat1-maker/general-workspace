@@ -133,7 +133,7 @@ export function StyleTest({ id }: { id: string }) {
   function begin() {
     const d = readDraft();
     const on = style?.enabled && !style.every_film;
-    saveDraft({ files: d?.files ?? [], prompt: d?.prompt ?? "", aspect: d?.aspect ?? "9:16", style: on ? id : (d?.style ?? "auto") });
+    saveDraft({ ...d, files: d?.files ?? [], prompt: d?.prompt ?? "", aspect: d?.aspect ?? "9:16", style: on ? id : (d?.style ?? "auto") });
     router.push("/genesis/new");
   }
 
