@@ -32,3 +32,8 @@ test("only what can be done is offered", () => {
   }
   assert.ok(wishes({ ...shot, layer: "captions" }).every((x) => x.asks));
 });
+
+test("a graphic can be put higher or lower, at the tenth of a second it stands at", () => {
+  const all = wishes({ layer: "visuals", start: 13.1, end: 14.9, label: "in love with teaching" });
+  assert.deepEqual(all.map((w) => w.request).slice(1), ["Move the graphic higher at 0:14", "Move the graphic lower at 0:14", "Remove the graphic at 0:14"]);
+});

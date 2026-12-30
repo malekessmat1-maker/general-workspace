@@ -25,7 +25,7 @@ await p.screenshot({path:O+'/trimmed.png'});
 await p.reload();await p.waitForSelector('[data-testid=timeline]');await p.waitForTimeout(3000);ok('a refresh keeps the version',(await snap()).hash===s1.hash);
 // 3. one graphic moved by words said about that block, only that
 const g=p.locator('[data-testid=timeline] button[aria-label^="Graphics:"]');const gs=await g.count();ok('there are graphics to move',gs>0,gs+'');
-if(gs){await g.first().click();await p.waitForSelector('[data-testid=part]');const label=await g.first().getAttribute('aria-label');await p.fill('#about','Move this graphic lower');t=Date.now();await p.click('[data-testid=part] button:has-text("Send")');await p.waitForTimeout(5000);
+if(gs){await g.last().click();await p.waitForSelector('[data-testid=part]');const label=await g.last().getAttribute('aria-label');t=Date.now();await p.click('[data-testid=part] button:text-is("Lower")');await p.waitForTimeout(5000);
  const s2=await wait(s1.version);await p.waitForTimeout(500);const said=(await p.locator('[data-testid=conversation] li').allInnerTexts()).slice(-2).join(' | ').slice(0,300);
  ok('moving a graphic made a version',s2.version>s1.version,`${label} v${s2.version} in ${Math.round((Date.now()-t)/1000)} s: ${said}`);ok('the shots stayed',JSON.stringify(s2.shots)===JSON.stringify(s1.shots));ok('the captions stayed',s2.layers.genesis_captions===s1.layers.genesis_captions);
  if(s2.version>s1.version){await p.locator('button:has-text("Undo")').first().click();await p.waitForTimeout(6000);ok('undo takes the move back',(await snap()).hash===s1.hash);await p.locator('button:has-text("Redo")').first().click();await p.waitForTimeout(6000);ok('redo brings it back',(await snap()).hash===s2.hash)}}

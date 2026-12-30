@@ -24,7 +24,12 @@ export function wishes(p: Part): Wish[] {
     case "cut":
       return [why, { id: "boost", label: "Make it stronger", request: `Make the shot at ${middle(p)} stronger` }, { id: "remove", label: "Cut it out", request: `Remove the shot at ${middle(p)}` }];
     case "visuals":
-      return [why, { id: "remove", label: "Take it out", request: `Remove the graphic at ${middle(p)}` }];
+      return [
+        why,
+        { id: "higher", label: "Higher", request: `Move the graphic higher at ${middle(p)}` },
+        { id: "lower", label: "Lower", request: `Move the graphic lower at ${middle(p)}` },
+        { id: "remove", label: "Take it out", request: `Remove the graphic at ${middle(p)}` },
+      ];
     case "camera":
       return [why, { id: "remove", label: "No zoom here", request: `No zoom from ${moment(p.start)} to ${moment(p.end)}` }];
     case "title":
