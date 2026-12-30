@@ -7,6 +7,7 @@ import { Check, Copy, KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { friendlyAuthError, useAuthClient } from "@/lib/auth/client";
 import { includedWith } from "@/lib/plan-features";
+import { forgetNotes } from "@/lib/chat-notes";
 
 const inputCls = "w-full max-w-md rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-base sm:text-[0.9375rem] transition-colors duration-[var(--dur-fast)] hover:border-ink/40 focus:border-[var(--focus)] aria-[invalid=true]:border-danger";
 
@@ -89,6 +90,7 @@ export function SignOutEverywhere() {
         disabled={state.status === "busy"}
         onClick={async () => {
           setState({ status: "busy" });
+          forgetNotes(localStorage);
           await auth.signOutEverywhere();
           router.replace("/login");
           router.refresh();
