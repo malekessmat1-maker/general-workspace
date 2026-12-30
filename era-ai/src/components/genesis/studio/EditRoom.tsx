@@ -225,6 +225,7 @@ export function EditRoom({ id }: { id: string }) {
     };
   }, [load, working, lost, looking]);
 
+  const here = useRef(false); // a timeline is on the page
   // versions and the timeline only change when the version, the export or the job does
   const hasEdit = !!view && (view.project.version > 1 || ["reviewing", "completed"].includes(view.project.state));
   const stamp = view ? `${view.project.version}:${view.project.state}:${working}` : "";
@@ -240,7 +241,11 @@ export function EditRoom({ id }: { id: string }) {
     });
     const again = new Set<ReturnType<typeof setTimeout>>();
     until<Version[]>(`projects/${id}/versions`, setVersions);
-    if (hasEdit) until<Timeline>(`projects/${id}/timeline`, (data) => setTimeline({ of: v, data }));
+    // while a change is made the film from before is on the screen, and its timeline stays with it
+    if (hasEdit && !(here.current && stamp.endsWith(":true"))) until<Timeline>(`projects/${id}/timeline`, (data) => {
+      here.current = true;
+      setTimeline({ of: v, data });
+    });
     return () => {
       live = false;
       again.forEach(clearTimeout);
@@ -511,10 +516,10 @@ export function EditRoom({ id }: { id: string }) {
               onTake={(f) => void take(`${f.n}/use`)} onMix={(opening, rest) => void take("mix", { opening, rest })}
             />
           ) : null}
-          {timeline && ready ? (
+          {timeline && (ready || (working && hasEdit)) ? (
             <div className="mt-6">
               <TimelineView
-                key={p.version} timeline={timeline.data} now={at} onSeek={look} onPlay={seek} film={uri ? mediaUrl(id, uri) : null}
+                key={timeline.of} timeline={timeline.data} now={at} onSeek={look} onPlay={seek} film={uri ? mediaUrl(id, uri) : null}
                 onAsk={askFor} disabled={!idle || (watching !== null && watching !== p.version)} busy={acting !== null}
               />
             </div>
