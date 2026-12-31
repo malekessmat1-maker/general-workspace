@@ -20,7 +20,7 @@ import { playing } from "./playing";
 import { busy as isBusy, clock, engine, fileUrl, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
-import { secondsLeft } from "./left";
+import { secondsLeft, stillness } from "./left";
 import { inOrder, oneAtATime } from "./order";
 
 const STEPS = [
@@ -47,6 +47,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   const here = STEPS.findIndex(([k]) => k === (p?.step === "repairing" ? "checking" : p?.step));
   const waiting = view.job?.status === "queued";
   const left = waiting ? null : secondsLeft(p, now);
+  const still = stillness(view, now);
   const share = p?.total ? Math.min(1, (p.done ?? 0) / p.total) : null;
   return (
     <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="working" data-step={waiting ? "queued" : (p?.step ?? "")}>
@@ -55,6 +56,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
           <Loader2 aria-hidden className="size-4 animate-spin text-accent-ink motion-reduce:animate-none" />
           {waiting ? (view.ahead ? `Waiting: ${view.ahead} ${view.ahead === 1 ? "job" : "jobs"} before yours` : "Starting") : view.job?.angle ? "Making this film" : KIND[view.job?.kind ?? "run"]}
         </p>
+        {waiting && view.ahead && view.job?.queued_at ? <span className="ms-auto font-mono text-xs leading-6 text-muted" data-testid="waited">{clock(Math.max(0, now - view.job.queued_at))}</span> : null}
         <Button variant="ghost" className="-me-3 -mt-2 text-muted" onClick={onCancel} disabled={stopping}>{stopping ? "Stopping" : "Stop"}</Button>
       </div>
       {run ? (
@@ -76,6 +78,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
         </div>
       ) : null}
       {left !== null ? <p className="mt-2 text-xs text-muted" data-testid="time-left">About {left < 60 ? `${left} s` : clock(left)} left for drawing, at the speed measured now</p> : null}
+      {still ? <p className="mt-3 text-sm text-muted" data-testid="still">{still}</p> : null}
     </div>
   );
 }

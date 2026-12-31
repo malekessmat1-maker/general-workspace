@@ -125,7 +125,7 @@ function trim(body: unknown): unknown {
   if (b.project && typeof b.project === "object") b.project = publicProject(b.project as Doc);
   if (b.job && typeof b.job === "object") {
     const j = b.job as Doc;
-    b.job = { kind: j.kind, status: j.status, ...(j.angle ? { angle: true } : {}) };
+    b.job = { kind: j.kind, status: j.status, ...(j.angle ? { angle: true } : {}), ...(j.status === "queued" && typeof j.queued_at === "number" ? { queued_at: j.queued_at } : {}) };
   }
   return b;
 }
