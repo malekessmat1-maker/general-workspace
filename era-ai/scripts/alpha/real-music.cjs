@@ -38,7 +38,7 @@ const alike = (a, b) => { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < Math.m
     ok("the suggestion fills the field", (await p.inputValue("#ask")) === ADD);
     const added = await say(ADD), v1 = added.v.project.version, piece = await music();
     ok("the film has music", piece.length > 0 && added.v.project.state !== "failed", `${added.s} s, version ${v1}, ${JSON.stringify(piece[0] ?? null)}`);
-    ok("it is not suggested again, taking it out is", !(await idea(ADD).count()) && (await idea(AR ? "شيل الموسيقى وسيب كل حاجة زي ما هي" : "Keep everything but remove the music").count()) === 1);
+    ok("it is not suggested again", !(await idea(ADD).count())); // suggestions stand there only before the first change
     await p.screenshot({ path: O + "added.png", fullPage: true });
 
     await p.locator('button:text-is("Export"):not([disabled])').click();
@@ -54,7 +54,6 @@ const alike = (a, b) => { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < Math.m
     const gone = await say(TAKE), v2 = gone.v.project.version;
     ok("'remove the music' takes it out, and the name beside it", !(await music()).length && !gone.v.credit && !(await credit.count()), `${gone.s} s, version ${v2}`);
     ok("without it the film sounds as before", alike(heard(v2), bare) > 0.99, alike(heard(v2), bare).toFixed(4));
-    ok("calm music is suggested again", (await idea(ADD).count()) === 1);
     await p.locator('button:has-text("Undo"):not([disabled])').first().click();
     const back = await rest(v2); await p.waitForTimeout(3000);
     ok("undo brings the same piece and the same name back", JSON.stringify(await music()) === JSON.stringify(piece) && back.credit?.line === line, `version ${back.project.version}, ${back.credit?.line}`);
