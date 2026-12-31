@@ -354,7 +354,7 @@ export function EditRoom({ id }: { id: string }) {
   const current = versions.find((v) => v.current);
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
   const ready = p.state === "reviewing" || p.state === "completed";
-  const suggested = ideas(p.instruction ?? "", timeline?.data.layers);
+  const suggested = ideas(p.instruction ?? "", timeline?.data.layers, view.music_to_add);
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
   // the export file is there before its last check has passed: it is offered only once the engine says it is finished
   const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;

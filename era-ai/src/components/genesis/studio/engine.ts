@@ -283,6 +283,7 @@ export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
   early?: string | null; // the film that was just drawn, while it is being checked
+  music_to_add?: boolean; // the engine has approved music: it may be suggested
   credit?: Credit | null; // the musician to name when the film is posted
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
