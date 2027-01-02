@@ -17,7 +17,10 @@ import { Say, useSay, useTongue, wroteIn } from "./Room";
 const upright = (files: { tall?: boolean }[]) => files.length > 0 && files.every((f) => f.tall);
 
 const SHAPES = [{ id: "9:16", label: "Tall" }, { id: "1:1", label: "Square" }, { id: "16:9", label: "Wide" }] as const;
-const IDEAS = ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"];
+const IDEAS = {
+  en: ["Make it fire", "Calm and cinematic", "Short and punchy, for ads", "Tell it like a story", "خليها نار"],
+  ar: ["خليها نار", "هادي وسينمائي", "قصير وقوي، لإعلان", "احكيها زي قصة"],
+};
 
 /** Autopilot: footage, a few words, start. The files upload while the customer is still writing. */
 export function NewEdit({ who }: { who?: string }) {
@@ -208,11 +211,11 @@ export function NewEdit({ who }: { who?: string }) {
         <div>
           <label htmlFor="prompt" className="t-label block text-muted">{L("What do you want?")}</label>
           <textarea
-            id="prompt" rows={3} maxLength={2000} dir="auto" value={prompt} disabled={starting} onChange={(e) => setPrompt(e.target.value)} placeholder={L("Make it fire")}
+            id="prompt" rows={3} maxLength={2000} dir={prompt ? "auto" : undefined} value={prompt} disabled={starting} onChange={(e) => setPrompt(e.target.value)} placeholder={L("Make it fire")}
             className="mt-3 block w-full rounded-[var(--radius-md)] border border-line-strong bg-raised p-4 text-lg placeholder:text-muted"
           />
           <div className="mt-3 flex flex-wrap gap-2" aria-label={L("Ideas")}>
-            {IDEAS.map((t) => (
+            {IDEAS[tongue].map((t) => (
               <button key={t} type="button" dir="auto" onClick={() => setPrompt(t)} className="min-h-9 rounded-full border border-line px-3 text-sm text-ink-2 hover:border-line-strong hover:bg-surface">{t}</button>
             ))}
           </div>

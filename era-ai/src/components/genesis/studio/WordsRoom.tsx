@@ -29,7 +29,7 @@ function Row({ word, onChange, onRemove }: { word: OwnWord; onChange: (w: OwnWor
     <li className="py-4" data-testid="own-word" data-id={word.id}>
       <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="text-sm">{L("Written like this")}<input dir="auto" value={text} maxLength={60} spellCheck={false} onChange={(e) => { setText(e.target.value); setSaved(false); }} onBlur={() => void save()} onKeyDown={keys} className={field} /></label>
-        <label className="text-sm">{L("Said like this")} <span className="text-muted">{L("(only for ready-made voices)")}</span><input dir="auto" value={say} maxLength={60} spellCheck={false} placeholder={L("Leave empty if it reads as written")} onChange={(e) => { setSay(e.target.value); setSaved(false); }} onBlur={() => void save()} onKeyDown={keys} className={field} /></label>
+        <label className="text-sm">{L("Said like this")} <span className="text-muted">{L("(only for ready-made voices)")}</span><input dir={say ? "auto" : undefined} value={say} maxLength={60} spellCheck={false} placeholder={L("Leave empty if it reads as written")} onChange={(e) => { setSay(e.target.value); setSaved(false); }} onBlur={() => void save()} onKeyDown={keys} className={field} /></label>
         <ConfirmButton ask={L("Remove it")} onConfirm={onRemove}>{L("Remove")}</ConfirmButton>
       </div>
       {error ? <p role="alert" className="field-error">{L(error)}</p> : null}

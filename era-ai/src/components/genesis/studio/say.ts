@@ -114,7 +114,7 @@ const AR: Record<string, string> = {
 
   // the style test and a style
   "First version": "النسخة الأولى", "Second version": "النسخة التانية", "Playing": "شغال", "This one": "دي", "Both": "الاتنين", "Neither": "ولا واحدة", "The example is loading": "المثال بيحمّل",
-  "{0} of {1} to {2}": "{0} من {1} لـ {2}", "Question {0}, at most {1}": "سؤال {0}، بالكتير {1}",
+  "{0} of {1} to {2}": "{0} من {1} إلى {2}", "Question {0}, at most {1}": "سؤال {0}، بالكتير {1}",
   "Making your examples": "بنعمل الأمثلة بتاعتك", "Finding a good moment in your video.": "بندور على لحظة حلوة في الفيديو بتاعك.", "{0} of {1} pairs drawn. The next question opens as soon as its pair is ready.": "اترسم {0} من {1}. السؤال الجاي هيفتح أول ما اللقطتين بتوعه يجهزوا.",
   "The first pair usually takes one to two minutes.": "أول لقطتين بياخدوا في العادة من دقيقة لدقيقتين.",
   "The examples could not be made": "الأمثلة ماتعملتش", "This video did not work for the test. Delete this style and start again with a video in which someone speaks for at least a few seconds.": "الفيديو ده مانفعش للاختبار. امسح الستايل ده وابدأ تاني بفيديو فيه حد بيتكلم كام ثانية على الأقل.",
@@ -192,7 +192,7 @@ const AR: Record<string, string> = {
 
   // the timeline
   "Shots": "اللقطات", "Camera": "الكاميرا", "Captions": "الكابشن", "Title": "العنوان", "Graphics": "الرسومات", "Music": "المزيكا", "Sounds": "المؤثرات", "Sound": "الصوت", "Timeline": "التايم لاين", "Timeline size": "حجم التايم لاين",
-  "Pick a part to ask about it or change it. Pull the edges of a picked shot to make it shorter.": "اختار جزء عشان تسأل عنه أو تغيره. واسحب طرف اللقطة عشان تقصرها.", "Show more of the film": "وريني أكتر من الفيديو", "Look closer": "قرّب", "Position in the film": "المكان في الفيديو", "{0}: {1}, at {2}": "{0}: {1}، عند {2}", "Part": "جزء", "{0} to {1}": "{0} لـ {1}",
+  "Pick a part to ask about it or change it. Pull the edges of a picked shot to make it shorter.": "اختار جزء عشان تسأل عنه أو تغيره. واسحب طرف اللقطة عشان تقصرها.", "Show more of the film": "وريني أكتر من الفيديو", "Look closer": "قرّب", "Position in the film": "المكان في الفيديو", "{0}: {1}, at {2}": "{0}: {1}، عند {2}", "Part": "جزء", "{0} to {1}": "{0} إلى {1}",
   "Shot {0}": "لقطة {0}", "Zoom": "زوم", "Your voice": "صوتك", "Play from here": "شغل من هنا", "Said in this shot. Pick a line to hear it or cut it out.": "الكلام اللي في اللقطة دي. اختار جملة عشان تسمعها أو تقصها.", "Trim. Cuts land between words, never inside one.": "قص. القص بييجي بين الكلمات، مش جوه كلمة.", "Start": "البداية", "End": "النهاية", "Trim to {0} s": "قصها لـ {0} ث",
   "Word to correct": "الكلمة اللي تتصحح", "Correct a word": "صحح كلمة", "Written like this": "بتتكتب كده", "Correct it": "صححها", "Ask or say what to change here": "اسأل أو قول يتغير إيه هنا", "Ask about this part": "اسأل عن الجزء ده", "Ask, or say what to change here": "اسأل، أو قول يتغير إيه هنا", "Send": "ابعت",
   "Why is this here?": "ده هنا ليه؟", "Make it stronger": "خليها أقوى", "Cut it out": "قصها", "Higher": "أعلى", "Lower": "أوطى", "No zoom here": "من غير زوم هنا", "Quieter": "أوطى", "Louder": "أعلى", "Cut these words out": "قص الكلام ده",

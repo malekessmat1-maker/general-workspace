@@ -533,7 +533,7 @@ export function EditRoom({ id }: { id: string }) {
                 <div className="flex items-end gap-2">
                   <label htmlFor="ask" className="sr-only">{waits ? L("Ask about this edit") : L("What should change?")}</label>
                   <textarea
-                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={acting !== null || waiting !== null} placeholder={waits ? L("Did you use my reference?") : suggested[0]}
+                    id="ask" rows={2} maxLength={2000} dir={text ? "auto" : undefined} value={text} disabled={acting !== null || waiting !== null} placeholder={waits ? L("Did you use my reference?") : suggested[0]}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {

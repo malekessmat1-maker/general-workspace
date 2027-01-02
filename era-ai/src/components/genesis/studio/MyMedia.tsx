@@ -96,7 +96,7 @@ function Words({ item, onSay }: { item: OwnItem; onSay: Own["say"] }) {
     <div className="p-3">
       <label htmlFor={id} className="text-sm font-medium">{L("What is in it?")}</label>
       <input
-        id={id} value={text} dir="auto" maxLength={300} placeholder={L("Our first oven, 2019")} aria-describedby={`${id}-hint`}
+        id={id} value={text} dir={text ? "auto" : undefined} maxLength={300} placeholder={L("Our first oven, 2019")} aria-describedby={`${id}-hint`}
         onChange={(e) => {
           setText(e.target.value);
           setState("");

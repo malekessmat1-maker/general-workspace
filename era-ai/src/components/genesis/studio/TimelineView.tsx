@@ -247,7 +247,7 @@ function PartPanel({ part, said, onPick, ends: { from, to }, onEnds, disabled, b
 
       <form onSubmit={send} className="mt-4 flex gap-2">
         <label className="sr-only" htmlFor="about">{L("Ask or say what to change here")}</label>
-        <input id="about" dir="auto" maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={disabled ? L("Ask about this part") : L("Ask, or say what to change here")} className={cn(field, "flex-1")} />
+        <input id="about" dir={text ? "auto" : undefined} maxLength={500} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder={disabled ? L("Ask about this part") : L("Ask, or say what to change here")} className={cn(field, "flex-1")} />
         <Button type="submit" disabled={busy || !text.trim()}>{L("Send")}</Button>
       </form>
     </div>
