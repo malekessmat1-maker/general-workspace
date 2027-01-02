@@ -2,8 +2,12 @@ name: convex deploy
 
 # Deploys era-ai/convex to the production Convex deployment.
 # Needs the repository secret CONVEX_DEPLOY_KEY (Convex dashboard → project → Settings → Deploy keys → Production).
+# The owner's lifetime entitlement (era-ai/convex/entitlements.ts) is given and checked by hand from here, with the secret ERA_OWNER_EMAIL:
+# neither the address nor the account's id is printed.
 on:
   workflow_dispatch:
+    inputs:
+      entitlement: { description: "give and check the owner's entitlement afterwards", type: boolean, default: false }
   push:
     branches: [claude/vibrant-pascal-ikc1qk]
     paths: ["era-ai/convex/**"]
@@ -43,3 +47,17 @@ jobs:
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: npx convex deploy --yes
+      - name: The owner's entitlement
+        if: steps.key.outputs.ok == 'true' && inputs.entitlement
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          ERA_OWNER_EMAIL: ${{ secrets.ERA_OWNER_EMAIL }}
+        run: |
+          who=$(python3 -c 'import json, os; print(json.dumps({"email": os.environ["ERA_OWNER_EMAIL"].strip().lower()}))')
+          for step in grantOwner checkOwner; do
+            npx convex run "entitlements:$step" "$who" 2> /dev/null | STEP=$step python3 -c '
+          import json, os, sys
+          d = json.load(sys.stdin)
+          print(os.environ["STEP"], {k: d[k] for k in ("ok", "error", "already", "unlimited", "holders") if k in d})
+          sys.exit(0 if d.get("ok") else 1)'
+          done
