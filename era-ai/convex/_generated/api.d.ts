@@ -11,10 +11,12 @@
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
+import type * as entitlements from "../entitlements.js";
 import type * as gateway from "../gateway.js";
 import type * as http from "../http.js";
 import type * as lib_billing from "../lib/billing.js";
 import type * as lib_claude from "../lib/claude.js";
+import type * as lib_entitlement from "../lib/entitlement.js";
 import type * as lib_util from "../lib/util.js";
 import type * as mailer from "../mailer.js";
 import type * as migrate_import from "../migrate/import.js";
@@ -48,10 +50,12 @@ declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
   crons: typeof crons;
+  entitlements: typeof entitlements;
   gateway: typeof gateway;
   http: typeof http;
   "lib/billing": typeof lib_billing;
   "lib/claude": typeof lib_claude;
+  "lib/entitlement": typeof lib_entitlement;
   "lib/util": typeof lib_util;
   mailer: typeof mailer;
   "migrate/import": typeof migrate_import;

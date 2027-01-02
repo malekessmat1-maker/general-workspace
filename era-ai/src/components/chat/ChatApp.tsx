@@ -71,7 +71,7 @@ import { classify } from "@/lib/assistant";
 import { ENGINE_OFFLINE_MESSAGE, checkEngine } from "@/lib/status/engine";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
-export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
+export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number; unlimited?: boolean };
 
 type Kind = "caption_only" | "hybrid" | "full_motion" | "other";
 type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
@@ -216,7 +216,7 @@ export function ChatApp({
   }, [dnaLink, setActiveDna]);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
-    enabled && !initialThread.length && initialWallet && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
+    enabled && !initialThread.length && initialWallet && !initialWallet.unlimited && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
   );
   /** Era's editing engine was offline when the last job was about to be sent: the send was blocked, nothing charged. */
   const [engineOffline, setEngineOffline] = useState(false);
@@ -324,12 +324,12 @@ export function ChatApp({
     try {
       const res = await fetch("/api/claude/credits", { cache: "no-store" });
       if (!res.ok) return;
-      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number };
-      const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit };
+      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number; unlimited?: boolean };
+      const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit, unlimited: c.unlimited ?? false };
       setWallet(w);
       setOutOfCredits((o) => {
         if (!o) return o;
-        if (w.balance >= o.need) {
+        if (w.unlimited || w.balance >= o.need) {
           if (o.prompt) setText((t) => t || o.prompt!);
           return null;
         }
@@ -709,7 +709,7 @@ export function ChatApp({
     });
 
     if (!exportId) {
-      if (wallet && wallet.balance < exportCost) {
+      if (wallet && !wallet.unlimited && wallet.balance < exportCost) {
         return setOutOfCredits({ need: exportCost, have: wallet.balance, prompt: value });
       }
       if (footage && !footage.key) return; // still uploading
@@ -1415,7 +1415,7 @@ export function ChatApp({
               {wallet && (
                 <span>
                   {!exportId && <>{effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} effort · {exportCost} cr · </>}
-                  {wallet.balance.toLocaleString("en-US")} credits left · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                  {wallet.unlimited ? "Unlimited credits" : `${wallet.balance.toLocaleString("en-US")} credits left · ${wallet.exportsToday}/${wallet.exportLimit} exports today`}
                 </span>
               )}
             </div>

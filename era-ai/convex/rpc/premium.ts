@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { noteWaived, paysNothing } from "../lib/entitlement";
 import { chargeInline, lockWallet, paymentBlocked } from "../lib/claude";
 import { byRef, dayStart, fail, fromMicro, left, monthOf, nowIso, oN, oS, ownerKey, rowJson, S, toMicro, userByRef, utcDay } from "../lib/util";
 import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, composeShotPrompt, isShotPreset, isShotTemplate, isShotTier, shotTenths, validDuration } from "../../src/lib/premium/tiers.ts";
@@ -64,7 +65,9 @@ export const server_premium_start = internalMutation({
       if (image.includes("..") || image.length > 400 || !(image.startsWith(`uploads/${own}/`) || image.startsWith(`results/${own}/`))) fail("invalid image", "22023");
     }
 
-    const charge = profile.unlimited ? 0 : shotTenths(tier.id, a.p_duration_s);
+    const price = shotTenths(tier.id, a.p_duration_s);
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : price;
     if (charge > 0 && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
 
     const recent = await ctx.db.query("premium_shots").withIndex("by_user_created", (q) => q.eq("user_id", profile._id)).order("desc").take(50);
@@ -96,7 +99,8 @@ export const server_premium_start = internalMutation({
         epoch_job_id: null, shot_id: id, actor: "system", reason: `AI video shot (${tier.label}, ${a.p_duration_s} s)`, created_at: now, legacy_id: null,
       });
     }
-    return { ok: true, shot: rowJson((await ctx.db.get(id))!), balance_tenths: profile.unlimited ? null : (after ?? w.balance_tenths) };
+    if (free) await noteWaived(ctx, profile, "shot", price, id);
+    return { ok: true, shot: rowJson((await ctx.db.get(id))!), balance_tenths: free ? null : (after ?? w.balance_tenths) };
   },
 });
 

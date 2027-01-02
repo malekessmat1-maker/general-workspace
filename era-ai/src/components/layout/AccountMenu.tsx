@@ -124,7 +124,7 @@ export function AccountMenu() {
           <div className="border-b border-line px-4 py-3">
             <p className="truncate text-sm font-medium">{account.name || account.email}</p>
             {account.name && <p className="truncate text-xs text-muted">{account.email}</p>}
-            {account.unlimited && <p className="t-label mt-2 text-accent-ink">Admin · unlimited</p>}
+            {account.unlimited && <p className="t-label mt-2 text-accent-ink">Unlimited</p>}
           </div>
           <MenuLink href="/create">New project</MenuLink>
           <MenuLink href="/projects">My projects</MenuLink>

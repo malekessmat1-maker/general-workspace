@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
+import { noteWaived, paysNothing } from "../lib/entitlement";
 import { chargeInline, lockWallet, paymentBlocked } from "../lib/claude";
 import { A, addDays, byRef, fail, left, nowIso, oA, oN, oS, rowJson, S, userByRef } from "../lib/util";
 
@@ -158,7 +159,8 @@ export const server_epoch_gen_start = internalMutation({
       if (!source || !profile || source.user_id !== profile._id) return { ok: false, error: "not_found" };
     }
     if (!profile) return { ok: false, error: "not_found" };
-    const charge = profile.unlimited ? 0 : a.p_credits;
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : a.p_credits;
     if (charge > 0 && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
     const w = await lockWallet(ctx, profile._id);
     if (w.balance_tenths < charge) return { ok: false, error: "insufficient_credits", balance_tenths: w.balance_tenths, required_tenths: charge };
@@ -181,7 +183,8 @@ export const server_epoch_gen_start = internalMutation({
         epoch_job_id: id, actor: "system", reason: `Epoch ${a.p_kind}`, created_at: now, legacy_id: null,
       });
     }
-    return { ok: true, job: rowJson((await ctx.db.get(id))!), balance_tenths: profile.unlimited ? null : (after ?? w.balance_tenths) };
+    if (free) await noteWaived(ctx, profile, a.p_kind, a.p_credits, id);
+    return { ok: true, job: rowJson((await ctx.db.get(id))!), balance_tenths: free ? null : (after ?? w.balance_tenths) };
   },
 });
 

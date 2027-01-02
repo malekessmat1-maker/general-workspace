@@ -10,13 +10,13 @@ export async function chatHistory(userId: string): Promise<ChatSummary[]> {
 }
 
 /** balance is in display credits (10 stored tenths = 40). */
-export type ChatWallet = { balance: number; exportsToday: number; exportLimit: number };
+export type ChatWallet = { balance: number; exportsToday: number; exportLimit: number; unlimited?: boolean };
 
 /** The customer's Claude credits, or null when they can't be read (never shown as 0). */
 export async function chatWallet(userId: string): Promise<ChatWallet | null> {
   try {
-    const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number }>("server_claude_wallet", { p_user_id: userId });
-    return { balance: displayCredits(w.balance_tenths), exportsToday: w.exports_today, exportLimit: w.export_limit };
+    const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number; unlimited?: boolean }>("server_claude_wallet", { p_user_id: userId });
+    return { balance: displayCredits(w.balance_tenths), exportsToday: w.exports_today, exportLimit: w.export_limit, unlimited: w.unlimited ?? false };
   } catch {
     return null;
   }

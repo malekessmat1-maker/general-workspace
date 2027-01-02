@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { waivedOperation } from "../lib/entitlement";
 import {
   account, ACTIVE_STATES, audit, balanceJson, blockSubmissions, checkJobBalance, closeReservation, controls, controlsRow, dailyCommitted, freeze, grantLot,
   isActiveState, lockAccount, log, lotsOf, operationJson, patchLot, raiseIncident, releaseOperation, reservationsOf, reserve, rollover, spendAdd, spendReturn,
@@ -474,7 +475,8 @@ export const server_billing_open_operation = internalMutation({
     const c = await controls(ctx);
     if (c.submissions_blocked) return { ok: false, code: "submissions_blocked", reason: c.reason };
     if (acct.frozen) return { ok: false, code: "account_frozen", reason: acct.frozen_reason };
-    if (await ctx.db.query("billing_shortfalls").withIndex("by_user_status", (q) => q.eq("user_id", userId).eq("status", "open")).first()) return { ok: false, code: "shortfall_open" };
+    const waived = await waivedOperation(ctx, userId);
+    if (!waived && (await ctx.db.query("billing_shortfalls").withIndex("by_user_status", (q) => q.eq("user_id", userId).eq("status", "open")).first())) return { ok: false, code: "shortfall_open" };
     for (const state of ACTIVE_STATES) {
       const active = await ctx.db.query("billing_operations").withIndex("by_user_state", (q) => q.eq("user_id", userId).eq("state", state)).first();
       if (active) return { ok: false, code: "active_job", operation_id: active._id };
@@ -492,7 +494,7 @@ export const server_billing_open_operation = internalMutation({
     }
     const g = await totals(ctx, userId, "generation");
     const e = await totals(ctx, userId, "export");
-    if (g.remaining - g.reserved < mg || e.remaining - e.reserved < me) {
+    if (!waived && (g.remaining - g.reserved < mg || e.remaining - e.reserved < me)) {
       return { ok: false, code: "insufficient_allowance", generation: { available: g.remaining - g.reserved, required: mg }, export: { available: e.remaining - e.reserved, required: me } };
     }
     if (a.p_daily_limit != null) {
@@ -517,12 +519,12 @@ export const server_billing_open_operation = internalMutation({
       kind: a.p_kind as Doc<"billing_operations">["kind"], provider: a.p_provider, cost_control: cc as Doc<"billing_operations">["cost_control"], max_generation: mg, max_export: me,
       request: a.p_request ?? {}, state: "reserved", provider_job_id: null, attempts: 0, next_attempt_at: now, stop_requested_at: null, stop_reason: null, stop_code: null,
       margin_percent: a.p_margin_percent ?? null, provider_estimate: null, overrun_generation: 0, overrun_export: 0, provider_balance_before: null, provider_balance_after: null,
-      delivery_attempts: 0, terminal_status: null, result: null, partial_result: null, detail: null, usage_conflict: false, created_at: now, updated_at: now,
+      delivery_attempts: 0, terminal_status: null, result: null, partial_result: null, detail: null, usage_conflict: false, ...(waived ? { waived } : {}), created_at: now, updated_at: now,
       submitted_at: null, terminal_at: null, closed_at: null, legacy_id: null,
     });
     for (const unit of UNITS) {
       const need = unit === "generation" ? mg : me;
-      if (need > 0) await reserve(ctx, opId, userId, unit, need, a.p_actor);
+      if (need > 0 && !waived) await reserve(ctx, opId, userId, unit, need, a.p_actor);
     }
     await spendAdd(ctx, opId, mg, "set_aside");
     return { ok: true, duplicate: false, operation: await operationJson(ctx, (await ctx.db.get(opId))!) };
@@ -683,6 +685,9 @@ export const server_billing_set_terminal = internalMutation({
   },
 });
 
+/** What a job of the owner may use at the provider: kept as a limit although nothing is set aside from an allowance. */
+const allowed = (op: Doc<"billing_operations">, unit: Unit) => (unit === "generation" ? op.max_generation : op.max_export);
+
 /** Settles a finished operation against authoritative usage (the body of server_billing_settle). */
 async function settle(ctx: MutationCtx, opRef: string, actor: string) {
   let op = await opByRef(ctx, opRef);
@@ -700,7 +705,7 @@ async function settle(ctx: MutationCtx, opRef: string, actor: string) {
   // Every unit the job could have used must have final, consistent usage before anything is settled.
   for (const unit of UNITS) {
     const u = await usageTotal(ctx, op._id, unit);
-    const res = (await reserved(unit))?.amount ?? 0;
+    const res = (await reserved(unit))?.amount ?? (op.waived ? allowed(op, unit) : 0);
     if (u.conflict) {
       await reconcile();
       await raiseIncident(ctx, "conflicting_usage", "critical", op.user_id, op._id, null, false, { unit, note: "Usage reports disagree; nothing was settled." }, `conflict:settle:${op._id}:${unit}`);
@@ -732,8 +737,9 @@ async function settle(ctx: MutationCtx, opRef: string, actor: string) {
       // The real cost is known: the unused part of today's commitment is given back.
       if (unit === "generation" && u.total !== null) await spendReturn(ctx, op._id, res.amount - Math.min(u.total, res.amount));
     } else {
-      excess = u.total ?? 0;
-      held = 0;
+      held = op.waived ? allowed(op, unit) : 0;
+      excess = Math.max((u.total ?? 0) - held, 0);
+      if (op.waived && unit === "generation" && u.total !== null) await spendReturn(ctx, op._id, held - Math.min(u.total, held));
     }
     out[unit] = { reserved: held, used: u.total ?? 0, released: Math.max(held - (u.total ?? 0), 0), excess };
     if (excess > 0 && op.cost_control === "estimate_margin") {
@@ -751,7 +757,7 @@ async function settle(ctx: MutationCtx, opRef: string, actor: string) {
       }, `cost_overrun:${op._id}:${unit}`);
     } else if (excess > 0) {
       breach = true;
-      await ctx.db.insert("billing_shortfalls", {
+      if (!op.waived) await ctx.db.insert("billing_shortfalls", {
         user_id: op.user_id, unit, amount: excess, cause: "usage_excess", payment_id: null, operation_id: op._id, status: "open", resolution: null, resolved_by: null,
         resolved_at: null, created_at: nowIso(), legacy_id: null,
       });

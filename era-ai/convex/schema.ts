@@ -80,6 +80,11 @@ export default defineSchema({
     .index("by_stripe_customer_id", ["stripe_customer_id"])
     .index("by_epoch_mode", ["epoch_mode"]),
 
+  /** the owner's lifetime entitlement (lib/entitlement.ts): by account, never by address */
+  account_entitlements: defineTable({ user_id: v.id("users"), kind: lit("owner_unlimited"), granted_at: S, revoked_at: n(S) }).index("by_user", ["user_id"]),
+  /** what the owner's work would have cost a customer, apart from every balance and ledger */
+  entitlement_usage: defineTable({ user_id: v.id("users"), feature: S, credits_tenths: N, ref: S, created_at: S }).index("by_user_created", ["user_id", "created_at"]),
+
   admin_emails: defineTable({ email: S }).index("by_email", ["email"]),
 
   // ── studio (base schema) ────────────────────────────────────────────────────
@@ -334,6 +339,8 @@ export default defineSchema({
     partial_result: n(A),
     detail: n(S),
     usage_conflict: B,
+    /** the owner's: nothing is set aside from, or taken off, their allowance; usage and provider limits are kept as for everybody */
+    waived: v.optional(B),
     created_at: S,
     updated_at: S,
     submitted_at: n(S),

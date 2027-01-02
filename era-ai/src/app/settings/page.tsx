@@ -88,6 +88,7 @@ async function readWallet(userId: string): Promise<PanelWallet | null> {
       plan?: string | null;
       exports_today: number;
       export_limit: number;
+      unlimited?: boolean;
       byok?: PanelWallet["ownKey"];
     }>("server_claude_wallet", { p_user_id: userId });
     return {
@@ -96,6 +97,7 @@ async function readWallet(userId: string): Promise<PanelWallet | null> {
       plan: formatDisplayCredits(w.plan_tenths ?? 0),
       exportsToday: w.exports_today,
       exportLimit: w.export_limit,
+      unlimited: w.unlimited ?? false,
       ownKey: {
         ...(w.byok ?? { allowed: false, saved: false, hint: null }),
         plan: w.plan ?? null,
@@ -258,7 +260,7 @@ export default async function SettingsPage({
                   <div>
                     <p className="mt-1 font-display text-xl font-semibold tracking-tight">
                       {account.unlimited
-                        ? "Admin — unlimited, lifetime"
+                        ? "Unlimited, lifetime"
                         : account.priority
                           ? "Priority is active"
                           : "Standard queue"}

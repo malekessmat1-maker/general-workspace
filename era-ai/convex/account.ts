@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { paysNothing } from "./lib/entitlement";
 import { fail, nowIso, rowJson } from "./lib/util";
 
 /**
@@ -43,7 +44,7 @@ export const profile = query({
     if (!u) return null;
     const w = await ctx.db.query("claude_wallets").withIndex("by_user", (q) => q.eq("user_id", u._id)).unique();
     return {
-      id: u.legacy_id ?? u._id, convex_id: u._id, email: u.email ?? null, full_name: u.full_name ?? null, unlimited: u.unlimited ?? false, priority: u.priority ?? false, is_admin: u.is_admin ?? false,
+      id: u.legacy_id ?? u._id, convex_id: u._id, email: u.email ?? null, full_name: u.full_name ?? null, unlimited: await paysNothing(ctx, u), priority: u.priority ?? false, is_admin: u.is_admin ?? false,
       created_at: u.created_at ?? new Date(u._creationTime).toISOString(), balance_tenths: w?.balance_tenths ?? 0,
     };
   },

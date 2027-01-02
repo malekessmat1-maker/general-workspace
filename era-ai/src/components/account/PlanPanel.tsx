@@ -14,7 +14,7 @@ import type { OwnKeyState } from "./OwnKeyPanel";
 export type PanelPlan = { id: string; name: string; priceCents: number | null; interval: "month" | "year" | null; credits: number | null; ready: boolean };
 /** The customer's VIVI credits (the Claude wallet), already formatted; null when they can't be read. */
 /** balance and plan are display credits, already formatted ("2,560"). */
-export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number; ownKey: OwnKeyState };
+export type PanelWallet = { balance: string; plan: string; exportsToday: number; exportLimit: number; ownKey: OwnKeyState; unlimited?: boolean };
 type Balance = { remaining: number; reserved: number; available: number; shortfall: number };
 export type PanelSummary = {
   generation: Balance;
@@ -145,13 +145,13 @@ export function PlanPanel({
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat
           label="Credits"
-          value={wallet ? wallet.balance : "—"}
-          sub={wallet ? (wallet.plan !== "0" ? `${wallet.plan} from your plan, which expire at renewal` : "Credits are the only limit") : "Can’t be read right now"}
+          value={wallet ? (wallet.unlimited ? "Unlimited" : wallet.balance) : "—"}
+          sub={wallet?.unlimited ? `Nothing is taken off. Your own balance stays at ${wallet.balance}` : wallet ? (wallet.plan !== "0" ? `${wallet.plan} from your plan, which expire at renewal` : "Credits are the only limit") : "Can’t be read right now"}
         />
         <Stat
           label="Exports today"
-          value={wallet ? `${wallet.exportsToday} of ${wallet.exportLimit}` : "—"}
-          sub="Your plan’s daily limit; it resets at midnight UTC. Jobs on your own key don’t count."
+          value={wallet ? (wallet.unlimited ? `${wallet.exportsToday}, unlimited` : `${wallet.exportsToday} of ${wallet.exportLimit}`) : "—"}
+          sub={wallet?.unlimited ? "No daily limit." : "Your plan’s daily limit; it resets at midnight UTC. Jobs on your own key don’t count."}
         />
         {g.shortfall ? (
           <Stat label="Unresolved balance" value={`${displayCreditsFromStored(g.shortfall).toLocaleString("en-US")} cr`} sub="Our team will contact you" tone="danger" />

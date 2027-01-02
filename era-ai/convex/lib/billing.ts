@@ -325,6 +325,7 @@ export async function releaseOperation(ctx: MutationCtx, opId: Id<"billing_opera
     // Never sent: nothing can have been spent at the provider.
     if (r.unit === "generation" && op.provider_job_id === null) await spendReturn(ctx, opId, r.amount);
   }
+  if (op.waived && op.provider_job_id === null) await spendReturn(ctx, opId, op.max_generation);
   await ctx.db.patch("billing_operations", opId, { state: "released", detail: left(reason, 500), next_attempt_at: null, closed_at: nowIso(), updated_at: nowIso() });
   await syncProject(ctx, op.project_ref);
 }
@@ -371,6 +372,8 @@ async function providerOps(ctx: Ctx, provider: string) {
 }
 
 async function generationConsumed(ctx: Ctx, opId: Id<"billing_operations">) {
+  const op = await ctx.db.get(opId);
+  if (op?.waived) return Math.max(((await usageTotal(ctx, opId, "generation")).total ?? 0) - op.overrun_generation, 0);
   return (await reservationsOf(ctx, opId)).filter((r) => r.unit === "generation").reduce((s, r) => s + r.consumed, 0);
 }
 
@@ -439,13 +442,13 @@ export async function trueUp(
 
   // A stop was requested while it was being sent: nothing more is set aside; the caller cancels it.
   if (op.state === "stopping") return { ok: false, code: "stopping", state: op.state, cancel: true };
-  const curGen = (await reservation(ctx, op._id, "generation"))?.amount ?? 0;
-  const curExp = (await reservation(ctx, op._id, "export"))?.amount ?? 0;
+  const curGen = op.waived ? op.max_generation : ((await reservation(ctx, op._id, "generation"))?.amount ?? 0);
+  const curExp = op.waived ? op.max_export : ((await reservation(ctx, op._id, "export"))?.amount ?? 0);
   const addGen = Math.max(maxGen - curGen, 0);
   const addExp = Math.max(maxExp - curExp, 0);
   const g = await totals(ctx, op.user_id, "generation");
   const e = await totals(ctx, op.user_id, "export");
-  if (g.remaining - g.reserved < addGen || e.remaining - e.reserved < addExp) {
+  if (!op.waived && (g.remaining - g.reserved < addGen || e.remaining - e.reserved < addExp)) {
     const unit = g.remaining - g.reserved < addGen ? "generation" : "export";
     const state = await stopOperation(ctx, op._id, "Not enough credits for the estimate plus the safety margin", actor, "out_of_credits");
     return {
@@ -461,8 +464,10 @@ export async function trueUp(
       return { ok: false, code: "daily_limit", state, cancel: state === "stopping", limit: dailyLimit, committed: await dailyCommitted(ctx, op.provider) };
     }
   }
-  await extendReservation(ctx, op._id, op.user_id, "generation", addGen, actor);
-  await extendReservation(ctx, op._id, op.user_id, "export", addExp, actor);
+  if (!op.waived) {
+    await extendReservation(ctx, op._id, op.user_id, "generation", addGen, actor);
+    await extendReservation(ctx, op._id, op.user_id, "export", addExp, actor);
+  }
   await spendAdd(ctx, op._id, addGen, "estimate");
   await ctx.db.patch("billing_operations", op._id, { max_generation: Math.max(op.max_generation, maxGen), max_export: Math.max(op.max_export, maxExp), updated_at: nowIso() });
   op = (await ctx.db.get(op._id))!;
