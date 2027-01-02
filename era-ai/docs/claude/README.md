@@ -8,8 +8,8 @@ call goes through a spend governor in the database, and customers pay with Claud
 
 1. The migration `supabase/migrations/20261019120000_claude_studio.sql` is **applied** (2026-10-19).
 2. **Vercel → era-ai → Settings → Environment Variables** (Production; mark the key Sensitive):
-   - `ANTHROPIC_API_KEY`: your key.
-   - `ANTHROPIC_BASE_URL`: optional, only if you route through a gateway. Must be https.
+   - Since January 2027 Era's own key is not read here any more: Era's engine plans, and only a customer's own saved key reaches Claude.
+     The editor's chat has its own key and switch (`GENESIS_CLAUDE_API_KEY`, `GENESIS_CLAUDE_CHAT`, src/lib/genesis/claude).
    - `MOCK_CLAUDE=true` on Preview, so previews never spend. It overrides the key.
 3. Redeploy, then open **/admin/claude** and set **SPEND_CEILING_USD**. Until it is set, every call is refused as "high demand".
 4. Give yourself credits there (Adjust), and try one caption-only export (Haiku, the cheapest).

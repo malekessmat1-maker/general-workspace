@@ -138,11 +138,24 @@ test("a message about a failed voice job pays back once; one that names another 
   assert.deepEqual(entries.slice(1), ["epoch", "epoch_refund"]);
 });
 
-// KNOWN FAULT (found 30 December 2026; the Postgres migrations do the same). A failed job always gives back plan credits, also when it was paid with
-// credits that never expire: at the next renewal the customer loses them. `fails` turns red as soon as this is repaired; then make it a plain test.
-test.fails("a failed job gives back the kind of credits it was paid with", async () => {
-  const uid = await newUser(t);
-  await fund(t, uid, 50);
-  await finish((await start(uid)).job.id, false);
-  assert.deepEqual(await wallet(uid), [50, 0]);
+test("a failed job gives back the kind of credits it was paid with: permanent ones stay permanent, plan credits still expire", async () => {
+  for (const [kind, fail] of [
+    ["job", async (uid: string) => finish((await start(uid)).job.id, false)],
+    ["voice", async (uid: string) => call("server_epoch_gen_finish", { p_id: (await gen(uid, { p_credits: 10 })).job.id, p_status: "failed", p_result: null, p_error: "x" })],
+  ] as const) {
+    const permanent = await newUser(t);
+    await fund(t, permanent, 50);
+    await fail(permanent);
+    assert.deepEqual(await wallet(permanent), [50, 0], kind);
+    const both = await newUser(t);
+    await fund(t, both, 50);
+    await grant(both, "take", `pay_1_${kind}`);
+    await call("server_claude_admin_adjust", { p_user_id: both, p_delta_tenths: -145, p_actor: "test", p_reason: "nearly empty" });
+    await fund(t, both, 20);
+    assert.deepEqual(await wallet(both), [25, 5], kind);
+    await fail(both); // 10: five from the plan, five permanent
+    assert.deepEqual(await wallet(both), [25, 5], kind);
+    assert.equal((await grant(both, "take", `pay_2_${kind}`, "renewal")).expired_tenths, 5, kind);
+    assert.deepEqual(await wallet(both), [120, 100], kind);
+  }
 });

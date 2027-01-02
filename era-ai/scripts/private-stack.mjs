@@ -14,7 +14,7 @@
  *   EPOCH_DIR         the Epoch repository with the Genesis engine    (required for the engine)
  *   CONVEX_BACKEND    path of the convex-local-backend program        (required; from Convex's GitHub releases)
  *   GENESIS_MODELS    speech models folder                            (required for transcription)
- *   GENESIS_FLAGS     engine flags                                    (default: the current development set)
+ *   GENESIS_FLAGS     engine flags                                    (default: January's 47, the list of the engine's tools/january/switches.py)
  *   GENESIS_RATERS    who may vote on /genesis/vote: "*=owner" on a computer only its owner uses; the pairs lie in <home>/genesis/blind
  *   GENESIS_LLM_GPU_LAYERS (-1: the language model on Metal or CUDA), GENESIS_LLM_FREE_MB (how much memory must be free for it)
  *   ERA_PORT / GENESIS_PORT / CONVEX_PORT                             (3100 / 8123 / 3210)
@@ -37,7 +37,7 @@ const CONVEX_PORT = Number(process.env.CONVEX_PORT ?? 3210);
 const SITE = `http://localhost:${ERA_PORT}`;
 const CONVEX = `http://127.0.0.1:${CONVEX_PORT}`;
 const INSTANCE = "era-private";
-const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,angles_v9,customer_v9,audio_v9,speed_v9,ending_v9,captions_v9,visuals_v9,kinetic_v1,words_v1,ascension_steps_v1,ascension_speaker_v1,ascension_music_v1,editorial_watch_v1";
+const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,director_v9,angles_v9,visuals_v9,captions_v9,audio_v9,customer_v9,speed_v9,ending_v9,transcend_v1,spatial_v1,montage_v1,concepts_v1,kinetic_v1,ascension_v1,editorial_v1,editorial_sight_v1,apex_v1,words_v1,separate_films_v1,requests_v1,evidence_v1,picture_v1,view_v1,pointsto_v1,last_words_v1,short_answers_v1,handoff_v1,quick_changes_v1,quick_upload_v1,quick_check_v1,same_file_v1,room_first_v1,real_sound_v1";
 const PROD = process.argv.includes("--prod");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
