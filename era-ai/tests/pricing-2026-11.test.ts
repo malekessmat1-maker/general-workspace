@@ -152,9 +152,10 @@ test("refusals and the assistant quote display credits", () => {
 
 /**
  * Customer-facing source: pages and components, minus the exempt legal pages and admin screens, and the AI-app setup
- * guide (it names the third-party apps people connect Era to, such as the Claude apps, as their own menus do).
+ * guide (it names the third-party apps people connect Era to, such as the Claude apps, as their own menus do), and the
+ * switch for a consent (who agrees to have their messages sent has to be told to whom).
  */
-const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/(Admin|ConnectAiApps)/;
+const EXEMPT = /^src\/app\/(privacy|terms|legal|refunds|admin|api)\b|^src\/components\/account\/(Admin|ConnectAiApps)|^src\/components\/genesis\/studio\/ClaudeSwitch\.tsx$/;
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);

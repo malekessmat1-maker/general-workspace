@@ -30,6 +30,10 @@ export const RULES: readonly Rule[] = [
   rule("GET", "projects/:id/media/(early|preview|export)_v\\d{1,4}\\.mp4", "read", 600, { download: /^1$/ }),
   rule("POST", "projects/:id/(run|cancel|revise|approve|restore)", "change", 60),
   rule("POST", "projects/:id/versions/\\d{1,4}/use", "change", 60),
+  // may typed messages go to Claude, and the yes to a change that costs computer time. `projects/:id/reading` is for this server alone (claude/relay.ts)
+  rule("GET", "chat/consent", "read", 600),
+  rule("PUT", "chat/consent", "change", 60),
+  rule("POST", "projects/:id/confirm", "change", 60),
   rule("GET", "projects/:id/angles", "read", 600),
   rule("POST", "projects/:id/angles", "change", 60),
   rule("GET", "projects/:id/angles/[1-9]/opening", "read", 600, { v: /^[\w-]{1,24}$/ }),
@@ -101,6 +105,8 @@ export function plainError(status: number, detail: unknown): { status: number; e
   if (status === 404) return { status, error: "Not found." };
   if (status === 413) return { status, error: "This file is too big for the editor." };
   if (status === 415) return { status, error: "The editor takes MP4, MOV and WebM videos." };
+  // the engine's own refusal before a start, when the cost of a change cannot be told; anything else it cannot do stays general
+  if (status === 503 && said.length > 0 && said.length <= 400) return { status, error: said };
   if ([400, 403, 409, 422, 429, 507].includes(status)) return { status, error: (said || "The editor could not take this request.").slice(0, 400) };
   return { status: 502, error: "The editor is not reachable right now. Try again in a minute." };
 }

@@ -7,6 +7,8 @@ import { ArrowUp, Check, Download, Loader2, Redo2, Undo2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnglesPanel } from "./AnglesPanel";
+import { ConsentCard, CostCard } from "./ChatAsks";
+import { costAsked, toAsk, typedRequest, type Consent, type CostAsked } from "./chat";
 import { FilmsOfOne } from "./FilmsOfOne";
 import { CheckedLine } from "./CheckedLine";
 import { WhyLine } from "./WhyLine";
@@ -179,6 +181,9 @@ export function EditRoom({ id }: { id: string }) {
   const [sent, setSent] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const [reply, setReply] = useState<{ to: string; text: string } | null>(null); // an answer that is not kept: it goes with the next request
+  const [consent, setConsent] = useState<Consent | null>(null); // null: no outside model reads here, and nothing is asked
+  const [waiting, setWaiting] = useState<string | null>(null); // a message that waits for the answer whether an outside model may read it
+  const [cost, setCost] = useState<{ request: string; asked: CostAsked } | null>(null); // a change that waits for a yes
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<{ id: string; said: string } | null>(null);
   const [lost, setLost] = useState(false);
@@ -275,6 +280,7 @@ export function EditRoom({ id }: { id: string }) {
     setError(null);
     setNote(null);
     setReply(null);
+    setCost(null); // whoever goes on has not said yes to the last change
     const r = await engine<{ status?: string; say?: string; turn?: Turn } | null>(path, method, method === "POST" ? body : undefined);
     if (!r.ok) setError(r.error);
     else setWatching(null);
@@ -284,6 +290,8 @@ export function EditRoom({ id }: { id: string }) {
       setView((v) => v && !v.conversation.some((t) => t.at === turn.at) ? { ...v, conversation: [...v.conversation, turn] } : v);
       setSent(null);
     }
+    const asked = r.ok ? costAsked(r.data) : null;
+    if (asked) setCost({ request: (body as { request?: string }).request ?? cost?.request ?? "", asked });
     await load();
     setActing(null);
     return r;
@@ -310,11 +318,40 @@ export function EditRoom({ id }: { id: string }) {
   async function ask(e: FormEvent) {
     e.preventDefault();
     const request = text.trim();
-    if (!request || acting) return;
+    if (!request || acting || waiting) return;
+    // the newest answer counts, also one given in the settings or in another window
+    setActing("consent");
+    const now = await engine<Consent>("chat/consent");
+    setActing(null);
+    const may = now.ok ? now.data : null;
+    setConsent(may);
+    if (toAsk(may)) return setWaiting(request);
+    await sendTyped(request, may);
+  }
+
+  /** Whether Claude may read what is typed here. The message that waited is sent after it is known to be kept. */
+  async function sayConsent(answer: "given" | "declined") {
+    if (!consent || !waiting || acting) return;
+    setActing("consent");
+    setError(null);
+    const r = await engine<Consent>("chat/consent", "PUT", { answer, version: consent.version });
+    if (!r.ok) {
+      setError(r.error);
+      const now = r.status === 409 ? await engine<Consent>("chat/consent") : null; // other words by now: they are shown instead
+      if (now?.ok) setConsent(now.data);
+      setActing(null);
+      return;
+    }
+    setConsent(r.data);
+    setWaiting(null);
+    await sendTyped(waiting, r.data);
+  }
+
+  async function sendTyped(request: string, may: Consent | null) {
     const wait = working || !versions.length || !hasEdit; // questions are answered all the time, a change needs a film
     setSent(request);
     setText("");
-    const r = await act("ask", `projects/${id}/revise`, { request });
+    const r = await act("ask", `projects/${id}/revise`, typedRequest(request, may));
     if (!r.ok) {
       setText(request);
       if (wait && r.status === 409) setError(notYet(request));
@@ -323,6 +360,13 @@ export function EditRoom({ id }: { id: string }) {
       setAngles(true); // "try another angle", typed
       if (r.data.say) setReply({ to: request, text: r.data.say });
     }
+    setSent(null);
+  }
+
+  async function yesToCost() {
+    if (!cost || acting) return;
+    setSent(cost.request);
+    await act("ask", `projects/${id}/confirm`, { word: cost.asked.word });
     setSent(null);
   }
 
@@ -452,9 +496,20 @@ export function EditRoom({ id }: { id: string }) {
                 {(view.not_done ?? []).map((d) => <li key={d} dir="auto" data-testid="not-done" className="text-sm text-ink-2">{d.charAt(0).toUpperCase() + d.slice(1)}.</li>)}
                 {view.conversation.every((t) => t.outcome === "made") && !pending ? <li className="text-sm text-muted">{waits ? "Ask anything about this edit while you wait. Changes can be made when the film is here." : "Say what to change, in any words. Only that changes."}</li> : null}
                 {view.conversation.map((t) => <Said key={`${t.at}`} t={t} seek={t.version_to === (watching ?? view.shows) ? seek : undefined} />)}
+                {cost && !pending ? <li><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{cost.request}</p></li> : null}
                 {pending || reply ? <li className="flex flex-col gap-2"><p dir="auto" className="ms-auto w-fit max-w-[85%] rounded-2xl bg-surface px-4 py-2.5 text-sm">{pending ?? reply?.to}</p>{reply && !pending ? <p dir="auto" data-testid="answer" className="max-w-[92%] text-sm">{sentence(reply.text)}</p> : null}</li> : null}
                 <div ref={end} />
               </ul>
+              {waiting && consent ? (
+                <div className="border-t border-line p-3">
+                  <ConsentCard consent={consent} ar={isArabic(waiting)} busy={acting !== null} onSay={(answer) => void sayConsent(answer)} />
+                </div>
+              ) : null}
+              {cost ? (
+                <div className="border-t border-line p-3">
+                  <CostCard asked={cost.asked} ar={isArabic(cost.request)} busy={acting !== null} onYes={() => void yesToCost()} onNo={() => { setText((t) => t || cost.request); setCost(null); }} />
+                </div>
+              ) : null}
               <form onSubmit={ask} className="border-t border-line p-3">
                 {turns < 2 && !waits ? (
                   <div className="mb-3 flex flex-wrap gap-1.5">
@@ -464,7 +519,7 @@ export function EditRoom({ id }: { id: string }) {
                 <div className="flex items-end gap-2">
                   <label htmlFor="ask" className="sr-only">{waits ? "Ask about this edit" : "What should change?"}</label>
                   <textarea
-                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={acting !== null} placeholder={waits ? "Did you use my reference?" : suggested[0]}
+                    id="ask" rows={2} maxLength={2000} dir="auto" value={text} disabled={acting !== null || waiting !== null} placeholder={waits ? "Did you use my reference?" : suggested[0]}
                     onChange={(e) => setText(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -474,7 +529,7 @@ export function EditRoom({ id }: { id: string }) {
                     }}
                     className="min-h-11 flex-1 resize-none rounded-[var(--radius-md)] bg-transparent px-2 py-2 placeholder:text-muted disabled:opacity-60"
                   />
-                  <button type="submit" aria-label={waits ? "Ask" : "Change it"} disabled={acting !== null || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"><ArrowUp aria-hidden className="size-5" /></button>
+                  <button type="submit" aria-label={waits ? "Ask" : "Change it"} disabled={acting !== null || waiting !== null || !text.trim()} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent disabled:opacity-40"><ArrowUp aria-hidden className="size-5" /></button>
                 </div>
               </form>
             </div>
