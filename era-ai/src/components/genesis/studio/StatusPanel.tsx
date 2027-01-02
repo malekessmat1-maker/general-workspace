@@ -1,6 +1,7 @@
 "use client";
 
 import type { Status } from "./engine";
+import { useSay } from "./Room";
 
 const NAMES: Record<string, string> = {
   director: "Director", transcription: "Transcription", rendering: "Rendering", voice: "Voice", review: "Picture check", assets: "Music and footage", queue: "Queue", storage: "Storage",
@@ -18,11 +19,12 @@ function Dot({ state }: { state: string }) {
 
 /** What works right now, as the engine itself reports it (it looks; nothing here is assumed). */
 export function StatusPanel({ status }: { status: Status | null | "down" }) {
-  if (status === null) return <div className="skeleton h-40 rounded-xl" role="status" aria-label="Checking the editor" />;
+  const L = useSay();
+  if (status === null) return <div className="skeleton h-40 rounded-xl" role="status" aria-label={L("Checking the editor")} />;
   if (status === "down")
     return (
       <p role="status" className="frame p-4 text-sm">
-        <strong className="font-medium">The editor is not answering.</strong> Your edits are safe. This page checks again every few seconds.
+        <strong className="font-medium">{L("The editor is not answering.")}</strong> {L("Your edits are safe. This page checks again every few seconds.")}
       </p>
     );
   const missing = status.models.filter((m) => !m.installed);
@@ -33,25 +35,25 @@ export function StatusPanel({ status }: { status: Status | null | "down" }) {
           <li key={k} className="flex gap-3 text-sm">
             <Dot state={p.state} />
             <span>
-              <span className="font-medium">{NAMES[k] ?? k}</span> <span className="text-muted">{WORD[p.state] ?? p.state}. {p.detail}</span>
+              <span className="font-medium">{L(NAMES[k] ?? k)}</span> <span className="text-muted">{L(WORD[p.state] ?? p.state)}. <bdi>{p.detail}</bdi></span>
             </span>
           </li>
         ))}
         <li className="flex gap-3 text-sm">
           <Dot state={missing.some((m) => m.required) ? "unavailable" : missing.length ? "limited" : "ready"} />
           <span>
-            <span className="font-medium">Models</span>{" "}
+            <span className="font-medium">{L("Models")}</span>{" "}
             <span className="text-muted">
-              {missing.length ? `Missing: ${missing.map((m) => `${m.name} (${m.for})`).join(", ")}` : `All ${status.models.length} installed on this machine`}
+              {missing.length ? L("Missing: {0}", missing.map((m) => `${m.name} (${m.for})`).join(", ")) : L("All {0} installed on this machine", status.models.length)}
             </span>
           </span>
         </li>
         <li className="flex gap-3 text-sm">
           <Dot state={status.last_error ? "limited" : "ready"} />
           <span>
-            <span className="font-medium">Last problem</span>{" "}
+            <span className="font-medium">{L("Last problem")}</span>{" "}
             <span className="text-muted">
-              {status.last_error ? `${status.last_error.title ?? "A step did not finish"} (${new Date(status.last_error.at * 1000).toLocaleString()})` : "None"}
+              {status.last_error ? `${status.last_error.title ?? L("A step did not finish")} (${new Date(status.last_error.at * 1000).toLocaleString()})` : L("None")}
             </span>
           </span>
         </li>
@@ -61,8 +63,8 @@ export function StatusPanel({ status }: { status: Status | null | "down" }) {
           <li key={k} className="flex gap-3 text-sm">
             <Dot state={f.available ? "ready" : "unavailable"} />
             <span>
-              <span className="font-medium">{FEATURES[k] ?? k}</span>{" "}
-              <span className="text-muted">{f.available ? "Available" : `Not available. ${f.why ?? ""}`}</span>
+              <span className="font-medium">{L(FEATURES[k] ?? k)}</span>{" "}
+              <span className="text-muted">{f.available ? L("Available") : <>{L("Not available")}. <bdi>{f.why ?? ""}</bdi></>}</span>
             </span>
           </li>
         ))}

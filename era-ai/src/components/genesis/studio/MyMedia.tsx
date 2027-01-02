@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { ConfirmButton } from "./ConfirmButton";
 import { addOwn, clock, engine, fileUrl, wordsFromName, type OwnItem, type OwnList } from "./engine";
+import { Say, useSay } from "./Room";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.mp4,.m4v,.mov,.webm";
 
@@ -75,6 +76,7 @@ export function useOwnMedia() {
 export type Own = ReturnType<typeof useOwnMedia>;
 
 function Words({ item, onSay }: { item: OwnItem; onSay: Own["say"] }) {
+  const L = useSay();
   const [text, setText] = useState(item.description);
   const [state, setState] = useState<"" | "saving" | "saved" | { error: string }>("");
   const id = `words-${item.media_id}`;
@@ -92,9 +94,9 @@ function Words({ item, onSay }: { item: OwnItem; onSay: Own["say"] }) {
   }
   return (
     <div className="p-3">
-      <label htmlFor={id} className="text-sm font-medium">What is in it?</label>
+      <label htmlFor={id} className="text-sm font-medium">{L("What is in it?")}</label>
       <input
-        id={id} value={text} dir="auto" maxLength={300} placeholder="Our first oven, 2019" aria-describedby={`${id}-hint`}
+        id={id} value={text} dir="auto" maxLength={300} placeholder={L("Our first oven, 2019")} aria-describedby={`${id}-hint`}
         onChange={(e) => {
           setText(e.target.value);
           setState("");
@@ -107,9 +109,9 @@ function Words({ item, onSay }: { item: OwnItem; onSay: Own["say"] }) {
         }}
         className="mt-1.5 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-base sm:text-sm placeholder:text-muted"
       />
-      {typeof state === "object" ? <p role="alert" className="field-error">{state.error}</p> : null}
+      {typeof state === "object" ? <p role="alert" className="field-error">{L(state.error)}</p> : null}
       <p id={`${id}-hint`} className="mt-2 text-xs text-muted" aria-live="polite">
-        {state === "saving" ? "Saving." : item.shown_for.length ? <>Shown when you say: <span dir="auto" className="text-ink-2">{item.shown_for.join(", ")}</span></> : item.description ? "These words are too general. Name the thing, the place or the person." : "Without words it is never shown."}
+        {state === "saving" ? L("Saving.") : item.shown_for.length ? <Say k="Shown when you say: {0}" v={[<span key="w" dir="auto" className="text-ink-2">{item.shown_for.join(", ")}</span>]} /> : item.description ? L("These words are too general. Name the thing, the place or the person.") : L("Without words it is never shown.")}
       </p>
     </div>
   );
@@ -134,33 +136,33 @@ function Picture({ item, className }: { item: OwnItem; className?: string }) {
  * and says how many more there are. Shown only when the engine offers it.
  */
 export function MyMedia({ own, compact, disabled }: { own: Own; compact?: boolean; disabled?: boolean }) {
+  const L = useSay();
   const { list, chosen, choose, sending, problems, fresh, send, say, remove } = own;
   const [agreed, setAgreed] = useState(false);
   if (list === "off") return null;
-  if (list === null) return problems.length ? <p role="alert" className="field-error">{problems[0]}</p> : <div className="skeleton h-24 rounded-[var(--radius-lg)]" role="status" aria-label="Loading your pictures" />;
+  if (list === null) return problems.length ? <p role="alert" className="field-error">{L(problems[0])}</p> : <div className="skeleton h-24 rounded-[var(--radius-lg)]" role="status" aria-label={L("Loading your pictures")} />;
 
   const shown = compact ? list.items.filter((i) => fresh.includes(i.media_id)) : list.items;
   const rest = list.items.length - shown.length;
-  const photos = chosen.length === 1 ? "this file" : `these ${chosen.length} files`;
   return (
     <div data-testid="own-media">
       {chosen.length ? (
         <div className="rounded-[var(--radius-lg)] border border-line-strong p-4">
-          <p className="text-sm font-medium">Add {photos}: <span className="font-normal text-muted" dir="auto">{chosen.slice(0, 4).map((f) => f.name).join(", ")}{chosen.length > 4 ? ` and ${chosen.length - 4} more` : ""}</span></p>
+          <p className="text-sm font-medium">{chosen.length === 1 ? L("Add this file:") : L("Add these {0} files:", chosen.length)} <span className="font-normal text-muted" dir="auto">{chosen.slice(0, 4).map((f) => f.name).join(", ")}{chosen.length > 4 ? L(" and {0} more", chosen.length - 4) : ""}</span></p>
           <label className="mt-3 flex items-start gap-3 text-sm">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" data-testid="own-rights" />
-            <span>{list.rights_text}</span>
+            <span>{L(list.rights_text)}</span>
           </label>
           <div className="mt-4 flex gap-2">
-            <Button variant="outline" disabled={!agreed || disabled} onClick={() => void send()}>Add {chosen.length === 1 ? "it" : "them"}</Button>
-            <Button variant="ghost" onClick={() => choose([])}>Cancel</Button>
+            <Button variant="outline" disabled={!agreed || disabled} onClick={() => void send()}>{chosen.length === 1 ? L("Add it") : L("Add them")}</Button>
+            <Button variant="ghost" onClick={() => choose([])}>{L("Cancel")}</Button>
           </div>
         </div>
       ) : sending ? (
         <div className="rounded-[var(--radius-lg)] border border-line p-4" role="status">
           <p className="flex items-center justify-between gap-3 text-sm">
-            <span className="truncate" dir="auto">{sending.share >= 1 ? "Reading" : "Adding"} {sending.name}</span>
-            {sending.left > 1 ? <span className="shrink-0 text-muted">{sending.left} left</span> : null}
+            <span className="truncate" dir="auto">{L(sending.share >= 1 ? "Reading {0}" : "Adding {0}", sending.name)}</span>
+            {sending.left > 1 ? <span className="shrink-0 text-muted">{L("{0} left", sending.left)}</span> : null}
           </p>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface"><div className="h-full bg-accent" style={{ width: `${100 * sending.share}%` }} /></div>
         </div>
@@ -174,7 +176,7 @@ export function MyMedia({ own, compact, disabled }: { own: Own; compact?: boolea
           className={cn("flex cursor-pointer items-center gap-3 rounded-[var(--radius-lg)] border border-dashed border-line-strong px-5 transition-colors focus-within:border-accent hover:bg-surface", compact ? "min-h-14 py-3" : "min-h-28 justify-center py-8")}
         >
           <ImagePlus aria-hidden className="size-5 shrink-0 text-muted" />
-          <span className="text-sm"><span className="font-medium">Add photos or clips</span> <span className="text-muted">JPEG, PNG, WebP, MP4, MOV</span></span>
+          <span className="text-sm"><span className="font-medium">{L("Add photos or clips")}</span> <span className="text-muted">JPEG, PNG, WebP, MP4, MOV</span></span>
           <input
             type="file" multiple accept={ACCEPT} disabled={disabled} className="sr-only" data-testid="own-input"
             onChange={(e) => {
@@ -185,30 +187,30 @@ export function MyMedia({ own, compact, disabled }: { own: Own; compact?: boolea
           />
         </label>
       )}
-      {problems.map((p) => <p key={p} role="alert" className="field-error">{p}</p>)}
+      {problems.map((p) => <p key={p} role="alert" className="field-error">{L(p)}</p>)}
 
       {shown.length ? (
         <ul className={cn("mt-4 grid gap-4", compact ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-4")} data-testid="own-items">
           {shown.map((i) => (
             <li key={i.media_id} className="overflow-hidden rounded-[var(--radius-md)] border border-line" data-id={i.media_id}>
-              <a href={fileUrl(`media/${i.media_id}/full`)} target="_blank" rel="noreferrer" aria-label={`Open ${i.description || "this picture"}`}>
+              <a href={fileUrl(`media/${i.media_id}/full`)} target="_blank" rel="noreferrer" aria-label={L("Open {0}", i.description || L("this picture"))}>
                 <Picture item={i} className="aspect-[4/3]" />
               </a>
               <Words item={i} onSay={say} />
               <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1.5">
-                <span className="text-xs text-muted">{i.used_in ? `In ${i.used_in} ${i.used_in === 1 ? "edit" : "edits"}` : "Not used yet"}</span>
-                <ConfirmButton ask="Remove for good" onConfirm={() => void remove(i.media_id)}>Remove</ConfirmButton>
+                <span className="text-xs text-muted">{i.used_in ? (i.used_in === 1 ? L("In 1 edit") : L("In {0} edits", i.used_in)) : L("Not used yet")}</span>
+                <ConfirmButton ask={L("Remove for good")} onConfirm={() => void remove(i.media_id)}>{L("Remove")}</ConfirmButton>
               </div>
             </li>
           ))}
         </ul>
       ) : compact ? null : (
-        <p className="mt-6 max-w-prose text-muted">Nothing here yet. Start with the things you talk about most: your place, your product, your people.</p>
+        <p className="mt-6 max-w-prose text-muted">{L("Nothing here yet. Start with the things you talk about most: your place, your product, your people.")}</p>
       )}
       {compact && rest ? (
         <p className="mt-3 text-sm text-muted">
-          {shown.length ? `And ${rest} more` : `${rest} ${rest === 1 ? "picture" : "pictures"}`} ready to be shown when you talk about them.{" "}
-          <Link href="/genesis/library" className="underline underline-offset-4 hover:text-ink">See all</Link>
+          {shown.length ? L("And {0} more ready to be shown when you talk about them.", rest) : rest === 1 ? L("1 picture ready to be shown when you talk about it.") : L("{0} pictures ready to be shown when you talk about them.", rest)}{" "}
+          <Link href="/genesis/library" className="underline underline-offset-4 hover:text-ink">{L("See all")}</Link>
         </p>
       ) : null}
     </div>

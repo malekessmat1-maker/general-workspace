@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { about, moment, type Part, pulled, saidIn, strokes, trim, wishes } from "../src/components/genesis/studio/parts.ts";
+import { about, moment, type Part, pulled, respell, saidIn, shown, strokes, trim, wishes } from "../src/components/genesis/studio/parts.ts";
 
 const shot: Part = { layer: "cut", start: 8.27, end: 17.6, label: "Shot 4" };
 const graphic: Part = { layer: "visuals", start: 4.47, end: 8.27, label: "course" };
@@ -55,4 +55,16 @@ test("the sound's strokes keep its loudest moments, whatever their number", () =
   assert.deepEqual(strokes([0, 1, 0.2, 0.4], 2), [1, 0.4]);
   assert.deepEqual(strokes([0.5, 1], 4), [0.5, 0.5, 1, 1]);
   assert.deepEqual(strokes([], 2), [0, 0]);
+});
+
+test("somebody who writes Arabic gets Arabic orders from the timeline, never an English one in their talk", () => {
+  for (const layer of ["cut", "visuals", "camera", "captions", "title", "music", "effects", "voice", "something new"])
+    for (const w of wishes({ ...shot, layer }, true)) assert.doesNotMatch(w.request, /[a-z]/i, w.request);
+  assert.equal(trim(shot, 10, 16, true), "شيل من 0:08.3 لحد 0:10 وشيل من 0:16 لحد 0:17.6");
+  assert.equal(respell("Benu", "Bennu", true), "اكتب Bennu بدل Benu");
+  assert.equal(about(graphic, "remove this", true), "remove this عند 0:06.4");
+});
+
+test("no block stands past the end of the film, and no splinter nobody can pick", () => {
+  assert.deepEqual(shown([{ start: 0, end: 4 }, { start: 4, end: 4.05 }, { start: 4.05, end: 9.4 }, { start: 9.02, end: 9.6 }], 9), [{ start: 0, end: 4 }, { start: 4.05, end: 9 }]);
 });

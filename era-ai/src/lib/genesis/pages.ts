@@ -1,5 +1,7 @@
 import { cache } from "react";
+import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { KEPT_IN, tongueOf } from "@/components/genesis/studio/say";
 import { getAccount } from "@/lib/account";
 import { GenesisError } from "./client";
 import { genesisFor } from "./manage";
@@ -29,3 +31,8 @@ export const newEditor = cache(async (account: { id: string; isAdmin: boolean; e
     return !(e instanceof GenesisError && e.status === 404);
   }
 });
+
+/** The language the page is written in: the one somebody pressed, the one they wrote in, or the one of their browser. */
+export async function pageTongue() {
+  return tongueOf((await cookies()).get(KEPT_IN)?.value, (await headers()).get("accept-language"));
+}

@@ -5,7 +5,8 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { GenesisProjectPanel } from "@/components/genesis/GenesisProjectPanel";
 import { BackLink } from "@/components/genesis/studio/BackLink";
 import { EditRoom } from "@/components/genesis/studio/EditRoom";
-import { editorAccount, newEditor } from "@/lib/genesis/pages";
+import { Room } from "@/components/genesis/studio/Room";
+import { editorAccount, newEditor, pageTongue } from "@/lib/genesis/pages";
 
 export const metadata: Metadata = { title: "Edit versions", robots: { index: false } };
 
@@ -16,10 +17,10 @@ export default async function GenesisProjectPage({ params }: { params: Promise<{
   const { account } = await editorAccount(`/genesis/${id}`);
   if (await newEditor(account))
     return (
-      <div className="container-era pb-24 pt-10">
+      <Room first={await pageTongue()} className="container-era pb-24 pt-10">
         <BackLink />
         <EditRoom id={id} />
-      </div>
+      </Room>
     );
   return (
     <div className="container-era pb-24 pt-10 md:pt-14">

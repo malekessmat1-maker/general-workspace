@@ -278,7 +278,7 @@ export type Turn = {
   told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
 };
 /** Was the film looked at after it was made, and what was found? */
-export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string }[] };
+export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string; ar?: string }[] };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
@@ -322,7 +322,7 @@ export type StyleTell = { line: string; says: string; says_ar: string };
 export type Style = {
   profile_id: string; name: string; context: StyleKind; enabled: boolean; lines: StyleLine[]; answers: number;
   test_account: boolean; finished: boolean; suggestions: { id: string; edits: number; says: string }[];
-  clips: { status: "none" | "preparing" | "drawing" | "done" | "failed"; ready: string[]; total: number }; min: number; max: number; consent_text: string;
+  clips: { status: "none" | "preparing" | "drawing" | "done" | "failed"; ready: string[]; total: number; since?: number }; min: number; max: number; consent_text: string;
   tells?: StyleTell[]; every_film?: boolean; for_new_films?: boolean; only_by_name?: boolean; from_edit?: boolean;
   kept_from?: { project_id: string; version: number } | null; can_go_back?: boolean; said?: string;
 };
@@ -347,7 +347,7 @@ export function clock(seconds: number): string {
 }
 
 export type Reference = {
-  reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string;
+  reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string; since?: number; // when it began to be studied
   style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
 };
 export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };

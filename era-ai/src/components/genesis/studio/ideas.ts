@@ -14,10 +14,10 @@ const IDEAS: { needs?: string; without?: string; music?: true; en: string; ar: s
   { en: "Give me another introduction", ar: "عايز مقدمة تانية" },
 ];
 
-/** In the language the customer wrote in. Until the film's layers are known only what fits every film is suggested.
+/** In the language the customer writes in: their request, or whether it is Arabic. Until the film's layers are known only what fits every film is suggested.
  *  ``musicToAdd``: ``ProjectView.music_to_add``. An engine that does not send it, or whose real sounds are switched off, has none. */
-export function ideas(request: string, layers: Timeline["layers"] | undefined, musicToAdd?: boolean): string[] {
+export function ideas(writes: string | boolean, layers: Timeline["layers"] | undefined, musicToAdd?: boolean): string[] {
   const has = (id: string) => layers?.some((l) => l.id === id && l.items.length > 0) ?? false;
-  const arabic = isArabic(request);
+  const arabic = typeof writes === "boolean" ? writes : isArabic(writes);
   return IDEAS.filter((x) => (!x.needs || has(x.needs)) && (!x.without || (layers !== undefined && !has(x.without))) && (!x.music || musicToAdd === true)).map((x) => (arabic ? x.ar : x.en));
 }

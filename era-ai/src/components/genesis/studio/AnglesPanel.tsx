@@ -5,6 +5,7 @@ import { Clapperboard, Loader2, Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { clock, engine, fileUrl, type Angle, type Angles } from "./engine";
+import { useSay } from "./Room";
 
 const OPENING = 8; // seconds: what the engine draws of a film before anyone chooses it
 const STILL = 1.2; // where it stands before it plays: the first words are on the picture by then
@@ -17,6 +18,7 @@ const frame = (aspect: string) => {
 
 /** Plays the first seconds of one film, with its sound. Only one plays at a time. */
 function Opening({ film, src, aspect, playing, onPlay, onEnd }: { film: Angle; src: string; aspect: string; playing: boolean; onPlay: () => void; onEnd: () => void }) {
+  const L = useSay();
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = video.current;
@@ -37,7 +39,7 @@ function Opening({ film, src, aspect, playing, onPlay, onEnd }: { film: Angle; s
         onTimeUpdate={(e) => film.current && e.currentTarget.currentTime >= OPENING && onEnd()}
       />
       <button
-        type="button" onClick={playing ? onEnd : onPlay} aria-label={`${playing ? "Stop" : "Play"} the opening of “${film.title}”`}
+        type="button" onClick={playing ? onEnd : onPlay} aria-label={L(playing ? "Stop the opening of “{0}”" : "Play the opening of “{0}”", film.title)}
         className="group absolute inset-0 flex items-end p-2 focus-visible:outline-offset-[-4px]"
       >
         <span className={cn("flex size-11 items-center justify-center rounded-full bg-black/60 text-white transition-opacity", playing ? "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" : "")}>
@@ -56,6 +58,7 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
   id: string; version: number; aspect: string; idle: boolean; open: boolean; onOpen: (open: boolean) => void;
   onTake: (film: Angle) => void; onMix: (opening: number, rest: number) => void; onPlay: () => void;
 }) {
+  const L = useSay();
   const [list, setList] = useState<Angles | "off" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
@@ -96,8 +99,8 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
   if (!open) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button variant="outline" disabled={!idle || list === null} onClick={() => onOpen(true)} data-testid="another-angle"><Clapperboard aria-hidden className="size-4" /> Try another angle</Button>
-        <p className="text-sm text-muted">See what else this recording could be, before anything is made.</p>
+        <Button variant="outline" disabled={!idle || list === null} onClick={() => onOpen(true)} data-testid="another-angle"><Clapperboard aria-hidden className="size-4" /> {L("Try another angle")}</Button>
+        <p className="text-sm text-muted">{L("See what else this recording could be, before anything is made.")}</p>
       </div>
     );
   }
@@ -108,28 +111,28 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
     <section ref={box} aria-labelledby="angles-title" className="mt-6 rounded-[var(--radius-lg)] border border-line p-5" data-testid="angles" data-status={list?.status ?? "loading"} data-by={list?.by ?? ""}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="angles-title" className="font-display text-lg font-semibold tracking-tight">Another angle</h2>
-          <p className="mt-1 text-sm text-muted">Different films from the same recording. Watch how each one opens, then take one. What you have now is one undo away.</p>
+          <h2 id="angles-title" className="font-display text-lg font-semibold tracking-tight">{L("Another angle")}</h2>
+          <p className="mt-1 text-sm text-muted">{L("Different films from the same recording. Watch how each one opens, then take one. What you have now is one undo away.")}</p>
         </div>
         <Button variant="ghost" className="-me-2 -mt-2 text-muted" onClick={() => {
           stop();
           onOpen(false);
-        }}>Close</Button>
+        }}>{L("Close")}</Button>
       </div>
 
-      {error ? <p role="alert" className="field-error mt-3">{error}</p> : null}
+      {error ? <p role="alert" className="field-error mt-3">{L(error)}</p> : null}
       {list?.why ? <p className="mt-4 text-sm" data-testid="angles-why">{list.why}</p> : null}
       {drawing ? (
         <p role="status" className="mt-4 flex items-center gap-2 text-sm text-muted">
           <Loader2 aria-hidden className="size-4 animate-spin text-accent-ink motion-reduce:animate-none" />
-          Drawing how they open{left ? `. About ${left < 60 ? `${Math.max(5, Math.ceil(left / 5) * 5)} seconds` : `${Math.ceil(left / 60)} minutes`} left` : ""}.
+          {!left ? L("Drawing how they open.") : left < 60 ? L("Drawing how they open. About {0} seconds left.", Math.max(5, Math.ceil(left / 5) * 5)) : L("Drawing how they open. About {0} minutes left.", Math.ceil(left / 60))}
         </p>
       ) : list?.status === "failed" ? (
-        <p role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm">The openings could not be drawn. <Button variant="outline" disabled={!idle} onClick={() => void load(true)}>Try again</Button></p>
+        <p role="alert" className="mt-4 flex flex-wrap items-center gap-3 text-sm">{L("The openings could not be drawn.")} <Button variant="outline" disabled={!idle} onClick={() => void load(true)}>{L("Try again")}</Button></p>
       ) : null}
 
       {!list && !error ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-3" role="status" aria-label="Looking for other films in your recording">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3" role="status" aria-label={L("Looking for other films in your recording")}>
           {[1, 2, 3].map((k) => <div key={k} className="skeleton h-48 rounded-[var(--radius-md)]" />)}
         </div>
       ) : choose ? (
@@ -145,18 +148,18 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
                   }}
                 />
               ) : (
-                <div className={cn("flex items-end p-3 text-xs text-muted", f.problem ? "bg-surface" : "skeleton", frame(aspect).className)} style={frame(aspect).style}>{f.problem ?? (list?.status === "drawing" ? "Its opening is being drawn" : "")}</div>
+                <div className={cn("flex items-end p-3 text-xs text-muted", f.problem ? "bg-surface" : "skeleton", frame(aspect).className)} style={frame(aspect).style}>{f.problem ?? (list?.status === "drawing" ? L("Its opening is being drawn") : "")}</div>
               )}
               <div className="flex min-w-0 flex-1 flex-col">
                 <h3 className="font-medium" dir="auto">{f.title}</h3>
                 <p className="mt-1 text-sm text-ink-2" dir="auto">{f.sentence}</p>
-                <p className="mt-2 text-xs text-muted"><span className="font-mono">{clock(f.seconds)}</span>{f.mood ? <> · <span dir="auto">{f.mood}</span></> : null}{f.recommended && !f.current ? " · the editor's first choice" : ""}</p>
+                <p className="mt-2 text-xs text-muted"><span className="font-mono">{clock(f.seconds)}</span>{f.mood ? <> · <span dir="auto">{f.mood}</span></> : null}{f.recommended && !f.current ? L(" · the editor's first choice") : ""}</p>
                 <div className="mt-3 sm:mt-auto sm:pt-3">
-                  {f.current ? <p className="flex min-h-11 items-center text-sm text-muted">The edit you have</p> : (
+                  {f.current ? <p className="flex min-h-11 items-center text-sm text-muted">{L("The edit you have")}</p> : (
                     <Button variant="outline" disabled={!idle || Boolean(f.problem)} onClick={() => {
                       stop();
                       onTake(f);
-                    }}>Use this one</Button>
+                    }}>{L("Use this one")}</Button>
                   )}
                 </div>
               </div>
@@ -167,11 +170,11 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
 
       {choose ? (
         <details className="mt-5 border-t border-line pt-4 text-sm" data-testid="mix">
-          <summary className="cursor-pointer text-muted">Put two of them together</summary>
+          <summary className="cursor-pointer text-muted">{L("Put two of them together")}</summary>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             {(["Open like", "Go on like"] as const).map((label, k) => (
               <label key={label} className="flex min-w-0 flex-col gap-1.5">
-                <span className="font-medium">{label}</span>
+                <span className="font-medium">{L(label)}</span>
                 <select
                   value={pair[k]} disabled={!idle} onChange={(e) => setPair((was) => (k ? [was[0], Number(e.target.value)] : [Number(e.target.value), was[1]]))}
                   className="h-11 max-w-60 rounded-[var(--radius-md)] border border-line-strong bg-raised px-3 text-base sm:text-sm"
@@ -183,7 +186,7 @@ export function AnglesPanel({ id, version, aspect, idle, open, onOpen, onTake, o
             <Button variant="outline" disabled={!idle || pair[0] === pair[1]} onClick={() => {
               stop();
               onMix(pair[0], pair[1]);
-            }}>Make it</Button>
+            }}>{L("Make it")}</Button>
           </div>
         </details>
       ) : null}
