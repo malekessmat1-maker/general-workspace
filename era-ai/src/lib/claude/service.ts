@@ -12,6 +12,7 @@ import { engineOn } from "../engines/flags.ts";
 import { sfxWish, withoutSfx } from "../render/sfx.ts";
 import type { JobReference } from "./reference.ts";
 import type { Dna } from "../dna.ts";
+import type { Brief } from "../rewrite/rewrite.ts";
 import { brandFromDna, dnaNoSfx, ownWords } from "../epoch/dna-map.ts";
 
 /**
@@ -187,6 +188,8 @@ export type SubmitRequest = {
   reference?: JobReference;
   /** The account's active Era DNA, loaded on the server by the route (never taken from the browser). */
   dna?: Dna | null;
+  /** Whether the request may be rewritten into a brief for Era's engine (decided by the route for the account). */
+  rewrite?: boolean;
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -231,7 +234,7 @@ const needsTranscript = (job: JobRow) =>
 /** A finished step of an edit, for the ops metrics (lib/ops/metrics.ts). Must not throw. */
 export type StepHook = (ev: { step: "transcribe" | "plan"; job: string; ms: number; ok: boolean; error?: string | null; clips?: number }) => void | Promise<void>;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook; onStep?: StepHook }) {
+export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook; onStep?: StepHook; rewrite?: (job: JobRow) => Promise<Brief | null> }) {
   const step: StepHook = async (ev) => {
     try {
       await deps.onStep?.(ev);
@@ -347,8 +350,10 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     let plannerFallbackReason: string | null = null;
     if (epoch && mode === "on") {
       let planned: string | null = null;
+      let brief: Brief | null = null;
       try {
-        planned = await epoch.plan(job);
+        brief = job.input.rewrite && deps.rewrite ? await deps.rewrite(job).catch(() => null) : null;
+        planned = await epoch.plan(brief ? { ...job, input: { ...job.input, prompt: brief.prompt } } : job);
         if (!planned) plannerFallbackReason = "Era's editing engine returned no plan";
       } catch (err) {
         plannerFallbackReason = `Era's editing engine failed: ${((err as Error)?.message ?? String(err)).slice(0, 200)}`;
@@ -356,7 +361,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       }
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
       if (planned) {
-        const output = withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null);
+        const output = withBrief(withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null), brief);
         if (output.length > MAX_STORED_OUTPUT) {
           plannerFallbackReason = "Era's editing engine's plan was too large to store";
           console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
@@ -428,6 +433,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         input.frames = req.frames;
       }
       if (req.effort) input.effort = req.effort;
+      if (req.rewrite && !own && req.type !== "analysis") input.rewrite = true;
       if (typeof req.brollAllowed === "boolean") input.brollAllowed = req.brollAllowed;
       if (req.sampleId) input.sampleId = req.sampleId;
       if (req.transitions?.length) input.transitions = req.transitions;
@@ -645,4 +651,10 @@ export function withPlanner(output: string, planner: "epoch" | "vivi", fallbackR
   } catch {
     return output;
   }
+}
+
+/** The plan with the brief it was made from, so the customer can see how their words were read. */
+export function withBrief(output: string, brief: Pick<Brief, "original" | "rewritten"> | null): string {
+  if (!brief || !isPlan(output)) return output;
+  return JSON.stringify({ ...(JSON.parse(output) as Record<string, unknown>), brief: { original: brief.original, rewritten: brief.rewritten } });
 }

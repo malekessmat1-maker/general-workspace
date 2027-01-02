@@ -14,14 +14,17 @@ import { createClaudeService, isPlan, type ClaudeStore, type FinishArgs, type Jo
 
 test("config: MOCK_CLAUDE=true wins over a key; a key alone is live with its base URL", () => {
   assert.deepEqual(claudeConfig({ MOCK_CLAUDE: "true", ANTHROPIC_API_KEY: "k" }), { mode: "mock" });
-  assert.deepEqual(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "https://gateway.example/anthropic" }), {
+  assert.deepEqual(claudeConfig({ ERA_CLAUDE_PLANNER: "on", ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "https://gateway.example/anthropic" }), {
     mode: "live", apiKey: "k", baseURL: "https://gateway.example/anthropic",
   });
-  assert.deepEqual(claudeConfig({ ANTHROPIC_API_KEY: "k" }), { mode: "live", apiKey: "k", baseURL: undefined });
+  assert.deepEqual(claudeConfig({ ERA_CLAUDE_PLANNER: "on", ANTHROPIC_API_KEY: "k" }), { mode: "live", apiKey: "k", baseURL: undefined });
+  // a key alone never plans: it pays for the prompt rewriter only
+  for (const k of ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ERA_REWRITE_API_KEY"]) assert.deepEqual(claudeConfig({ [k]: "k" }), { mode: "engine" });
+  assert.equal(claudeConfig({ ERA_CLAUDE_PLANNER: "yes", ANTHROPIC_API_KEY: "k" }).mode, "engine");
   assert.equal(claudeConfig({}).mode, "off");
   assert.equal(claudeConfig({ MOCK_CLAUDE: "false" }).mode, "off");
-  assert.equal(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "http://plain.example" }).mode, "off");
-  assert.equal(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "not a url" }).mode, "off");
+  assert.equal(claudeConfig({ ERA_CLAUDE_PLANNER: "on", ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "http://plain.example" }).mode, "off");
+  assert.equal(claudeConfig({ ERA_CLAUDE_PLANNER: "on", ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "not a url" }).mode, "off");
 });
 
 // ── Router ───────────────────────────────────────────────────────────────────

@@ -193,6 +193,8 @@ export type JobInput = {
   transitions?: string[];
   /** Selected SFX pack or custom uploaded SFX key. */
   sfxPack?: string;
+  /** The request may be turned into a brief before Era's engine gets it (lib/rewrite/rewrite.ts). */
+  rewrite?: boolean;
   /** Revisions: the chat so far asks for no sound effects, whatever pack is sent (render/sfx.ts withoutSfx). */
   noSfx?: boolean;
   /** Additional mid-chat or in-prompt media attachments (extra footage, photos to use/reference, SFX, reference video). */

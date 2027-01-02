@@ -1,3 +1,4 @@
+import { plannerAllowed } from "@/lib/claude/config";
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   }
 
   const { videoIdea, aspect, useClaude } = parsed.data;
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+  const apiKey = plannerAllowed() ? process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY : undefined;
 
   let scenes: SceneManifestItem[] = [
     {

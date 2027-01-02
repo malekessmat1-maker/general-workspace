@@ -1601,6 +1601,12 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
                 .filter(Boolean)
                 .join(" · ")}
             </p>
+            {typeof plan.brief?.rewritten === "string" && (
+              <details className="mt-2 text-sm text-ink-2">
+                <summary className="cursor-pointer text-xs font-medium text-accent-ink">How Era read your request</summary>
+                <p dir="auto" className="mt-1 whitespace-pre-wrap">{plan.brief.rewritten}</p>
+              </details>
+            )}
             {plan.notes && <PlanNotes notes={plan.notes} />}
           </>
         ) : (

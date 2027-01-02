@@ -13,6 +13,7 @@ import { epochConfig, epochHook } from "@/lib/epoch/server";
 import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
 import { after } from "next/server";
+import { rewrite } from "@/lib/rewrite/rewrite";
 import { getRenderService, renderUnavailable } from "@/lib/render/server";
 import { planFinished } from "@/lib/training/server";
 
@@ -75,6 +76,16 @@ const savePreview: PreviewSaver = async (job, index, jpeg) => {
   return key;
 };
 
+/** The customer's words turned into a brief that fits their recording, for the accounts the route let in. */
+const rewriteJob = (job: JobRow) =>
+  rewrite(
+    {
+      type: job.job_type === "revision" ? "revision" : "export", prompt: job.input.prompt, transcript: job.input.transcript,
+      seconds: job.input.durationSeconds, clips: job.input.clips?.length, styleIsSet: Boolean(job.input.dna || job.input.reference || job.input.epoch?.style),
+    },
+    { take: async (cap) => (await serverRpc<{ ok: boolean }>("server_assistant_llm_take", { p_cap: cap }))?.ok === true },
+  );
+
 let cached: { key: string; service: ClaudeService } | null = null;
 
 /** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
@@ -85,7 +96,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep }) };
+  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep, rewrite: rewriteJob }) };
   return cached.service;
 }
 

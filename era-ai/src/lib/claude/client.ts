@@ -42,8 +42,17 @@ export function createLiveClaude(apiKey: string, baseURL: string | undefined): C
   };
 }
 
+/** Sends nothing, ever: the edit is Era's own engine's or it fails and is refunded ("none": nothing was billed). */
+export function createNoPlanner(): ClaudeClient {
+  const refuse = async (): Promise<never> => {
+    throw new ClaudeCallError("Era's editor couldn't make this edit right now. You haven't been charged. Please try again in a little while.", "none");
+  };
+  return { send: refuse, countTokens: refuse };
+}
+
 export function createClaudeClient(config: ClaudeConfig): ClaudeClient | null {
   if (config.mode === "mock") return createMockClaude();
+  if (config.mode === "engine") return createNoPlanner();
   if (config.mode === "live") return createLiveClaude(config.apiKey, config.baseURL);
   return null;
 }

@@ -15,6 +15,7 @@ import { ensureDefaultChoice } from "@/lib/training/server";
 import { isOwnReferenceKey } from "@/lib/claude/reference";
 import { activeDnaFor } from "@/lib/dna-active";
 import { promptForJob } from "@/lib/epoch/dna-map";
+import { rewriteFor } from "@/lib/rewrite/rewrite";
 
 export const maxDuration = 300;
 
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
   try {
     // "Help improve Era's editor" starts on outside the EU/EEA, the UK and Switzerland (a choice made is never changed).
     ensureDefaultChoice(account.id, req.headers.get("cf-ipcountry"));
-    const result = await service.submit({ userId: account.id, ...request, dna });
+    const result = await service.submit({ userId: account.id, ...request, dna, rewrite: rewriteFor(account) });
     if (result.ok && uploadMs !== undefined && b.media) {
       await recordStep({ step: "upload", job: result.job.id, ms: uploadMs, ok: true, clips: b.clips?.length ?? 1 });
     }
