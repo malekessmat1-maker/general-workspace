@@ -19,7 +19,14 @@ const eslintConfig = defineConfig([
     "sandbox/render/src/engines/**",
     ".open-next/**",
     ".wrangler/**",
+    // Desktop app: its own packages and build output.
+    "desktop/node_modules/**",
+    "desktop/dist/**",
+    "desktop/release/**",
+    "desktop/.cache/**",
   ]),
+  // Electron's main and preload scripts are CommonJS.
+  { files: ["desktop/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
 ]);
 
 export default eslintConfig;

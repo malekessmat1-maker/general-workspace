@@ -20,6 +20,8 @@ const securityHeaders = [
  *                       below keep the Worker under the free plan's 3 MB. See docs/cloudflare.md.
  */
 const cloudflare = process.env.ERA_TARGET === "cloudflare";
+/** `ERA_TARGET=desktop` (desktop/scripts/build.mjs): a self-contained Node server for the Era AI desktop app. */
+const desktop = process.env.ERA_TARGET === "desktop";
 
 /**
  * Build-time values the Cloudflare build can't do without, defaulted so a Workers Build without build variables still
@@ -72,6 +74,8 @@ const mediaBase = (() => {
 
 const nextConfig: NextConfig = {
   ...(cloudflare ? { images: { unoptimized: true }, env: cloudflareEnv } : {}),
+  // The desktop app ships one Node server per platform, built on any OS: no sharp (its native parts are per platform).
+  ...(desktop ? { output: "standalone" as const, images: { unoptimized: true } } : {}),
   poweredByHeader: false,
   reactStrictMode: true,
   // The transcriber's and renderer's files are copied into each job's sandbox at runtime (lib/claude/sandbox.ts, lib/render/sandbox.ts).

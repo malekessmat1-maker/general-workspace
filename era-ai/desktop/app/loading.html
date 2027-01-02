@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'" />
+<title>Era AI</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0a0b; color: #f4f4f5; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; -webkit-app-region: drag; }
+  main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+  img { width: 88px; height: 88px; border-radius: 22px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  #status { color: #a1a1aa; min-height: 1.5em; text-align: center; max-width: 520px; }
+  .bar { width: 220px; height: 3px; border-radius: 3px; background: #27272a; overflow: hidden; }
+  .bar i { display: block; width: 40%; height: 100%; background: #f4f4f5; animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  #error { display: none; max-width: 560px; text-align: center; color: #fca5a5; -webkit-user-select: text; }
+  #error code { color: #a1a1aa; font-size: 12px; word-break: break-all; }
+  button { -webkit-app-region: no-drag; background: #f4f4f5; color: #0a0a0b; border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="" />
+  <h1>Era AI</h1>
+  <div class="bar" id="bar"><i></i></div>
+  <div id="status">Starting...</div>
+  <div id="error">
+    <p id="msg"></p>
+    <p><code id="logs"></code></p>
+    <button onclick="retry()">Try again</button>
+  </div>
+</main>
+<script>
+  window.setStatus = (t) => { document.getElementById("status").textContent = t; };
+  window.showError = (m, logs) => {
+    document.getElementById("bar").style.display = "none";
+    document.getElementById("status").style.display = "none";
+    document.getElementById("error").style.display = "block";
+    document.getElementById("msg").textContent = "Era couldn't start: " + m;
+    document.getElementById("logs").textContent = "Details are in " + logs;
+  };
+  function retry() {
+    document.getElementById("error").style.display = "none";
+    document.getElementById("bar").style.display = "block";
+    document.getElementById("status").style.display = "block";
+    window.eraDesktop.retry();
+  }
+</script>
+</body>
+</html>

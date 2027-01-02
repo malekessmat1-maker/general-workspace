@@ -4,6 +4,8 @@ import { Providers } from "@/components/layout/Providers";
 import { FooterGate } from "@/components/layout/FooterGate";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { DesktopHeader } from "@/components/layout/DesktopHeader";
+import { isDesktopApp } from "@/lib/desktop";
 import { ChapterRail } from "@/components/layout/ChapterRail";
 import { ThemeScript } from "@/components/layout/ThemeScript";
 import { site } from "@/content/site";
@@ -83,14 +85,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <span hidden>{`Impact-Site-Verification: ${IMPACT_SITE_VERIFICATION}`}</span>
         {/* The Convex Auth browser client is mounted only where it's used: components/auth/AuthBoundary.tsx. */}
         <Providers>
-            <SiteHeader />
+            {isDesktopApp ? <DesktopHeader /> : <SiteHeader />}
             <main id="main" className="flex-1">
               {children}
             </main>
-            <ChapterRail />
-            <FooterGate>
-              <SiteFooter />
-            </FooterGate>
+            {!isDesktopApp && <ChapterRail />}
+            {!isDesktopApp && (
+              <FooterGate>
+                <SiteFooter />
+              </FooterGate>
+            )}
         </Providers>
       </body>
     </html>

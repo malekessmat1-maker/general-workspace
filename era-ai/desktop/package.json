@@ -1,0 +1,73 @@
+{
+  "name": "era-ai-desktop",
+  "productName": "Era AI",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Era AI as a desktop app: the full Era with its own private database, on this computer.",
+  "author": "Era AI",
+  "main": "app/main.cjs",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:win": "node scripts/build.mjs --platform win --arch x64",
+    "build:mac": "node scripts/build.mjs --platform mac --arch arm64",
+    "build:linux": "node scripts/build.mjs --platform linux --arch x64",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "resedit": "^3.1.1"
+  },
+  "build": {
+    "appId": "live.eraai.desktop",
+    "productName": "Era AI",
+    "copyright": "Era AI",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/era",
+        "to": "era",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "artifactName": "Era-AI-${version}-${os}-${arch}.${ext}",
+    "afterPack": "scripts/after-pack.cjs",
+    "mac": {
+      "category": "public.app-category.video",
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "title": "Era AI"
+    },
+    "win": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Video"
+    }
+  }
+}
