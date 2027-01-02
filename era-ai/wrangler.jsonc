@@ -64,7 +64,7 @@
     // The new editing engine and its pages (/genesis) run on the same Mac, reached at engine.eraai.live (port 8123). Mode
     // "invite" with nobody in GENESIS_INVITED opens them to admins only; everybody else gets "not found". The key is worked
     // out from ERA_BOX_SECRET on both sides (src/lib/genesis/config.ts). Turning it off: GENESIS_MODE "off".
-    "GENESIS_API_URL": "https://eraaistudios1--genesis-prod-service.modal.run",
+    "GENESIS_API_URL": "https://eraaistudios1--genesis-prod-service.us-east.modal.run",
     "GENESIS_MODE": "invite",
     "GENESIS_RELEASE_GATES": "invite",
     // Premium AI video shots made by Era's own engine (Wan 2.2 on Modal, no fal key), open to customers at the
