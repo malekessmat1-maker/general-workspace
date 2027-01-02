@@ -28,6 +28,8 @@ export type GenesisCreate = {
   instruction: string;
   dnaProfileId?: string;
   aspectRatio?: GenesisProjectContract["aspect_ratio"];
+  /** The customer pressed that shape; without it the engine may choose a better one. */
+  aspectChosen?: boolean;
   language?: GenesisProjectContract["language"];
   run?: boolean;
 };
@@ -125,7 +127,7 @@ export class GenesisClient {
   async createProject(p: GenesisCreate) {
     return this.call<{ project: GenesisProject; job?: GenesisJob }>("POST", "/v1/projects", {
       upload_ids: p.uploadIds, instruction: p.instruction, dna_profile_id: p.dnaProfileId ?? null,
-      aspect_ratio: p.aspectRatio ?? "9:16", language: p.language ?? "auto", run: p.run ?? true,
+      aspect_ratio: p.aspectRatio ?? "9:16", ...(p.aspectChosen ? { aspect_chosen: true } : {}), language: p.language ?? "auto", run: p.run ?? true,
     });
   }
   /** The account's projects that are not deleted: id, state, version, updated_at, instruction. */

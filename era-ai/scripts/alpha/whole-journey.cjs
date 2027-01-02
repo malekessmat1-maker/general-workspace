@@ -1,13 +1,17 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- run by node as they are, like the stack they drive */
 // The whole way of one new customer, recorded: style test, upload with an example, refresh while it is made, questions, one change
 // of the type only, undo, redo, a trim by hand, open again in a new browser window, export, download, decode, compare.
-//   RAW=interview.mp4 REF=example.mp4 EMAIL=... PROFILE=... [STEP=2 PROJ=...] node whole-journey.cjs     (STEP=2: from the finished edit on)
+//   RAW=interview.mp4 REF=example.mp4 EMAIL=... PROFILE=... [SAYS=ar] [STEP=2 PROJ=...] node whole-journey.cjs     (STEP=2: from the finished edit on)
 const { open, B, out, media, rows: begin, hash } = require("./lib.cjs");
 const fs = require("node:fs");
 const { execSync, execFileSync } = require("node:child_process");
 const O = out("journey"), { rows, ok } = begin();
 const { RAW, REF } = process.env;
-const PROMPT = process.env.PROMPT || "Make a 28-second vertical reel like the reference. Keep the meaning of what is said.";
+const AR = process.env.SAYS === "ar"; // a customer who writes Egyptian Arabic is answered in it
+const SAYS = AR
+  ? { film: "اعملّي ريل ٢٨ ثانية زي المثال ده، وحافظ على معنى الكلام.", early: "إيه اللي حصل؟ استخدمت المثال بتاعي؟", asks: ["استخدمت المثال بتاعي في إيه؟", "أنا بس بسأل، متغيرش حاجة", "فين باقي التسجيل بتاعي؟"], type: "كبّر الكلام المكتوب وخليه دهبي بس، وسيب كل القطعات زي ما هي." }
+  : { film: "Make a 28-second vertical reel like the reference. Keep the meaning of what is said.", early: "What happened? Did you use my reference?", asks: ["Did you use my reference?", "أنا بس بسأل، متغيرش حاجة", "what happened to the rest of my recording?"], type: "Larger gold captions only. Keep every cut." };
+const PROMPT = process.env.PROMPT || SAYS.film, theirs = (a) => !AR || /[\u0600-\u06ff]{3}/.test(a);
 const T0 = Date.now(), at = () => Math.round((Date.now() - T0) / 1000);
 const times = {};
 const sec = (x) => (typeof x === "number" ? x : x.value / x.rate);
@@ -61,18 +65,18 @@ const film = { recordVideo: { dir: O + "video", size: { width: 1360, height: 850
       await p.waitForTimeout(60000); await p.reload(); await p.waitForTimeout(5000); await shot("4-refreshed");
       ok("after a refresh the page says what is being done", /\w/.test((await p.locator("[data-testid=status-panel],[data-testid=working]").allInnerTexts()).join("")), (await p.locator("[data-testid=status-panel],[data-testid=working]").allInnerTexts()).join(" ").replace(/\s+/g, " ").slice(0, 200));
       const box = p.locator("#ask");
-      if (await box.count()) { const a = await say("What happened? Did you use my reference?"); ok("asked while it works, it does not claim a film", !/\b0:\d\d\b/.test(a), a.replace(/\s+/g, " ").slice(0, 250)); await shot("5-asked-early"); }
+      if (await box.count()) { const a = await say(SAYS.early); ok("asked while it works, it does not claim a film", !/\b0:\d\d\b/.test(a) && theirs(a), a.replace(/\s+/g, " ").slice(0, 250)); await shot("5-asked-early"); }
       for (;;) { const q = await state(); if (DONE.includes(q.state)) { ok("the edit is ready", q.state === "reviewing", q.state + " " + (q.error || "")); break; } if (Date.now() - sent > 3600000) { ok("the edit is ready", false, "an hour"); break; } await p.waitForTimeout(5000); }
       times.edit = Math.round((Date.now() - sent) / 1000);
     }
     await room(); await shot("6-ready");
     const s0 = await snap();
-    for (const q of ["Did you use my reference?", "أنا بس بسأل، متغيرش حاجة", "what happened to the rest of my recording?"]) {
+    for (const q of SAYS.asks) {
       const a = await say(q), s = await snap();
-      ok("a question changes nothing: " + q, s.hash === s0.hash && s.films === s0.films && s.version === s0.version, a.replace(/\s+/g, " ").slice(0, 400));
+      ok("a question changes nothing: " + q, s.hash === s0.hash && s.films === s0.films && s.version === s0.version && theirs(a), a.replace(/\s+/g, " ").slice(0, 400));
     }
     await shot("7-questions");
-    let t = Date.now(); await say("Larger gold captions only. Keep every cut."); const s1 = await newer(s0.version); times.captions = Math.round((Date.now() - t) / 1000);
+    let t = Date.now(); await say(SAYS.type); const s1 = await newer(s0.version); times.captions = Math.round((Date.now() - t) / 1000);
     const changed = Object.keys({ ...s0.layers, ...s1.layers }).filter((k) => s0.layers[k] !== s1.layers[k]);
     // in a reel like the example the words are drawn among the graphics: there too only their size and colour may be another
     const ets = (v) => JSON.parse(fs.readFileSync(media(P) + `v${v}.ets.json`)).tracks, flat = (x, at = "") => (x && typeof x === "object" ? Object.entries(x).flatMap(([k, y]) => flat(y, at + "/" + k)) : [[at, x]]);

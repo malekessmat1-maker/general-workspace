@@ -18,6 +18,10 @@ PROJ=... EMAIL=... PROFILE=... node scripts/alpha/page-stays-true.cjs  # a faile
 PROJ=... EMAIL=... PROFILE=... node scripts/alpha/words-and-edges.cjs  # the timeline by hand: a pulled edge, a spoken line cut out, undo, an older version back
 STEP=test|film|change|end EMAIL=... PROFILE=... node scripts/alpha/dna-in-films.cjs  # Era DNA from the test on own footage to new films in a new browser, reset, deletion
 PROJ=... UPLOAD=clip.mp4 PHOTO=picture.png EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/not-my-things.cjs  # one customer's things in another's new edit
+PROJ=... EMAIL=... PROFILE=... node scripts/alpha/three-films.cjs  # several films from one recording: from one to the others, a change in one, its export
+RAW=short.mp4 EMAIL=... PROFILE=... node scripts/alpha/shape-is-chosen.cjs  # a pressed shape reaches the engine as their choice; makes no film
+RAW=a.mp4 RAW2=b.mp4 EMAIL=... PROFILE=... EMAIL2=... PROFILE2=... node scripts/alpha/the-wait-is-told.cjs  # two customers at once: a clock, the reason, and the page may be closed; stops both films
+PROJ=proj_... EMAIL=... PROFILE=... node scripts/alpha/real-music.cjs  # an approved piece: suggested, added, its maker named, in the download, taken out, brought back; needs EPOCH_SOUNDS and real_sound_v1
 FILE=clip.mp4 node scripts/alpha/five-at-once.cjs                                     # accounts alpha1@ to alpha5@example.com
 ```
 `PROJ` is a finished edit of that account.

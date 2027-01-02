@@ -25,6 +25,7 @@ export function GenesisStartForm() {
   const [files, setFiles] = useState<File[]>([]);
   const [instruction, setInstruction] = useState("");
   const [aspect, setAspect] = useState<Aspect>("9:16");
+  const [pressed, setPressed] = useState(false); // a shape they chose is kept, the one that stood there may be bettered
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [styles, setStyles] = useState<{ profile_id: string; name: string; enabled?: boolean }[]>([]);
@@ -55,6 +56,7 @@ export function GenesisStartForm() {
     for (const f of files) form.append("files", f);
     form.append("instruction", instruction.trim());
     form.append("aspect", aspect);
+    if (pressed) form.append("aspect_chosen", "true");
     if (dna) form.append("dna", dna);
     try {
       const r = await fetch("/api/genesis/projects", { method: "POST", body: form });
@@ -124,7 +126,7 @@ export function GenesisStartForm() {
         </p>
       </div>
 
-      <ChoiceGroup legend="3. Shape" options={ASPECTS} value={aspect} onChange={setAspect} />
+      <ChoiceGroup legend="3. Shape" options={ASPECTS} value={pressed ? aspect : null} onChange={(a) => { setPressed(true); setAspect(a); }} />
 
       <div>
         <label htmlFor="genesis-dna" className="t-label mb-3 block text-muted">

@@ -107,7 +107,7 @@ test("angles and names: only their own addresses, an opening is a file, a label 
   const fetcher = (async (url: string, init: RequestInit) => {
     seen.push({ url, method: init.method, body: init.body, range: (init.headers as Record<string, string>).Range });
     if (url.endsWith("/opening")) return new Response("0123", { status: 206, headers: { "content-type": "video/mp4", "content-range": "bytes 0-3/9" } });
-    return Response.json({ project: { project_id: "p", owner_id: "o" }, job: { kind: "revise", status: "queued", angle: true, trace: "/root/x" } }, { status: 202 });
+    return Response.json({ project: { project_id: "p", owner_id: "o" }, job: { kind: "revise", status: "queued", queued_at: 1800000000.5, angle: true, trace: "/root/x" } }, { status: 202 });
   }) as unknown as typeof fetch;
   const go = (method: string, path: string, body?: string, query = none, headers: Record<string, string> = {}) =>
     forward(new Request(`http://localhost/x?${query}`, { method, body, headers }), allow(method, path.split("/"), query)!, cfg, "account-1", fetcher);
@@ -117,7 +117,7 @@ test("angles and names: only their own addresses, an opening is a file, a label 
   assert.equal(opening.status, 206);
   assert.match(opening.headers.get("cache-control")!, /no-store/);
   const taken = (await (await go("POST", "projects/p/angles/2/use")).json()) as { project: object; job: object };
-  assert.deepEqual(taken.job, { kind: "revise", status: "queued", angle: true });
+  assert.deepEqual(taken.job, { kind: "revise", status: "queued", angle: true, queued_at: 1800000000.5 }, "since when it waits, and nothing of the inside");
   assert.ok(!("owner_id" in taken.project));
   await go("POST", "projects/p/angles/mix", '{"opening":2,"rest":1}');
   assert.equal(seen.at(-1)!.body, '{"opening":2,"rest":1}');
@@ -165,6 +165,8 @@ test("a project shown to its owner has no internal bookkeeping", () => {
   const p = publicProject({ project_id: "p", owner_id: "o", checkpoints: {}, error: { message: "x" }, source_assets: [{ uri: "media/src/a.mp4", duration: 3 }] });
   assert.deepEqual(Object.keys(p).filter((k) => ["owner_id", "checkpoints", "error"].includes(k)), []);
   assert.deepEqual(p.sources, [{ seconds: 3, width: null, height: null }]);
+  assert.equal(p.aspect_chosen, false);
+  assert.equal(publicProject({ creative_brief: { aspect_chosen: true } }).aspect_chosen, true); // "choose another video" keeps their shape
 });
 
 test("private testing works only when everything is on this computer", () => {

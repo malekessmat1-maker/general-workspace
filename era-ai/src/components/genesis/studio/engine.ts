@@ -253,6 +253,7 @@ export type Project = {
   version: number;
   instruction: string;
   aspect_ratio: string;
+  aspect_chosen?: boolean; // the customer's own choice, not the page's suggestion
   updated_at: number;
   deleted_at: number | null;
   dna_profile_id: string | null;
@@ -260,7 +261,7 @@ export type Project = {
   sources: { seconds: number | null; width: number | null; height: number | null }[];
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
-export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
+export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean; queued_at?: number } | null;
 export type Progress = { step: string; label: string; since: number; at?: number; done: number | null; total: number | null } | null;
 /** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, too little for a film, or a language the editor cannot write down (`language`: its code). */
 export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" | "other_language"; language?: string };
@@ -282,6 +283,7 @@ export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
   early?: string | null; // the film that was just drawn, while it is being checked
+  music_to_add?: boolean; // the engine has approved music: it may be suggested
   credit?: Credit | null; // the musician to name when the film is posted
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */

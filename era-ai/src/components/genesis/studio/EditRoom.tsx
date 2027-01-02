@@ -7,6 +7,7 @@ import { ArrowUp, Check, Download, Loader2, Redo2, Undo2 } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnglesPanel } from "./AnglesPanel";
+import { FilmsOfOne } from "./FilmsOfOne";
 import { CheckedLine } from "./CheckedLine";
 import { WhyLine } from "./WhyLine";
 import { ConfirmButton } from "./ConfirmButton";
@@ -19,8 +20,8 @@ import { playing } from "./playing";
 import { busy as isBusy, clock, engine, fileUrl, mediaUrl, saveDraft, WORKING, type Answer, type Problem, type Project, type ProjectView, type Style, type Timeline, type Turn, type Version } from "./engine";
 import { ideas } from "./ideas";
 import { isArabic, sentence } from "./language";
-import { secondsLeft } from "./left";
-import { inOrder } from "./order";
+import { secondsLeft, stillness } from "./left";
+import { inOrder, oneAtATime } from "./order";
 
 const STEPS = [
   ["listening", "Listening to what is said"], ["watching", "Finding faces and cuts in your footage"], ["planning", "Choosing the story and the look"],
@@ -46,6 +47,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
   const here = STEPS.findIndex(([k]) => k === (p?.step === "repairing" ? "checking" : p?.step));
   const waiting = view.job?.status === "queued";
   const left = waiting ? null : secondsLeft(p, now);
+  const still = stillness(view, now);
   const share = p?.total ? Math.min(1, (p.done ?? 0) / p.total) : null;
   return (
     <div className="rounded-[var(--radius-lg)] border border-line p-5" data-testid="working" data-step={waiting ? "queued" : (p?.step ?? "")}>
@@ -54,6 +56,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
           <Loader2 aria-hidden className="size-4 animate-spin text-accent-ink motion-reduce:animate-none" />
           {waiting ? (view.ahead ? `Waiting: ${view.ahead} ${view.ahead === 1 ? "job" : "jobs"} before yours` : "Starting") : view.job?.angle ? "Making this film" : KIND[view.job?.kind ?? "run"]}
         </p>
+        {waiting && view.ahead && view.job?.queued_at ? <span className="ms-auto font-mono text-xs leading-6 text-muted" data-testid="waited">{clock(Math.max(0, now - view.job.queued_at))}</span> : null}
         <Button variant="ghost" className="-me-3 -mt-2 text-muted" onClick={onCancel} disabled={stopping}>{stopping ? "Stopping" : "Stop"}</Button>
       </div>
       {run ? (
@@ -75,6 +78,7 @@ function Working({ view, onCancel, stopping }: { view: ProjectView; onCancel: ()
         </div>
       ) : null}
       {left !== null ? <p className="mt-2 text-xs text-muted" data-testid="time-left">About {left < 60 ? `${left} s` : clock(left)} left for drawing, at the speed measured now</p> : null}
+      {still ? <p className="mt-3 text-sm text-muted" data-testid="still">{still}</p> : null}
     </div>
   );
 }
@@ -144,7 +148,7 @@ function Stopped({ project: p, problem, idle, onRun }: { project: Project; probl
           <Button
             disabled={!idle}
             onClick={() => {
-              saveDraft({ files: [], prompt: p.instruction, aspect: p.aspect_ratio, style: p.dna_profile_id ?? "auto" });
+              saveDraft({ files: [], prompt: p.instruction, aspect: p.aspect_ratio, pressed: p.aspect_chosen, style: p.dna_profile_id ?? "auto" });
               router.push("/genesis/new");
             }}
           >
@@ -215,7 +219,8 @@ export function EditRoom({ id }: { id: string }) {
   const looking = view?.checked?.state === "looking"; // the film is there, what is found in it comes a little later
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
-    const t = setInterval(() => (working || lost || looking || !document.hidden) && void load(), working || lost ? 1000 : looking ? 3000 : 15_000);
+    const again = oneAtATime(load);
+    const t = setInterval(() => (working || lost || looking || !document.hidden) && again(), working || lost ? 1000 : looking ? 3000 : 15_000);
     const back = () => document.hidden || void load(); // back on this page: what happened meanwhile is shown at once
     document.addEventListener("visibilitychange", back);
     return () => {
@@ -265,14 +270,20 @@ export function EditRoom({ id }: { id: string }) {
     if (box) box.scrollTop = box.scrollHeight;
   }, [turns, working]);
 
-  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string; say?: string } | null>> {
+  async function act(name: string, path: string, body: unknown = {}, method: "POST" | "DELETE" = "POST"): Promise<Answer<{ status?: string; say?: string; turn?: Turn } | null>> {
     setActing(name);
     setError(null);
     setNote(null);
     setReply(null);
-    const r = await engine<{ status?: string; say?: string } | null>(path, method, method === "POST" ? body : undefined);
+    const r = await engine<{ status?: string; say?: string; turn?: Turn } | null>(path, method, method === "POST" ? body : undefined);
     if (!r.ok) setError(r.error);
     else setWatching(null);
+    const turn = r.ok && r.data?.status === "answered" ? r.data.turn : undefined;
+    if (turn) { // the answer is here already: it is shown at once, however long the next look at the edit takes
+      order()();
+      setView((v) => v && !v.conversation.some((t) => t.at === turn.at) ? { ...v, conversation: [...v.conversation, turn] } : v);
+      setSent(null);
+    }
     await load();
     setActing(null);
     return r;
@@ -343,7 +354,7 @@ export function EditRoom({ id }: { id: string }) {
   const current = versions.find((v) => v.current);
   const shown = versions.find((v) => v.version === (watching ?? p.version)) ?? current;
   const ready = p.state === "reviewing" || p.state === "completed";
-  const suggested = ideas(p.instruction ?? "", timeline?.data.layers);
+  const suggested = ideas(p.instruction ?? "", timeline?.data.layers, view.music_to_add);
   const stoppedShort = p.state === "failed" || p.state === "cancelled";
   // the export file is there before its last check has passed: it is offered only once the engine says it is finished
   const finished = (v?: Version) => (v && (!v.current || p.state === "completed") ? v.export : null) ?? null;
@@ -373,6 +384,7 @@ export function EditRoom({ id }: { id: string }) {
           )}
         </div>
       </header>
+      <FilmsOfOne id={id} stamp={stamp} working={working} />
       {working ? null : <CreditLine credit={view.credit} wrote={[p.instruction ?? "", ...view.conversation.map((t) => t.request)]} />}
 
       {lost ? <p role="status" className="mt-4 rounded-md border border-warning px-4 py-2 text-sm">The editor is not answering. Your work is saved; this page keeps trying.</p> : null}

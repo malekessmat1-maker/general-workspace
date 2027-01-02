@@ -280,7 +280,7 @@ function VerifyCode({ auth, email, kind, password, onVerified, onBack }: { auth:
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
-            placeholder="123456"
+            placeholder="12345678"
             className={cn(inputCls, "text-center font-mono text-2xl tracking-[0.4em]")}
           />
         </div>

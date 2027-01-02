@@ -5,6 +5,8 @@
  */
 export type Draft = {
   files: { id: string; name: string; size: number; seconds?: number; tall?: boolean; sound?: boolean }[]; prompt: string; aspect: string; style: string;
+  /** They chose the shape themselves. */
+  pressed?: boolean;
   /** The example film that was chosen. */
   reference?: string | null;
   /** Videos that were chosen and had not arrived. */
