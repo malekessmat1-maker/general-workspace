@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Welcome } from "@/components/onboarding/Welcome";
 import { getAccount } from "@/lib/account";
+import { toNewEditor } from "@/lib/genesis/pages";
 import { epochFeaturesFor } from "@/lib/epoch/server";
 
 export const metadata: Metadata = { title: "Welcome", robots: { index: false } };
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Welcome", robots: { index: false } }
 export default async function WelcomePage() {
   const account = await getAccount();
   if (!account) redirect("/login?next=/welcome");
+  await toNewEditor();
   const features = await epochFeaturesFor(account);
   if (!features.includes("editing")) redirect("/chat"); // brand kits and learned styles need Era's editing engine
   return (

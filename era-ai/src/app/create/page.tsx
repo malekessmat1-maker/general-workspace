@@ -6,6 +6,7 @@ import { LookScene } from "@/components/looks/LookScene";
 import { getLook, looks } from "@/content/looks";
 import { OUTPUT_IDS, type Output } from "@/lib/credits";
 import { claudeHealth } from "@/lib/claude/server";
+import { toNewEditor } from "@/lib/genesis/pages";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 
 const LITE = displayCredits(CREDIT_TENTHS.export);
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CreatePage({ searchParams }: PageProps<"/create">) {
+  await toNewEditor();
   const { mode, output, look } = await searchParams;
   const initialLook = getLook(typeof look === "string" ? look : null)?.id ?? null;
   const initialOutput: Output = (OUTPUT_IDS as readonly string[]).includes(output as string) ? (output as Output) : mode === "edit" ? "director" : "motion";

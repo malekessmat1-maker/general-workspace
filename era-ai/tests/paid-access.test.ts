@@ -27,3 +27,9 @@ test("every way to paid work asks: plans, hand edits, renders, the editor's feat
   assert.equal(at("lib/voice/epoch-voiceover.ts").match(/await paidAllowed\(userId\)/g)?.length, 2);
   assert.match(at("app/api/uploads/route.ts"), /if \(await paidAllowed\(user\.id\)\) await getBoxLauncher\(\)\.warm/);
 });
+
+test("whoever may use the new editor starts there from every general way in, never unknowingly in the earlier one", () => {
+  const at = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8");
+  for (const page of ["create", "edit", "chat", "welcome"]) assert.match(at(`app/${page}/page.tsx`), /await toNewEditor\(/, page);
+  assert.match(at("lib/genesis/pages.ts"), /if \(account && genesisFor\(account\)\) redirect\("\/genesis"\);/);
+});

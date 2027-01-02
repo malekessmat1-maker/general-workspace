@@ -15,6 +15,16 @@ export async function editorAccount(path: string) {
   return { account, client };
 }
 
+/**
+ * An invited customer starts every edit in the new editor: the general ways in (sign-in, Create, the chat's empty page) lead there, so that nobody gets the
+ * earlier captions editor without knowing. The earlier chat stays open by name ("/chat?earlier=1"), and its finished conversations keep their own pages.
+ */
+export async function toNewEditor(said: Record<string, string | string[] | undefined> = {}) {
+  if (said.earlier === "1") return;
+  const account = await getAccount();
+  if (account && genesisFor(account)) redirect("/genesis");
+}
+
 /** A sleeping editor is not waited for here: the page comes at once and says that the editor is waking up. */
 const SOON_MS = 4_000;
 
