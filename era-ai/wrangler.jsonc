@@ -58,6 +58,7 @@
     // Epoch runs on the owner's Mac (GENESIS-LOCAL), reached through the Cloudflare Tunnel "epoch-mac" to its port 8000.
     "EPOCH_API_URL": "https://eraaistudios1--epoch-api.us-east.modal.run",
     "EPOCH_TOKEN_FROM_BOX": "1",
+    "EPOCH_SIGNED_TOKENS": "1", // Epoch refuses the plain shared key: each call carries one person's key for ten minutes
     "EPOCH_MODE": "on",
     // voice, dub and lip sync use dear graphics cards: off while the month's credit is 30 dollars
     "EPOCH_FEATURES": "editing,export",
