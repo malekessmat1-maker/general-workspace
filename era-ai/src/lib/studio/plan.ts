@@ -4,8 +4,8 @@ import { z } from "zod";
  * One prompt, every step: reads what the customer asked for (and whether they attached footage) and says which of
  * Era's tools it needs — an edit, AI video clips, a voiceover — so nobody has to pick a mode first.
  *
- * Pure and browser-safe (no SDK import): the server route (app/api/studio/plan) asks the AI for this plan with
- * `planRequest`, checks the answer with `parseStudioPlan`, and falls back to `rulePlan` when the call fails or is off.
+ * Pure and browser-safe (no SDK import): the server route (app/api/studio/plan) answers with `rulePlan` and sends the
+ * request to nobody. `planRequest` and `parseStudioPlan` are not used by any route.
  * Customers only ever see the step labels below, never which service made them.
  */
 

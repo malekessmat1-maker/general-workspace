@@ -2,7 +2,7 @@ import "server-only";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
 import { byokSecret, decryptKey } from "./byok";
-import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
+import { closedClaude, createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
 import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
 import { getStorage } from "@/lib/storage";
@@ -77,13 +77,13 @@ const savePreview: PreviewSaver = async (job, index, jpeg) => {
 
 let cached: { key: string; service: ClaudeService } | null = null;
 
-/** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
+/** The service that runs edits: Era's engine plans, and nothing falls back to Claude. Null when there is no engine either (and no mock). */
 export function getClaudeService(): ClaudeService | null {
   const config = claudeConfig();
   const epoch = epochConfig();
-  const key = `${config.mode === "live" ? `live:${config.baseURL ?? ""}` : config.mode}|${epoch ? `${epoch.url}|${epoch.mode}` : "no-epoch"}`;
+  const key = `${config.mode}|${epoch ? `${epoch.url}|${epoch.mode}` : "no-epoch"}`;
   if (cached?.key === key) return cached.service;
-  const client = createClaudeClient(config);
+  const client = createClaudeClient(config) ?? (epoch && epoch.mode !== "off" ? closedClaude : null);
   if (!client) return null;
   cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep }) };
   return cached.service;
@@ -95,7 +95,6 @@ export function claudeHealth() {
   return {
     mode: config.mode,
     reason: config.mode === "off" ? config.reason : null,
-    baseURL: config.mode === "live" ? config.baseURL ?? "default (api.anthropic.com)" : null,
     byok: byokSecret() ? "on" : "off (BYOK_ENCRYPTION_KEY not set)",
   };
 }

@@ -12,16 +12,13 @@ import { createClaudeService, isPlan, type ClaudeStore, type FinishArgs, type Jo
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
-test("config: MOCK_CLAUDE=true wins over a key; a key alone is live with its base URL", () => {
-  assert.deepEqual(claudeConfig({ MOCK_CLAUDE: "true", ANTHROPIC_API_KEY: "k" }), { mode: "mock" });
-  assert.deepEqual(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "https://gateway.example/anthropic" }), {
-    mode: "live", apiKey: "k", baseURL: "https://gateway.example/anthropic",
-  });
-  assert.deepEqual(claudeConfig({ ANTHROPIC_API_KEY: "k" }), { mode: "live", apiKey: "k", baseURL: undefined });
-  assert.equal(claudeConfig({}).mode, "off");
+test("config: no setting of any name makes the old editor call Claude on Era's account", () => {
+  const key = "sk-ant-test-0123456789abcdefghij";
+  for (const name of ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ANTHROPIC_AUTH_TOKEN", "GENESIS_CLAUDE_API_KEY"])
+    assert.equal(claudeConfig({ [name]: key, ANTHROPIC_BASE_URL: "https://gateway.example" }).mode, "off", name);
+  assert.deepEqual(claudeConfig({ MOCK_CLAUDE: "true", ANTHROPIC_API_KEY: key }), { mode: "mock" });
   assert.equal(claudeConfig({ MOCK_CLAUDE: "false" }).mode, "off");
-  assert.equal(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "http://plain.example" }).mode, "off");
-  assert.equal(claudeConfig({ ANTHROPIC_API_KEY: "k", ANTHROPIC_BASE_URL: "not a url" }).mode, "off");
+  assert.ok(!JSON.stringify(claudeConfig({ ANTHROPIC_API_KEY: key })).includes(key));
 });
 
 // ── Router ───────────────────────────────────────────────────────────────────

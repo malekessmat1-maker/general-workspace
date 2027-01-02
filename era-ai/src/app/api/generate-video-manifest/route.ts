@@ -1,7 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { SONNET } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
 import { requirePlanFeature } from "@/lib/plan-access";
 import { mediaImagePath } from "@/lib/media/urls";
@@ -10,7 +8,7 @@ import type { RenderAspect } from "../../../../sandbox/render/src/types";
 const bodySchema = z.object({
   videoIdea: z.string().trim().min(1).max(2000),
   aspect: z.enum(["9:16", "16:9", "4:5", "1:1"]).optional().default("9:16"),
-  useClaude: z.boolean().optional().default(false),
+  useClaude: z.boolean().optional(), // older callers send it; it does nothing
 });
 
 type SceneManifestItem = {
@@ -43,10 +41,9 @@ export async function POST(req: Request) {
     return jsonError(400, "Provide a valid videoIdea.");
   }
 
-  const { videoIdea, aspect, useClaude } = parsed.data;
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY;
+  const { videoIdea, aspect } = parsed.data;
 
-  let scenes: SceneManifestItem[] = [
+  const scenes: SceneManifestItem[] = [
     {
       text: videoIdea.slice(0, 80),
       durationSeconds: 4,
@@ -63,39 +60,6 @@ export async function POST(req: Request) {
       imageGenerationPrompt: `Clean modern minimalist finale backdrop for ${videoIdea}, studio lighting, no text`,
     },
   ];
-
-  if (useClaude && apiKey) {
-    try {
-      const anthropic = new Anthropic({ apiKey, timeout: 30_000 });
-      const claudeResponse = await anthropic.messages.create({
-        model: SONNET,
-        max_tokens: 1000,
-        messages: [
-          {
-            role: "user",
-            content: `Create a 3-scene video script json layout for: "${videoIdea}". Respond ONLY with raw JSON containing an array of scenes with "text", "durationSeconds", and "imageGenerationPrompt" fields.`,
-          },
-        ],
-      });
-      const textBlock = claudeResponse.content.find((b) => b.type === "text");
-      if (textBlock && textBlock.type === "text") {
-        const cleaned = textBlock.text
-          .trim()
-          .replace(/^```(?:json)?\s*/i, "")
-          .replace(/\s*```$/, "");
-        const parsedJson = JSON.parse(cleaned);
-        if (Array.isArray(parsedJson) && parsedJson.length > 0) {
-          scenes = parsedJson.map((item: Record<string, unknown>) => ({
-            text: String(item.text ?? ""),
-            durationSeconds: Number(item.durationSeconds ?? 4),
-            imageGenerationPrompt: String(item.imageGenerationPrompt ?? videoIdea),
-          }));
-        }
-      }
-    } catch {
-      // Fallback to default 3-scene manifest if Claude key is not configured
-    }
-  }
 
   const manifest = scenes.map((scene) => ({
     ...scene,

@@ -44,7 +44,7 @@ export default function PrivacyPage() {
         <h2>3. How your footage and prompts are handled</h2>
         <ul>
           <li><strong>Transcription</strong> runs with open-source software (faster-whisper) in an isolated, short-lived environment on our hosting provider, created for your job and shut down when it finishes. Your audio isn’t sent to a transcription service.</li>
-          <li><strong>Edit planning</strong> sends your prompt, the transcript and your style choices to Anthropic’s Claude models, which process them to answer us and don’t use them for training. If you saved your own API key, the request runs on your key under your agreement with Anthropic.</li>
+          <li><strong>Edit planning</strong> is done by Era’s own editing engine, described below. We don’t send your prompts, transcripts or footage to an outside AI company for it. Only if you saved your own Anthropic API key in Settings do your edit requests, with the transcript and, where there are any, stills, go to Anthropic’s Claude models, on your key and under your agreement with Anthropic.</li>
           <li>
             <strong>Era’s own editing engine</strong> plans some edits (for example the style library and the cinematic styles). When it does, your footage and any b-roll you add are copied to it. It finds where faces are in the frame and reads facial expressions (such as a smile or surprise) from them, only to keep captions and graphics off faces and to time cuts and effects. It keeps only face positions and expression scores, never a face template, and it doesn’t identify or recognise anyone. These measurements and the engine’s copy of your footage are stored privately for your account, aren’t used to train anything, and are deleted when you ask us to (write to {mail}).
           </li>
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           rows={[
             ["Convex, Inc.", "Database, sign-in and the app’s server functions", "United States"],
             ["Supabase Inc.", "The database of Era’s own editing engine (records of your uploads and edits)", "United States (us-east-1)"],
-            ["Anthropic, PBC, through Amazon Web Services", "AI models that plan your edits (Claude)", "United States"],
+            ["Anthropic, PBC", "AI models (Claude), only for edits that run on your own saved Anthropic API key", "United States"],
             ["Cloudflare, Inc.", "Hosting the website, and private storage of your uploads, renders and the editing engine’s files (R2)", "Global network; storage in the United States"],
             ["Modal Labs, Inc.", "The isolated environments that transcribe and render your edits, and Era’s own editing engine (which analyses your footage as described in section 3)", "United States"],
             ["Stripe Payments Europe, Ltd.", "Payments, subscriptions, invoices and the billing portal; an independent controller for fraud prevention and its legal duties", "Ireland / United States"],

@@ -97,7 +97,7 @@ added in the dashboard across deploys.
 | Secret | Who | Value |
 | --- | --- | --- |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | owner | R2 API token for `era-uploads` (step 1) |
-| `ANTHROPIC_API_KEY` | owner | Claude API key |
+| `ANTHROPIC_API_KEY` | owner | read by nothing any more: remove it (going back to an older version can bring it back) |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | owner | PayPal app (sandbox for now) |
 | `OLD_VERCEL_BLOB_TOKEN` | owner, temporary | old Vercel Blob read-write token; delete after the copy (step 5) |
 | `ERA_SERVER_TOKEN` | lead | 48 hex (`openssl rand -hex 24`); its SHA-256 goes into Convex as `ERA_SERVER_TOKEN_SHA256` |
