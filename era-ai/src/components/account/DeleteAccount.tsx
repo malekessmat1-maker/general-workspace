@@ -5,6 +5,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useAuthClient } from "@/lib/auth/client";
+import { forgetNotes } from "@/lib/chat-notes";
 
 const CONFIRM = "delete my account"; // what DELETE /api/me asks for
 
@@ -41,6 +42,7 @@ export function DeleteAccount() {
       setProblem({ text: data?.error ?? "We couldn’t reach Era. Check your connection and try again.", plan: data?.code === "subscription_active" });
       return;
     }
+    forgetNotes(localStorage);
     await auth.signOutEverywhere().catch(() => undefined);
     forgetHere();
     window.location.replace("/login?gone=1"); // a fresh page: nothing of the account is left in this one

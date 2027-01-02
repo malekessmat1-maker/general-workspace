@@ -6,6 +6,9 @@ import { waker } from "./awake.ts";
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
+/** No call but an upload takes longer than the gateway waits (20 s, at most 2 minutes). Without an end, a connection that
+ *  died without a word would keep a button switched off for as long as the page is open. */
+export const PATIENCE_MS = 130_000;
 const OFFLINE = "Could not reach Era. Check your connection and try again.";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -33,6 +36,7 @@ async function call<T>(path: string, method: Method, body?: unknown): Promise<An
     const r = await fetch(`/api/genesis/engine/${path}`, {
       method,
       cache: "no-store",
+      signal: AbortSignal.timeout(PATIENCE_MS),
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -249,6 +253,7 @@ export type Project = {
   version: number;
   instruction: string;
   aspect_ratio: string;
+  aspect_chosen?: boolean; // the customer's own choice, not the page's suggestion
   updated_at: number;
   deleted_at: number | null;
   dna_profile_id: string | null;
@@ -256,7 +261,7 @@ export type Project = {
   sources: { seconds: number | null; width: number | null; height: number | null }[];
 };
 export type UsedStyle = { name: string; profile_id: string; use: Record<string, { from: "style" | "words"; why: string }> };
-export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean } | null;
+export type Job = { kind: "run" | "revise" | "export"; status: "queued" | "running" | "done" | "failed" | "cancelled"; angle?: boolean; queued_at?: number } | null;
 export type Progress = { step: string; label: string; since: number; at?: number; done: number | null; total: number | null } | null;
 /** Why an edit stopped, and what to do. `kind`: nobody speaks in the recording, too little for a film, or a language the editor cannot write down (`language`: its code). */
 export type Problem = { title: string; todo: string; kind?: "no_speech" | "little_speech" | "other_language"; language?: string };
@@ -273,11 +278,12 @@ export type Turn = {
   told?: string; stayed?: string; answer?: string[]; style?: { profile_id: string; name: string };
 };
 /** Was the film looked at after it was made, and what was found? */
-export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string }[] };
+export type Checked = { state: "passed" | "failed" | "unchecked" | "looking"; found: { t: number | null; code?: string; text: string; ar?: string }[] };
 export type ProjectView = {
   project: Project; job: Job; progress: Progress; ahead: number | null; problem: Problem | null;
   conversation: Turn[]; not_done?: string[]; checked?: Checked; undo_to: number | null; redo_to: number | null; shows: number;
   early?: string | null; // the film that was just drawn, while it is being checked
+  music_to_add?: boolean; // the engine has approved music: it may be suggested
   credit?: Credit | null; // the musician to name when the film is posted
 };
 /** A name the editor may have misheard: asked about while the edit is made, and answered or left alone. */
@@ -316,7 +322,7 @@ export type StyleTell = { line: string; says: string; says_ar: string };
 export type Style = {
   profile_id: string; name: string; context: StyleKind; enabled: boolean; lines: StyleLine[]; answers: number;
   test_account: boolean; finished: boolean; suggestions: { id: string; edits: number; says: string }[];
-  clips: { status: "none" | "preparing" | "drawing" | "done" | "failed"; ready: string[]; total: number }; min: number; max: number; consent_text: string;
+  clips: { status: "none" | "preparing" | "drawing" | "done" | "failed"; ready: string[]; total: number; since?: number }; min: number; max: number; consent_text: string;
   tells?: StyleTell[]; every_film?: boolean; for_new_films?: boolean; only_by_name?: boolean; from_edit?: boolean;
   kept_from?: { project_id: string; version: number } | null; can_go_back?: boolean; said?: string;
 };
@@ -340,26 +346,9 @@ export function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** The edit being set up, kept in this browser tab so a refresh or the style test does not lose it. */
 export type Reference = {
-  reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string;
+  reference_id: string; name: string; status: "measuring" | "ready" | "failed"; problem?: string; since?: number; // when it began to be studied
   style?: { why: { choice: string; value: unknown; measured: string }[]; cannot_follow: string[] };
 };
 export type References = { references: Reference[]; waiting: Reference[]; rights_text: string };
-export type Draft = { files: { id: string; name: string; size: number; seconds?: number; tall?: boolean; sound?: boolean }[]; prompt: string; aspect: string; style: string };
-const DRAFT = "era-genesis-draft";
-export function readDraft(): Draft | null {
-  try {
-    return JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as Draft | null;
-  } catch {
-    return null;
-  }
-}
-export function saveDraft(d: Draft | null) {
-  try {
-    if (d) sessionStorage.setItem(DRAFT, JSON.stringify(d));
-    else sessionStorage.removeItem(DRAFT);
-  } catch {
-    // private windows may refuse storage: the form still works
-  }
-}
+export { readDraft, saveDraft, type Draft } from "./draft.ts";

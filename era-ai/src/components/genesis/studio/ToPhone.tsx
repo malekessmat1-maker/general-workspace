@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Share } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { useSay } from "./Room";
 
 /** Can this device hand a film to its own sheet (Save Video, Instagram, WhatsApp)? Only asked on touch screens: a computer keeps the plain download. */
 function takesFilms(): boolean {
@@ -22,6 +23,7 @@ const SAYS = { idle: "Save to phone", getting: "Getting the film", ready: "Tap t
  * the button asks for one more tap.
  */
 export function ToPhone({ src, name }: { src: string; name: string }) {
+  const L = useSay();
   const can = useSyncExternalStore(never, takesFilms, () => false);
   const [state, setState] = useState<keyof typeof SAYS>("idle");
   const film = useRef<File | null>(null);
@@ -44,7 +46,7 @@ export function ToPhone({ src, name }: { src: string; name: string }) {
 
   return (
     <Button variant="outline" disabled={state === "getting"} onClick={() => void tap()} data-testid="to-phone" data-state={state} aria-live="polite">
-      {state === "getting" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Share aria-hidden className="size-4" />} {SAYS[state]}
+      {state === "getting" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <Share aria-hidden className="size-4" />} {L(SAYS[state])}
     </Button>
   );
 }

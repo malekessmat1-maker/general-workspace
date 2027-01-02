@@ -5,16 +5,22 @@ import { AlertCircle, Check, Upload, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatBytes } from "@/lib/storage/config";
 import { clock, upload } from "./engine";
+import { say } from "./say";
+import { useSay, useTongue } from "./Room";
 
 export type Item = {
   key: string; name: string; size: number; sent: number; state: "waiting" | "sending" | "checking" | "ready" | "failed";
   uploadId?: string; seconds?: number; error?: string;
+  /** What stands in the sentence of the error. */
+  values?: string[];
   /** Filmed upright. */
   tall?: boolean;
   /** False where nothing can be heard: it may stand beside one that has sound. */
   sound?: boolean;
   /** The file itself is the problem: sending it again would not help. */
   refused?: boolean;
+  /** The page was closed or refreshed before it had arrived: only its name is known here, and it has to be chosen again. */
+  lost?: boolean;
 };
 
 /** The most the editor takes in one file (GENESIS_MAX_UPLOAD_MB and MAX_SOURCE_SECONDS on its side). */
@@ -42,12 +48,25 @@ function lengthOf(file: File): Promise<number | null> {
   });
 }
 
+/** A video that was being sent when the page went away. */
+export const lostItem = (f: { name: string; size: number }): Item => ({
+  key: `lost:${f.name}:${f.size}`, name: f.name, size: f.size, sent: 0, state: "failed", lost: true,
+  error: "This video had not arrived when the page was closed. Choose it again: what was already sent does not have to be sent twice.",
+});
+/** The file is here again: its line that asked for it goes. */
+export const without = (items: Item[], again: { name: string; size: number }[]) => items.filter((i) => !(i.lost && again.some((f) => f.name === i.name && f.size === i.size)));
+
 /** Why a file cannot be used, said before it is sent: nobody should wait for an upload to hear that. */
 export async function refusal(file: File, length = lengthOf): Promise<string | null> {
-  if (file.size > MOST_BYTES) return `This file is ${formatBytes(file.size)}, and the editor takes files of up to 2 GB. Save it smaller, or upload the part you want to use.`;
+  return (await refused(file, length))?.says ?? null;
+}
+/** The same with its values apart, for a page in another language. */
+export async function refused(file: File, length = lengthOf): Promise<{ says: string; key: string; values: string[] } | null> {
+  const no = (key: string, ...values: string[]) => ({ says: say("en", key, ...values), key, values });
+  if (file.size > MOST_BYTES) return no("This file is {0}, and the editor takes files of up to 2 GB. Save it smaller, or upload the part you want to use.", formatBytes(file.size));
   const seconds = await length(file);
   if (seconds === null || seconds <= MOST_MINUTES * 60) return null;
-  return `This video is ${clock(seconds)} long, and the editor takes videos of up to ${MOST_MINUTES} minutes. Upload the part you want to use, or cut it into two videos.`;
+  return no("This video is {0} long, and the editor takes videos of up to {1} minutes. Upload the part you want to use, or cut it into two videos.", clock(seconds), String(MOST_MINUTES));
 }
 
 /** What is said when nothing can be heard in any of the videos. */
@@ -62,9 +81,10 @@ export const unheard = (items: Pick<Item, "state" | "sound">[]) => {
 };
 
 export function NoSound() {
+  const tongue = useTongue();
   return (
     <div role="alert" className="field-error mt-3 grid gap-1" data-testid="no-sound">
-      <p>{NO_SOUND.en}</p>
+      {tongue === "ar" ? null : <p>{NO_SOUND.en}</p>}
       <p lang="ar" dir="rtl">{NO_SOUND.ar}</p>
     </div>
   );
@@ -82,10 +102,10 @@ export function useUploads(initial: Item[] = []) {
     chain.current = chain.current.then(async () => {
       const f = files.current.get(key);
       if (!f || f.stop.signal.aborted) return;
-      const no = await refusal(f.file);
+      const no = await refused(f.file);
       if (f.stop.signal.aborted) return;
-      if (no) return set(key, { state: "failed", error: no, refused: true });
-      set(key, { state: "sending", sent: 0, error: undefined });
+      if (no) return set(key, { state: "failed", error: no.key, values: no.values, refused: true });
+      set(key, { state: "sending", sent: 0, error: undefined, values: undefined });
       const r = await upload(f.file, (sent) => set(key, { sent, state: sent >= f.file.size ? "checking" : "sending" }), f.stop.signal);
       if (r.ok) set(key, { state: "ready", uploadId: r.data.upload_id, seconds: r.data.seconds, tall: (r.data.height ?? 0) > (r.data.width ?? 0), sound: r.data.sound });
       else if (r.status !== -1) set(key, { state: "failed", error: r.error });
@@ -95,7 +115,7 @@ export function useUploads(initial: Item[] = []) {
   const add = useCallback((list: File[]) => {
     const fresh = list.map((file) => ({ key: crypto.randomUUID(), name: file.name, size: file.size, sent: 0, state: "waiting" as const }));
     fresh.forEach((i, k) => files.current.set(i.key, { file: list[k], stop: new AbortController() }));
-    setItems((all) => [...all, ...fresh]);
+    setItems((all) => [...without(all, list), ...fresh]);
     fresh.forEach((i) => send(i.key));
   }, [send]);
 
@@ -127,6 +147,8 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
   /** Photos may be chosen here too; the page decides where they go. */
   photos?: boolean; testid?: string;
 }) {
+  const L = useSay();
+  const tongue = useTongue();
   const [over, setOver] = useState(false);
   const full = !multiple && items.length > 0;
   const running = useRunning();
@@ -153,8 +175,8 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
           )}
         >
           <Upload aria-hidden className="size-6 text-muted" />
-          <span className="font-medium">{items.length ? "Add another video" : multiple ? "Drop your videos here, or choose them" : "Drop a video here, or choose it"}</span>
-          <span className="text-sm text-muted">MP4, MOV or WebM, with someone speaking, up to {MOST_MINUTES} minutes and 2 GB each</span>
+          <span className="font-medium">{items.length ? L("Add another video") : multiple ? L("Drop your videos here, or choose them") : L("Drop a video here, or choose it")}</span>
+          <span className="text-sm text-muted">{L("MP4, MOV or WebM, with someone speaking, up to {0} minutes and 2 GB each", MOST_MINUTES)}</span>
           <input
             type="file" multiple={multiple} disabled={disabled || !running} accept={`video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm${photos ? ",image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" : ""}`} className="sr-only" data-testid={testid}
             onChange={(e) => {
@@ -173,27 +195,27 @@ export function Dropzone({ items, onAdd, onRemove, onRetry, multiple = true, dis
                 {i.state === "ready" ? <Check aria-hidden className="size-4 shrink-0 text-success" /> : i.state === "failed" ? <AlertCircle aria-hidden className="size-4 shrink-0 text-danger" /> : null}
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{i.name}</span>
                 <span className="shrink-0 font-mono text-xs text-muted">
-                  {i.state === "sending" ? `${formatBytes(i.sent)} of ${formatBytes(i.size)}`
-                    : i.state === "checking" ? "Checking the file"
-                    : i.state === "waiting" ? "Next"
+                  {i.state === "sending" ? L("{0} of {1}", formatBytes(i.sent), formatBytes(i.size))
+                    : i.state === "checking" ? L("Checking the file")
+                    : i.state === "waiting" ? L("Next")
                     : i.state === "ready" ? (i.seconds ? clock(i.seconds) : formatBytes(i.size)) : ""}
                 </span>
-                <button type="button" onClick={() => onRemove(i.key)} disabled={disabled} aria-label={`Remove ${i.name}`} className="-me-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink">
+                <button type="button" onClick={() => onRemove(i.key)} disabled={disabled} aria-label={L("Remove {0}", i.name)} className="-me-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink">
                   <X aria-hidden className="size-4" />
                 </button>
               </div>
               {i.state === "sending" || i.state === "checking" ? (
-                <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label={`Uploading ${i.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.size))}>
+                <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label={L("Uploading {0}", i.name)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * i.sent) / Math.max(1, i.size))}>
                   <div className="h-full bg-accent" style={{ width: `${(100 * i.sent) / Math.max(1, i.size)}%` }} />
                 </div>
               ) : null}
               {i.state === "ready" && i.sound === false && !unheard(items) ? (
-                <p className="mt-1 text-xs text-muted" data-testid="picture-only">No sound in this one, so the story comes from your other videos. To show it while you talk, add it under “Your own pictures”.<span lang="ar" dir="rtl" className="mt-1 block">من غير صوت، فالقصة هتيجي من الفيديوهات التانية. عشان يظهر وإنت بتتكلم، ضيفه تحت في “Your own pictures”.</span></p>
+                <p className="mt-1 text-xs text-muted" data-testid="picture-only">{L("No sound in this one, so the story comes from your other videos. To show it while you talk, add it under “Your own pictures”.")}{tongue === "ar" ? null : <span lang="ar" dir="rtl" className="mt-1 block">من غير صوت، فالقصة هتيجي من الفيديوهات التانية. عشان يظهر وإنت بتتكلم، ضيفه تحت في “Your own pictures”.</span>}</p>
               ) : null}
               {i.state === "failed" ? (
                 <p role="alert" className="field-error">
-                  {i.error}{" "}
-                  {i.refused ? null : <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">Try again</button>}
+                  {i.values ? L(i.error ?? "", ...i.values) : L(i.error ?? "")}{" "}
+                  {i.refused || i.lost ? null : <button type="button" onClick={() => onRetry(i.key)} className="underline underline-offset-4">{L("Try again")}</button>}
                 </p>
               ) : null}
             </li>

@@ -3,7 +3,7 @@
 name: era test build
 on:
   push:
-    branches: [rc/modal-site]
+    branches: [rc/modal-site, rc/production]
 permissions:
   contents: read
 jobs:

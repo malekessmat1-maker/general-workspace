@@ -28,7 +28,7 @@ export function ChoiceGroup<T extends string>({
   variant = "chip",
   className,
   listClassName,
-}: GroupProps<T> & { value: T; onChange: (id: T) => void }) {
+}: GroupProps<T> & { /** null: nothing is chosen yet */ value: T | null; onChange: (id: T) => void }) {
   const name = useId();
   return (
     <fieldset className={className}>

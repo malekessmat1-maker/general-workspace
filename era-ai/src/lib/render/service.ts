@@ -5,6 +5,7 @@ import type { JobRow } from "../claude/service.ts";
 import type { RenderKind, RenderSpec } from "../../../sandbox/render/src/types.ts";
 import { aspectFromPrompt, buildRenderSpec, parsePlan, RenderSpecError } from "./spec.ts";
 import { withoutSfx } from "./sfx.ts";
+import { INVITED_ONLY } from "../paid-access.ts";
 import { startDecision, type RenderRow } from "./status.ts";
 import { applyStudioMedia } from "../studio/media.ts";
 import { MAX_MAIN_CLIPS, type ClipSpan } from "../claude/clips.ts";
@@ -22,7 +23,7 @@ import { ManualSpecError, buildManualSpec } from "../editor/manual-spec.ts";
 
 export type RenderRefusal = {
   ok: false;
-  code: "not_found" | "not_ready" | "no_footage" | "invalid_plan" | "busy" | "high_demand" | "daily_limit" | "attempts";
+  code: "not_found" | "not_ready" | "no_footage" | "invalid_plan" | "busy" | "high_demand" | "daily_limit" | "attempts" | "invited_only";
   reason: string;
 };
 
@@ -113,7 +114,7 @@ export function shouldAutoRetry(render: Pick<RenderRow, "status" | "attempt">): 
   return render.status === "failed" && render.attempt === 1;
 }
 
-export function createRenderService(deps: { store: RenderStore; runner: RenderRunner; media?: MediaFinder; voice?: VoiceFinder }) {
+export function createRenderService(deps: { allowed?: (userId: string) => Promise<boolean>; store: RenderStore; runner: RenderRunner; media?: MediaFinder; voice?: VoiceFinder }) {
   const { store } = deps;
 
   /** The spec and footage for a plan job, or why it can't be rendered. */
@@ -197,6 +198,7 @@ export function createRenderService(deps: { store: RenderStore; runner: RenderRu
       const existing = await store.forJob(jobId, userId);
       const decision = startDecision(existing);
       if (existing && decision.action === "reuse") return { ok: true, render: existing, started: false };
+      if (deps.allowed && !(await deps.allowed(userId))) return { ok: false, code: "invited_only", reason: INVITED_ONLY };
       if (decision.action === "refuse") return { ok: false, code: "attempts", reason: decision.reason };
 
       const prep = await prepare(userId, jobId);

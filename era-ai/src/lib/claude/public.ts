@@ -1,5 +1,6 @@
 import { creditsLabel, formatDisplayCredits } from "./credits.ts";
 import { HAIKU, OPUS } from "./models.ts";
+import { INVITED_ONLY } from "../paid-access.ts";
 import type { JobRow, Refusal } from "./service.ts";
 
 /** The quality tier a customer chose or was given (Lite / Medium / High), never the underlying model's name. */
@@ -65,6 +66,8 @@ export function refusalResponse(r: Refusal): { status: number; message: string }
   switch (r.code) {
     case "high_demand":
       return { status: 503, message: "Era is seeing high demand right now. Please try again a little later." };
+    case "invited_only":
+      return { status: 403, message: INVITED_ONLY };
     case "insufficient_credits":
       return { status: 402, message: `This needs ${creditsLabel(r.needed_tenths)} and you have ${formatDisplayCredits(r.balance_tenths)}.` };
     case "daily_export_limit":

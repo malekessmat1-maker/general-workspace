@@ -4,7 +4,9 @@
  * the audio once. Customers only ever see the voice's own name, never what model made it.
  */
 import { createEpochClient, type EpochVoiceoverRequest } from "@/lib/epoch/client";
-import { epochConfig } from "@/lib/epoch/server";
+import { epochConfig, epochDefaultFeatures } from "@/lib/epoch/server";
+import { INVITED_ONLY } from "@/lib/paid-access";
+import { paidAllowed } from "@/lib/paid-access-server";
 
 export type VoiceoverWord = { word: string; start: number; end: number };
 export type VoiceoverResult = { bytes: Uint8Array; contentType: string; seconds: number; words: VoiceoverWord[]; style: string | null };
@@ -29,6 +31,7 @@ export async function epochVoiceover(
 ): Promise<VoiceoverResult | null> {
   const cfg = epochConfig();
   if (!cfg) return null;
+  if (!(await paidAllowed(userId))) throw new Error(INVITED_ONLY);
   // Era's engine sleeps when idle; waking it takes up to about a minute, so the first call gets 90 s and one retry.
   const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 90_000 });
   const started = await client.voiceover(userId, req).catch(async () => {
@@ -61,7 +64,7 @@ export async function epochVoiceover(
 /** Fire-and-forget: warm a speech worker for this customer's coming voiceover. */
 export async function warmVoice(userId: string, language?: string): Promise<boolean> {
   const cfg = epochConfig();
-  if (!cfg) return false;
+  if (!cfg || !epochDefaultFeatures().includes("voice") || !(await paidAllowed(userId))) return false; // no speech machine is started ahead for nobody
   const client = createEpochClient({ url: cfg.url, token: cfg.token, timeoutMs: 8_000 });
   return client.voiceWarm(userId, language).then((r) => r.warming).catch(() => false);
 }

@@ -657,6 +657,8 @@ export default defineSchema({
     epoch_job_id: n(v.id("epoch_jobs")),
     /** Premium AI video shots (rpc/premium.ts): set on 'shot' / 'shot_refund' rows only, absent on every other row. */
     shot_id: v.optional(n(v.id("premium_shots"))),
+    /** On charges: how much of it was paid with plan credits, so that a failed job gives back the same kind. Absent on older rows. */
+    plan_part_tenths: v.optional(N),
     actor: S,
     reason: S,
     created_at: S,

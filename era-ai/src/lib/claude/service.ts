@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
+import { closedClaude } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
 import { HAIKU, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
@@ -9,10 +10,10 @@ import type { EpochEditOptions } from "../epoch/editing.ts";
 import { MAX_MAIN_CLIPS, clipSpansFromText, ensureEveryClip, type ClipOrder } from "./clips.ts";
 import { cleanBroll, type BrollItem } from "./broll.ts";
 import { engineOn } from "../engines/flags.ts";
+import { INVITED_ONLY } from "../paid-access.ts";
 import { sfxWish, withoutSfx } from "../render/sfx.ts";
 import type { JobReference } from "./reference.ts";
 import type { Dna } from "../dna.ts";
-import type { Brief } from "../rewrite/rewrite.ts";
 import { brandFromDna, dnaNoSfx, ownWords } from "../epoch/dna-map.ts";
 
 /**
@@ -85,6 +86,7 @@ export type JobRow = {
 
 export type Refusal =
   | { ok: false; code: "high_demand"; reason: string }
+  | { ok: false; code: "invited_only"; reason: string }
   | { ok: false; code: "insufficient_credits"; reason: string; needed_tenths: number; balance_tenths: number }
   | { ok: false; code: "daily_export_limit"; reason: string; limit: number }
   | { ok: false; code: "invalid_parent"; reason: string }
@@ -188,8 +190,6 @@ export type SubmitRequest = {
   reference?: JobReference;
   /** The account's active Era DNA, loaded on the server by the route (never taken from the browser). */
   dna?: Dna | null;
-  /** Whether the request may be rewritten into a brief for Era's engine (decided by the route for the account). */
-  rewrite?: boolean;
 };
 export type SubmitResult = { ok: true; job: JobRow; duplicate?: boolean } | Refusal;
 
@@ -234,7 +234,7 @@ const needsTranscript = (job: JobRow) =>
 /** A finished step of an edit, for the ops metrics (lib/ops/metrics.ts). Must not throw. */
 export type StepHook = (ev: { step: "transcribe" | "plan"; job: string; ms: number; ok: boolean; error?: string | null; clips?: number }) => void | Promise<void>;
 
-export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook; onStep?: StepHook; rewrite?: (job: JobRow) => Promise<Brief | null> }) {
+export function createClaudeService(deps: { store: ClaudeStore; allowed?: (userId: string) => Promise<boolean>; client: ClaudeClient; byok?: ByokLookup; transcriber?: Transcriber; savePreview?: PreviewSaver; epoch?: EpochHook; onStep?: StepHook}) {
   const step: StepHook = async (ev) => {
     try {
       await deps.onStep?.(ev);
@@ -345,31 +345,29 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
     const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
     const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
-    // Why Claude planned instead of Era's engine, when the engine was meant to (recorded on the plan as
+    // Why Era's engine did not plan, when it was meant to (recorded on the plan as
     // `plannerFallbackReason`, so the chat can say so rather than hide the downgrade).
     let plannerFallbackReason: string | null = null;
     if (epoch && mode === "on") {
       let planned: string | null = null;
-      let brief: Brief | null = null;
       try {
-        brief = job.input.rewrite && deps.rewrite ? await deps.rewrite(job).catch(() => null) : null;
-        planned = await epoch.plan(brief ? { ...job, input: { ...job.input, prompt: brief.prompt } } : job);
+        planned = await epoch.plan(job);
         if (!planned) plannerFallbackReason = "Era's editing engine returned no plan";
       } catch (err) {
         plannerFallbackReason = `Era's editing engine failed: ${((err as Error)?.message ?? String(err)).slice(0, 200)}`;
-        console.error("[claude] Epoch's plan failed; Claude plans instead:", plannerFallbackReason);
+        console.error("[claude] Epoch's plan failed:", plannerFallbackReason);
       }
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
       if (planned) {
-        const output = withBrief(withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null), brief);
+        const output = withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null);
         if (output.length > MAX_STORED_OUTPUT) {
           plannerFallbackReason = "Era's editing engine's plan was too large to store";
-          console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
+          console.error(`[claude] Epoch's plan is too large to store (${output.length} chars)`);
         } else {
           try {
             return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output, error: null });
           } catch (err) {
-            // Nothing was written (the store call is one transaction): Claude plans instead of leaving the job hanging.
+            // Nothing was written (the store call is one transaction): the job goes on below instead of hanging.
             plannerFallbackReason = "Era's editing engine's plan couldn't be saved";
             console.error(`[claude] storing Epoch's plan failed (${output.length} chars):`, (err as Error)?.message ?? String(err));
           }
@@ -419,9 +417,12 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
 
   return {
     async submit(req: SubmitRequest): Promise<SubmitResult> {
+      if (deps.allowed && !(await deps.allowed(req.userId))) return { ok: false, code: "invited_only", reason: INVITED_ONLY };
       const own = deps.byok ? await deps.byok(req.userId) : null;
       if (own && "refuse" in own) return { ok: false, code: "byok_unavailable", reason: own.refuse };
       const client = own ?? deps.client;
+      // only Claude can do this one: without it the customer hears so before anything is started
+      if (client === closedClaude && req.type === "analysis") return { ok: false, code: "byok_unavailable", reason: "none is saved, and looking at a reference video needs one" };
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.durationSeconds && req.durationSeconds > 0) input.durationSeconds = Math.round(req.durationSeconds * 100) / 100;
@@ -433,7 +434,6 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         input.frames = req.frames;
       }
       if (req.effort) input.effort = req.effort;
-      if (req.rewrite && !own && req.type !== "analysis") input.rewrite = true;
       if (typeof req.brollAllowed === "boolean") input.brollAllowed = req.brollAllowed;
       if (req.sampleId) input.sampleId = req.sampleId;
       if (req.transitions?.length) input.transitions = req.transitions;
@@ -528,6 +528,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
      * the edited timeline; the render builds the video from that (lib/editor/manual-spec.ts). Finished at once.
      */
     async submitManual(req: { userId: string; fromJobId: string; spec: unknown; note?: string; clientRequestId?: string }): Promise<SubmitResult> {
+      if (deps.allowed && !(await deps.allowed(req.userId))) return { ok: false, code: "invited_only", reason: INVITED_ONLY };
       const from = await store.getJob(req.fromJobId, req.userId);
       if (!from || from.job_type === "analysis") return { ok: false, code: "invalid_parent", reason: "that plan was not found" };
       if (from.status !== "succeeded" || !isPlan(from.output)) return { ok: false, code: "invalid_parent", reason: "that plan is not finished" };
@@ -653,8 +654,3 @@ export function withPlanner(output: string, planner: "epoch" | "vivi", fallbackR
   }
 }
 
-/** The plan with the brief it was made from, so the customer can see how their words were read. */
-export function withBrief(output: string, brief: Pick<Brief, "original" | "rewritten"> | null): string {
-  if (!brief || !isPlan(output)) return output;
-  return JSON.stringify({ ...(JSON.parse(output) as Record<string, unknown>), brief: { original: brief.original, rewritten: brief.rewritten } });
-}

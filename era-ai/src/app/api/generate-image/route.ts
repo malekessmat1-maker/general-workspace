@@ -1,8 +1,5 @@
-import { plannerAllowed } from "@/lib/claude/config";
-import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HAIKU } from "@/lib/claude/models";
 import { jsonError, limit, readJson } from "@/lib/http";
 import { requirePlanFeature } from "@/lib/plan-access";
 import { imagePrompt } from "@/lib/render/generate";
@@ -14,13 +11,13 @@ const bodySchema = z.object({
   aspect: z.enum(["9:16", "16:9", "4:5", "1:1"]).optional().default("9:16"),
   width: z.number().int().min(256).max(2048).optional(),
   height: z.number().int().min(256).max(2048).optional(),
-  useClaude: z.boolean().optional().default(false),
+  useClaude: z.boolean().optional(), // older callers send it; it does nothing
 });
 
 /**
  * AI image generation. Responses never name a vendor or model (EPOCH-9 P0-6): an image is either inline or served
  * through Era's own media proxy (/api/media/image).
- * Uses zero-cost deterministic diffusion prompt optimization by default (or Claude Haiku when useClaude: true).
+ * The prompt is improved by fixed rules; it is not sent to a language model.
  */
 export async function POST(req: Request) {
   const limited = limit(req, "generate-image", 20);
@@ -41,31 +38,8 @@ export async function POST(req: Request) {
     return jsonError(400, "Provide a valid userPrompt.");
   }
 
-  const { userPrompt, aspect, width, height, useClaude } = parsed.data;
-  const apiKey = plannerAllowed() ? process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY : undefined;
-  let optimizedPromptText = imagePrompt(userPrompt);
-
-  if (useClaude && apiKey) {
-    try {
-      const anthropic = new Anthropic({ apiKey, timeout: 15_000 });
-      const claudeResponse = await anthropic.messages.create({
-        model: HAIKU,
-        max_tokens: 200,
-        messages: [
-          {
-            role: "user",
-            content: `Optimize this prompt for an AI image generator. Output ONLY the optimized prompt text: "${userPrompt}"`,
-          },
-        ],
-      });
-      const textBlock = claudeResponse.content.find((b) => b.type === "text");
-      if (textBlock && textBlock.type === "text" && textBlock.text.trim()) {
-        optimizedPromptText = textBlock.text.trim();
-      }
-    } catch {
-      // Fallback to local prompt enhancer if Claude key is unavailable or rate-limited
-    }
-  }
+  const { userPrompt, aspect, width, height } = parsed.data;
+  const optimizedPromptText = imagePrompt(userPrompt);
 
   // Try Cloudflare Workers AI (@cf/black-forest-labs/flux-1-schnell, Free Tier 10,000 neurons/day) if configured
   const cfAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dropzone, useUploads } from "./Uploads";
 import { engine, type Reference, type References } from "./engine";
+import { useSay, useTongue } from "./Room";
+import { Since } from "./Since";
 
 const LABEL: Record<string, string> = {
   direction: "Overall look", accents: "Colours", "a colour for each speaker": "A colour for each speaker", opening: "Opening",
@@ -16,11 +18,11 @@ const LOOK: Record<string, string> = {
 };
 
 /** What was chosen, in words. Exact measurements stay one step away for whoever wants them. */
-function said(choice: string, value: unknown): string {
-  if (choice === "direction") return LOOK[String(value)] ?? String(value).replaceAll("_", " ");
-  if (choice === "camera") return value === "still" ? "long, still shots" : "quick cuts";
-  if (choice === "pictures and cards per 10 s") return `about ${String(value)} every 10 seconds`;
-  if (choice === "a card before each chapter" || value === true) return "yes";
+function said(choice: string, value: unknown, L: (key: string, ...v: (string | number)[]) => string): string {
+  if (choice === "direction") return L(LOOK[String(value)] ?? String(value).replaceAll("_", " "));
+  if (choice === "camera") return L(value === "still" ? "long, still shots" : "quick cuts");
+  if (choice === "pictures and cards per 10 s") return L("about {0} every 10 seconds", String(value));
+  if (choice === "a card before each chapter" || value === true) return L("yes");
   return Array.isArray(value) ? "" : String(value);
 }
 
@@ -38,9 +40,12 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
   /** Called when examples can be used here. */
   onOffered: () => void;
   /** Told each time the example gets one step further. */
-  onState: (s: ExampleState) => void; disabled?: boolean;
+  onState: (s: ExampleState, name?: string) => void; disabled?: boolean;
 }) {
+  const L = useSay();
+  const tongue = useTongue();
   const [list, setList] = useState<References | null>(null);
+  const [off, setOff] = useState(false); // example films cannot be used here
   const [agreed, setAgreed] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +57,10 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
     if (r.ok) {
       setList(r.data);
       onOffered();
-    } else if (r.status === 404) setList(null);
+    } else if (r.status === 404) {
+      setList(null);
+      setOff(true);
+    }
   }, [onOffered]);
   const measuring = list?.waiting.some((w) => w.status === "measuring") ?? false;
   useEffect(() => {
@@ -68,8 +76,19 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
   const mineNow = list?.waiting.find((w) => w.reference_id === value);
   const state: ExampleState = film
     ? film.state === "failed" || film.sound === false || error ? "failed" : film.state !== "ready" ? "sending" : agreed ? "studying" : "rights"
-    : mineNow ? (mineNow.status === "failed" ? "failed" : "studying") : value ? "ready" : "none";
-  useEffect(() => onState(state), [state, onState]);
+    : mineNow ? (mineNow.status === "failed" ? "failed" : "studying") : value ? (list || off ? "ready" : "studying") : "none";
+  const sent = film && film.state !== "failed" ? film.name : undefined;
+  useEffect(() => onState(state, sent), [state, sent, onState]);
+  // an example chosen before a refresh, and forgotten or thrown away since: said, never quietly left out
+  const missing = Boolean(value && (off || (list && !mineNow && !list.references.some((r) => r.reference_id === value))));
+  useEffect(() => {
+    if (!missing) return;
+    const t = setTimeout(() => {
+      onChange(null);
+      setError("The example film you had chosen is no longer here. Choose another one, or go on without it.");
+    }, 0);
+    return () => clearTimeout(t);
+  }, [missing, onChange]);
   async function measure(uploadId: string, title: string) {
     setSending(true);
     setError(null);
@@ -106,13 +125,13 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
 
   return (
     <section aria-labelledby="reference-title" data-testid="reference">
-      <h2 id="reference-title" className="t-label text-muted">Edit it like another film</h2>
+      <h2 id="reference-title" className="t-label text-muted">{L("Edit it like another film")}</h2>
       {list.references.length ? (
         <select
           aria-labelledby="reference-title" value={chosen ? chosen.reference_id : ""} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}
           className="mt-3 h-11 w-full rounded-[var(--radius-md)] border border-line-strong bg-raised px-3"
         >
-          <option value="">No example</option>
+          <option value="">{L("No example")}</option>
           {list.references.map((r) => <option key={r.reference_id} value={r.reference_id}>{r.name}</option>)}
         </select>
       ) : null}
@@ -121,30 +140,30 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
           {w.status === "failed" ? (
             <>
               <span className="text-danger">{w.name}: {w.problem}.</span>
-              <button type="button" className="underline underline-offset-4" onClick={() => void forget(w.reference_id)}>Remove</button>
+              <button type="button" className="underline underline-offset-4" onClick={() => void forget(w.reference_id)}>{L("Remove")}</button>
             </>
-          ) : <span className="text-muted">Studying how &quot;{w.name}&quot; is edited. You can keep writing.</span>}
+          ) : <span className="text-muted">{L("Studying how \"{0}\" is edited. You can keep writing.", w.name)} <Since at={w.since} /></span>}
         </p>
       ))}
       {chosen?.style ? (
         <div className="mt-3 text-sm" data-testid="reference-why">
           <details>
-            <summary className="cursor-pointer text-ink-2">What it learned from this film</summary>
+            <summary className="cursor-pointer text-ink-2">{L("What it learned from this film")}</summary>
             <dl className="mt-2 flex flex-col gap-1.5">
               {chosen.style.why.map((w) => (
                 <div key={w.choice}>
-                  <dt className="inline font-medium">{LABEL[w.choice] ?? w.choice}: </dt>
+                  <dt className="inline font-medium">{L(LABEL[w.choice] ?? w.choice)}: </dt>
                   <dd className="inline">
-                    {said(w.choice, w.value)}
+                    {said(w.choice, w.value, L)}
                     {Array.isArray(w.value) ? w.value.map((c) => <span key={String(c)} aria-hidden className="me-1 inline-block size-3 rounded-full border border-line align-middle" style={{ background: String(c) }} />) : null}
-                    <span className="block text-xs text-muted">Measured: {w.measured}.</span>
+                    <span className="block text-xs text-muted">{L("Measured: {0}.", w.measured)}</span>
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-muted">It will not imitate {chosen.style.cannot_follow.join(" or ")}. No words, pictures, music or voices are copied.</p>
+            <p className="mt-2 text-muted">{L("It will not imitate {0}. No words, pictures, music or voices are copied.", chosen.style.cannot_follow.join(tongue === "ar" ? " أو " : " or "))}</p>
           </details>
-          <button type="button" className="mt-2 text-muted underline underline-offset-4" disabled={disabled} onClick={() => void forget(chosen.reference_id)}>Forget this example</button>
+          <button type="button" className="mt-2 text-muted underline underline-offset-4" disabled={disabled} onClick={() => void forget(chosen.reference_id)}>{L("Forget this example")}</button>
         </div>
       ) : null}
       {adding ? (
@@ -152,18 +171,18 @@ export function ReferencePicker({ value, onChange, adding, onAdding, onOffered, 
           <Dropzone items={up.items} onAdd={up.add} onRemove={up.remove} onRetry={up.retry} multiple={false} disabled={disabled || sending} testid="reference-input" />
           <label className="mt-4 flex items-start gap-3 text-sm">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-5 accent-[var(--accent)]" data-testid="reference-rights" />
-            <span>{list.rights_text}</span>
+            <span>{L(list.rights_text)}</span>
           </label>
-          {state === "rights" ? <p className="field-hint" role="status">Tick the box and Era starts learning from it.</p> : null}
+          {state === "rights" ? <p className="field-hint" role="status">{L("Tick the box and Era starts learning from it.")}</p> : null}
           <div className="mt-4 flex gap-2">
-            {error ? <Button variant="outline" type="button" onClick={() => setError(null)}>Try again</Button> : null}
-            <Button variant="ghost" type="button" onClick={() => { setError(null); setAgreed(false); up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>Cancel</Button>
+            {error ? <Button variant="outline" type="button" onClick={() => setError(null)}>{L("Try again")}</Button> : null}
+            <Button variant="ghost" type="button" onClick={() => { setError(null); setAgreed(false); up.items.forEach((i) => up.remove(i.key)); onAdding(false); }}>{L("Cancel")}</Button>
           </div>
         </div>
       ) : (
-        <Button variant="outline" type="button" className="mt-3" disabled={disabled || measuring} onClick={() => onAdding(true)}>Add an example film</Button>
+        <Button variant="outline" type="button" className="mt-3" disabled={disabled || measuring} onClick={() => onAdding(true)}>{L("Add an example film")}</Button>
       )}
-      {error ? <p role="alert" className="field-error">{error}</p> : null}
+      {error ? <p role="alert" className="field-error">{L(error)}</p> : null}
     </section>
   );
 }

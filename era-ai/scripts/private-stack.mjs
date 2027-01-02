@@ -14,7 +14,7 @@
  *   EPOCH_DIR         the Epoch repository with the Genesis engine    (required for the engine)
  *   CONVEX_BACKEND    path of the convex-local-backend program        (required; from Convex's GitHub releases)
  *   GENESIS_MODELS    speech models folder                            (required for transcription)
- *   GENESIS_FLAGS     engine flags                                    (default: the current development set)
+ *   GENESIS_FLAGS     engine flags                                    (default: January's 47, the list of the engine's tools/january/switches.py)
  *   GENESIS_RATERS    who may vote on /genesis/vote: "*=owner" on a computer only its owner uses; the pairs lie in <home>/genesis/blind
  *   GENESIS_LLM_GPU_LAYERS (-1: the language model on Metal or CUDA), GENESIS_LLM_FREE_MB (how much memory must be free for it)
  *   ERA_PORT / GENESIS_PORT / CONVEX_PORT                             (3100 / 8123 / 3210)
@@ -37,7 +37,7 @@ const CONVEX_PORT = Number(process.env.CONVEX_PORT ?? 3210);
 const SITE = `http://localhost:${ERA_PORT}`;
 const CONVEX = `http://127.0.0.1:${CONVEX_PORT}`;
 const INSTANCE = "era-private";
-const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,angles_v9,customer_v9,audio_v9,speed_v9,ending_v9,captions_v9,visuals_v9,kinetic_v1,words_v1,ascension_steps_v1,ascension_speaker_v1,ascension_music_v1,editorial_watch_v1";
+const FLAGS = process.env.GENESIS_FLAGS ?? "creative_director,story_forms_v2,captions_v7,speed_v7,revisions_v8,dna_v8,customer_v8,cut_v8,speed_v8,sound_v8,omega_visuals,reference_v8,arabic_v8,voices_v8,director_v9,angles_v9,visuals_v9,captions_v9,audio_v9,customer_v9,speed_v9,ending_v9,transcend_v1,spatial_v1,montage_v1,concepts_v1,kinetic_v1,ascension_v1,editorial_v1,editorial_sight_v1,apex_v1,words_v1,separate_films_v1,requests_v1,evidence_v1,picture_v1,view_v1,pointsto_v1,last_words_v1,short_answers_v1,handoff_v1,quick_changes_v1,quick_upload_v1,quick_check_v1,same_file_v1,room_first_v1,real_sound_v1";
 const PROD = process.argv.includes("--prod");
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -172,7 +172,7 @@ async function startEngine(s) {
   if (await portOpen(GENESIS_PORT)) fail(`port ${GENESIS_PORT} is already used by another program`);
   const env = { PYTHONPATH: path.join(dir, "src"), GENESIS_ROOT: path.join(HOME, "genesis"), GENESIS_SERVICE_KEY: s.genesisKey, GENESIS_FLAGS: FLAGS };
   for (const k of ["GENESIS_MODELS", "GENESIS_DNA_SAMPLES", "GENESIS_WORKERS", "GENESIS_TEST_USERS", "EPOCH_X264_PRESET", "GENESIS_MIN_FREE_MB", "GENESIS_MIN_MEM_MB",
-    "GENESIS_MAX_UPLOAD_MB", "GENESIS_RATERS", "GENESIS_BLIND_SETS", "GENESIS_LLM_DIR", "GENESIS_LLM_FILE", "GENESIS_LLM_GPU_LAYERS", "GENESIS_LLM_FREE_MB", "GENESIS_LLM_SECONDS", "EPOCH_CLEARED_MODELS_ONLY"]) if (process.env[k]) env[k] = process.env[k];
+    "GENESIS_MAX_UPLOAD_MB", "GENESIS_RATERS", "GENESIS_BLIND_SETS", "GENESIS_LLM_DIR", "GENESIS_LLM_FILE", "GENESIS_LLM_GPU_LAYERS", "GENESIS_LLM_FREE_MB", "GENESIS_LLM_SECONDS", "EPOCH_CLEARED_MODELS_ONLY", "EPOCH_SOUNDS"]) if (process.env[k]) env[k] = process.env[k];
   const log = start("engine", py, ["-m", "uvicorn", "genesis.api:app", "--host", "127.0.0.1", "--port", String(GENESIS_PORT)], dir, env);
   await waitFor("The engine", async () => (await fetch(`http://127.0.0.1:${GENESIS_PORT}/healthz`)).ok, 90, log);
   say(`  engine     http://127.0.0.1:${GENESIS_PORT}`);

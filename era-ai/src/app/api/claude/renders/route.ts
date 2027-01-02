@@ -14,7 +14,7 @@ import { brandGate } from "@/lib/teams/gate";
 export const maxDuration = 120;
 
 const STATUS: Record<RenderRefusal["code"], number> = {
-  not_found: 404, not_ready: 409, no_footage: 409, invalid_plan: 422, busy: 429, high_demand: 503, daily_limit: 429, attempts: 409,
+  not_found: 404, not_ready: 409, no_footage: 409, invalid_plan: 422, busy: 429, high_demand: 503, daily_limit: 429, attempts: 409, invited_only: 403,
 };
 const NOT_SET_UP = "Rendering isn't set up yet.";
 

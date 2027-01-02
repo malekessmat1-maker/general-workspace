@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Infinity as InfinityIcon, Zap } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { forgetNotes } from "@/lib/chat-notes";
 
 const CONVEX = process.env.NEXT_PUBLIC_ERA_BACKEND?.trim().toLowerCase() === "convex";
 
@@ -133,7 +134,7 @@ export function AccountMenu() {
           <MenuLink href="/settings">Settings</MenuLink>
           <MenuLink href="/settings?tab=billing">Usage &amp; billing</MenuLink>
           {account.isAdmin && <MenuLink href="/admin">Admin</MenuLink>}
-          <form action="/auth/signout" method="post" className="border-t border-line">
+          <form action="/auth/signout" method="post" onSubmit={() => forgetNotes(localStorage)} className="border-t border-line">
             <button role="menuitem" type="submit" className="w-full px-4 py-3 text-left text-sm text-muted hover:bg-surface hover:text-ink">
               Sign out
             </button>

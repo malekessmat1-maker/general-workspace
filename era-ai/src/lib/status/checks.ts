@@ -1,7 +1,7 @@
 import "server-only";
 import { getBoxLauncher } from "@/lib/box";
 import { createEpochClient } from "@/lib/epoch/client";
-import { epochConfig } from "@/lib/epoch/server";
+import { epochConfig, epochDefaultFeatures } from "@/lib/epoch/server";
 import { notifyOps } from "@/lib/notify";
 import { readDay } from "@/lib/ops/metrics";
 import { utcDay, type Step } from "@/lib/ops/metrics-core";
@@ -79,6 +79,8 @@ async function checkPlanning(): Promise<Check> {
 async function checkVoice(): Promise<Check> {
   const cfg = epochConfig();
   if (!cfg) return { service: "voice", state: "operational", latency_ms: null, detail: null };
+  // Nobody can make a voiceover while the feature is off, whatever the catalogue answers.
+  if (!epochDefaultFeatures().includes("voice")) return { service: "voice", state: "down", latency_ms: null, detail: "Voiceovers are switched off for now" };
   const r = await timed(async () => {
     const res = await fetch(`${cfg.url.replace(/\/+$/, "")}/v1/voices/library`, { signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -103,8 +105,38 @@ async function checkUploads(): Promise<Check> {
   return { service: "uploads", state: worst(base, recent.state), latency_ms: r.ms, detail: r.error ? "File storage isn't answering" : recent.detail ? `Uploads: ${recent.detail}` : null };
 }
 
-export async function runChecks(): Promise<Check[]> {
-  return Promise.all([checkRender(), checkPlanning(), checkVoice(), checkUploads()]);
+/** The checks that are due; what still stands is taken from the record, made worse by real jobs that failed since. */
+export async function runChecks(stands: Map<ServiceId, Check> = new Map()): Promise<{ checks: Check[]; asked: Check[] }> {
+  const ask = { render: checkRender, planning: checkPlanning, voice: checkVoice, uploads: checkUploads };
+  const asked: Check[] = [];
+  const checks = await Promise.all((Object.keys(ask) as ServiceId[]).map(async (id) => {
+    const known = stands.get(id);
+    if (!known) {
+      const c = await ask[id]();
+      asked.push(c);
+      return c;
+    }
+    if (id === "voice") return known;
+    const recent = await recentFailures(id === "render" ? "render" : "plan");
+    return { ...known, state: worst(known.state, recent.state), detail: recent.detail };
+  }));
+  return { checks, asked };
+}
+
+/** An answer about a machine that sleeps is good for half an hour, a bad one for ten minutes: asking wakes it, and that costs money. */
+export const STANDS_MS = 30 * 60_000;
+export const STANDS_DOWN_MS = 10 * 60_000;
+const MACHINES: ServiceId[] = ["render", "planning", "voice"];
+
+/** The recorded answers that still stand, for the services on rented machines. A failure of a real job counts at once all the same. */
+export function standing(history: StatusHistory | null, now = Date.now()): Map<ServiceId, Check> {
+  const out = new Map<ServiceId, Check>();
+  for (const s of history?.services ?? []) {
+    const age = s.checked_at ? now - Date.parse(s.checked_at) : Infinity;
+    if (!MACHINES.includes(s.service) || !s.state || !(age >= 0 && age < (s.state === "operational" ? STANDS_MS : STANDS_DOWN_MS))) continue;
+    out.set(s.service, { service: s.service, state: s.state, latency_ms: s.latency_ms, detail: null });
+  }
+  return out;
 }
 
 let last: { at: number; checks: Check[] } | null = null;
@@ -115,10 +147,10 @@ let last: { at: number; checks: Check[] } | null = null;
  */
 export async function currentChecks(): Promise<Check[]> {
   if (last && Date.now() - last.at < 60_000) return last.checks;
-  const checks = await runChecks();
+  const { checks, asked } = await runChecks(standing(await statusHistory()));
   last = { at: Date.now(), checks };
   try {
-    const r = await serverRpc<{ opened: { service: ServiceId; state: State; summary: string }[]; closed: ServiceId[] }>("server_status_record", { p_checks: checks });
+    const r = await serverRpc<{ opened: { service: ServiceId; state: State; summary: string }[]; closed: ServiceId[] }>("server_status_record", { p_checks: asked });
     for (const o of r.opened) {
       await notifyOps(`Era status: ${SERVICE_LABEL[o.service] ?? o.service} is ${o.state}`, `${SERVICE_LABEL[o.service] ?? o.service}: ${o.summary}\n\nSee /status and /admin/status.`, `status-${o.service}`);
     }

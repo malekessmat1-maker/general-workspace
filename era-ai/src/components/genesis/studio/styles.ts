@@ -1,5 +1,8 @@
 import type { Style, StyleKind } from "./engine";
 
+/** A day, in the language of the page, with the digits the rest of the page has. */
+export const day = (seconds: number, tongue: "en" | "ar") => new Date(seconds * 1000).toLocaleDateString(tongue === "ar" ? "ar-EG-u-nu-latn" : undefined);
+
 /** What a style can be for. */
 export const STYLE_KINDS: readonly { id: StyleKind; label: string }[] = [
   { id: "", label: "Everything" }, { id: "personal", label: "My personal brand" }, { id: "business", label: "Business" }, { id: "podcast", label: "A podcast" },
@@ -29,11 +32,12 @@ export function says(s: Style): string[] {
   return [...(s.tells ?? []).map((t) => tell(s, t)), ...found.sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).map((l) => capital(l.says!))];
 }
 
-/** Those words as one sentence for a small place. */
-export function inShort(s: Style, most = 4): string {
-  const all = says(s);
+/** Those words as one sentence for a small place, joined in the language they are in. */
+export function inShort(s: Style, inWords: (key: string) => string = (x) => x, most = 4): string {
+  const all = says(s).map(inWords);
   const rest = all.length - most;
-  const comma = isArabic(s.name) ? "، " : ", ";
+  const arabic = isArabic(all[0] ?? "");
+  const comma = arabic ? "، " : ", ";
   const words = all.slice(0, most).map((t, i) => (i ? t.charAt(0).toLowerCase() + t.slice(1) : t)).join(comma);
-  return words + (rest > 0 ? (isArabic(s.name) ? ` و${rest} كمان` : ` and ${rest} more`) : "") + (words ? "." : "");
+  return words + (rest > 0 ? (arabic ? ` و${rest} كمان` : ` and ${rest} more`) : "") + (words ? "." : "");
 }

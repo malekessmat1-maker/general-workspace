@@ -3,6 +3,7 @@ import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { getBoxLauncher } from "@/lib/box";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
+import { paidAllowed } from "@/lib/paid-access-server";
 import { getStorage } from "@/lib/storage";
 import { MAX_REFERENCE_BYTES, MAX_REFERENCE_VIDEO_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceVideoPrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
@@ -67,7 +68,9 @@ export async function POST(req: Request) {
   if (purpose === "footage" && Date.now() - lastWarm > 45_000) {
     // Footage is on its way: start a transcription container now, so the job doesn't wait for one to boot.
     lastWarm = Date.now();
-    after(() => getBoxLauncher().warm?.().catch(() => undefined));
+    after(async () => {
+      if (await paidAllowed(user.id)) await getBoxLauncher().warm?.().catch(() => undefined);
+    });
   }
   if (storage.name === "blob") return NextResponse.json({ driver: "blob", key, contentType: type });
   const target = await storage.createUploadTarget({ key, contentType: type, size });

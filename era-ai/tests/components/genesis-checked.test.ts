@@ -10,7 +10,8 @@ const listen = { t: 12.4, code: "listen_to", text: "My brother believed that sug
 
 test("a film without faults still names the sentence to listen to", () => {
   const said = line({ state: "passed", found: [listen] });
-  assert.match(said, /No faults found/);
+  assert.match(said, /nothing was found/);
+  assert.match(said, /watch it once before you post it/); // three films with faults said "No faults found"
   assert.match(said, /Please listen to this sentence/);
   assert.match(said, /0:12/);
   assert.doesNotMatch(line({ state: "passed", found: [] }), /Please listen/);

@@ -1,4 +1,4 @@
-import { getAuthUserId, invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/server";
+import { getAuthSessionId, getAuthUserId, invalidateSessions, modifyAccountCredentials } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -14,8 +14,13 @@ import { fail, nowIso, rowJson } from "./lib/util";
 
 type Ctx = QueryCtx | MutationCtx;
 
-/** The signed-in customer. Nobody once the account is deleted: a page that is still open holds a valid sign-in for a while. */
+/**
+ * The signed-in customer. A sign-in key is good for an hour by itself, so the session it was made for has to be there still: signing out (also "of
+ * all devices") ends a copied key at once. Nobody once the account is deleted: a page that is still open holds a valid sign-in for a while.
+ */
 async function me(ctx: Ctx): Promise<Doc<"users"> | null> {
+  const session = await getAuthSessionId(ctx);
+  if (!session || !(await ctx.db.get(session))) return null;
   const id = await getAuthUserId(ctx);
   const u = id ? await ctx.db.get(id) : null;
   return u && !u.deleted_at ? u : null;
@@ -201,18 +206,16 @@ export const adminSetProjectStatus = mutation({
 // ── password and sessions (Supabase: auth.updateUser({ password }), auth.signOut({ scope: "global" })) ──────
 
 export const sessionEmail = internalQuery({
-  args: { userId: v.id("users") },
-  handler: async (ctx, a) => (await ctx.db.get(a.userId))?.email ?? null,
+  args: {},
+  handler: async (ctx) => (await me(ctx))?.email ?? null,
 });
 
 /** Change the signed-in customer's password (Settings → Security). Other sessions stay signed in, as before. */
 export const changePassword = action({
   args: { password: v.string() },
   handler: async (ctx, a) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new ConvexError("NotSignedIn");
     if (a.password.length < 8 || a.password.length > 200) throw new ConvexError("WeakPassword");
-    const email = await ctx.runQuery(internal.account.sessionEmail, { userId });
+    const email = await ctx.runQuery(internal.account.sessionEmail, {});
     if (!email) throw new ConvexError("NotSignedIn");
     await modifyAccountCredentials(ctx, { provider: "password", account: { id: email.toLowerCase(), secret: a.password } });
     return null;

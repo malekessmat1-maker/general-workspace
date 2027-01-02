@@ -175,6 +175,7 @@ export const RPCS: Record<string, [Kind, Ref]> = {
   server_video_jobs_attention: ["query", internal.rpc.legacy.server_video_jobs_attention],
   server_list_projects_live: ["query", internal.rpc.legacy.server_list_projects_live],
   server_project_live: ["query", internal.rpc.legacy.server_project_live],
+  server_paid_person: ["query", internal.rpc.legacy.server_paid_person],
   server_api_entitled: ["query", internal.rpc.legacy.server_api_entitled],
   server_auto_refill_status: ["query", internal.rpc.legacy.server_auto_refill_status],
   // rpc/teams.ts (teams for brands and agencies)

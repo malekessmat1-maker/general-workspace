@@ -2,7 +2,7 @@ import "server-only";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
 import { byokSecret, decryptKey } from "./byok";
-import { createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
+import { closedClaude, createClaudeClient, createLiveClaude, type ClaudeClient } from "./client";
 import { claudeConfig } from "./config";
 import { createMockClaude, mockTranscript } from "./mock";
 import { getStorage } from "@/lib/storage";
@@ -13,7 +13,7 @@ import { epochConfig, epochHook } from "@/lib/epoch/server";
 import { recordStep } from "@/lib/ops/metrics";
 import { spanMs } from "@/lib/ops/metrics-core";
 import { after } from "next/server";
-import { rewrite } from "@/lib/rewrite/rewrite";
+import { paidAllowed } from "@/lib/paid-access-server";
 import { getRenderService, renderUnavailable } from "@/lib/render/server";
 import { planFinished } from "@/lib/training/server";
 
@@ -76,27 +76,22 @@ const savePreview: PreviewSaver = async (job, index, jpeg) => {
   return key;
 };
 
-/** The customer's words turned into a brief that fits their recording, for the accounts the route let in. */
-const rewriteJob = (job: JobRow) =>
-  rewrite(
-    {
-      type: job.job_type === "revision" ? "revision" : "export", prompt: job.input.prompt, transcript: job.input.transcript,
-      seconds: job.input.durationSeconds, clips: job.input.clips?.length, styleIsSet: Boolean(job.input.dna || job.input.reference || job.input.epoch?.style),
-    },
-    { take: async (cap) => (await serverRpc<{ ok: boolean }>("server_assistant_llm_take", { p_cap: cap }))?.ok === true },
-  );
-
 let cached: { key: string; service: ClaudeService } | null = null;
 
-/** The Claude service, or null when Claude is off (no key and MOCK_CLAUDE isn't "true"). */
+/** "shadow" compared the engine's plan with Claude's. Claude is not asked any more, so those customers get the engine's plan. */
+function withoutShadow(hook: ReturnType<typeof epochHook>): typeof hook {
+  return hook && { ...hook, modeFor: async (userId) => ((await hook.modeFor(userId)) === "off" ? "off" : "on") };
+}
+
+/** The service that runs edits: Era's engine plans, and nothing falls back to Claude. Null when there is no engine either (and no mock). */
 export function getClaudeService(): ClaudeService | null {
   const config = claudeConfig();
   const epoch = epochConfig();
-  const key = `${config.mode === "live" ? `live:${config.baseURL ?? ""}` : config.mode}|${epoch ? `${epoch.url}|${epoch.mode}` : "no-epoch"}`;
+  const key = `${config.mode}|${epoch ? `${epoch.url}|${epoch.mode}` : "no-epoch"}`;
   if (cached?.key === key) return cached.service;
-  const client = createClaudeClient(config);
+  const client = createClaudeClient(config) ?? (epoch && epoch.mode !== "off" ? closedClaude : null);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep, rewrite: rewriteJob }) };
+  cached = { key, service: createClaudeService({ allowed: paidAllowed, store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: client === closedClaude ? withoutShadow(epochHook()) : epochHook(), onStep }) };
   return cached.service;
 }
 
@@ -106,7 +101,6 @@ export function claudeHealth() {
   return {
     mode: config.mode,
     reason: config.mode === "off" ? config.reason : null,
-    baseURL: config.mode === "live" ? config.baseURL ?? "default (api.anthropic.com)" : null,
     byok: byokSecret() ? "on" : "off (BYOK_ENCRYPTION_KEY not set)",
   };
 }

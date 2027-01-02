@@ -34,3 +34,16 @@ const SAYS = { "16:9": ["Wide, as you wrote.", "بالعرض، زي ما كتب�
 
 /** What the page says under the shape it took from their words, in the language they write in. */
 export const saysShape = (shape: Shape, text: string) => SAYS[shape][/[\u0600-\u06ff]/.test(text) ? 1 : 0];
+
+/**
+ * The shape as the engine is told it. `aspect_chosen` says that it is their own choice, pressed or written: without it the engine
+ * takes 9:16 for the page's suggestion, and may make a long film wide.
+ */
+export function shapeAsked(aspect: string, pressed: boolean, words: string, upright = false): { aspect_ratio: string; aspect_chosen?: true } {
+  const written = pressed ? null : shapeIn(words, upright);
+  return { aspect_ratio: written ?? aspect, ...(pressed || written ? { aspect_chosen: true as const } : {}) };
+}
+
+/** Did they press the shape of a kept draft themselves? One that was kept before this was noted tells it by its words. */
+export const wasPressed = (d: { aspect: string; pressed?: boolean; prompt: string }, upright = false) =>
+  d.pressed ?? ![null, d.aspect].includes(shapeIn(d.prompt, upright));

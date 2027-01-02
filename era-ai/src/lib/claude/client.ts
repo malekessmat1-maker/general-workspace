@@ -25,7 +25,8 @@ function classify(err: unknown): ClaudeCallError {
 
 export function createLiveClaude(apiKey: string, baseURL: string | undefined): ClaudeClient {
   // Two SDK retries cover 429s and transient 5xx; each call is bounded to 5 minutes.
-  const client = new Anthropic({ apiKey, baseURL, maxRetries: 2, timeout: 5 * 60_000 });
+  // Address and sign-in are said here, so no setting of the site can lead a customer's key elsewhere or add another one.
+  const client = new Anthropic({ apiKey, authToken: null, baseURL: baseURL ?? "https://api.anthropic.com", maxRetries: 2, timeout: 5 * 60_000 });
   return {
     async send(request) {
       try {
@@ -42,17 +43,17 @@ export function createLiveClaude(apiKey: string, baseURL: string | undefined): C
   };
 }
 
-/** Sends nothing, ever: the edit is Era's own engine's or it fails and is refunded ("none": nothing was billed). */
-export function createNoPlanner(): ClaudeClient {
-  const refuse = async (): Promise<never> => {
-    throw new ClaudeCallError("Era's editor couldn't make this edit right now. You haven't been charged. Please try again in a little while.", "none");
-  };
-  return { send: refuse, countTokens: refuse };
-}
-
 export function createClaudeClient(config: ClaudeConfig): ClaudeClient | null {
   if (config.mode === "mock") return createMockClaude();
-  if (config.mode === "engine") return createNoPlanner();
-  if (config.mode === "live") return createLiveClaude(config.apiKey, config.baseURL);
   return null;
 }
+
+/** Stands where Era's own client was: nothing is sent, nothing is billed, and the job that came this far fails and is refunded. */
+export const closedClaude: ClaudeClient = {
+  async send() {
+    throw new ClaudeCallError("Era's planner couldn't make a plan right now.", "none");
+  },
+  async countTokens() {
+    throw new ClaudeCallError("Era's planner couldn't make a plan right now.", "none"); // the service then estimates
+  },
+};

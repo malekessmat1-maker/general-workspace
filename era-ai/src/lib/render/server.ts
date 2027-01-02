@@ -1,4 +1,5 @@
 import "server-only";
+import { paidAllowed } from "@/lib/paid-access-server";
 import { claudeConfig } from "@/lib/claude/config";
 import { siteUrl } from "@/lib/site";
 import { serverRpc } from "@/lib/supabase/server";
@@ -122,7 +123,7 @@ export function renderUnavailable(): string | null {
 
 let cached: RenderService | null = null;
 export function getRenderService(): RenderService {
-  cached ??= createRenderService({ store: withRenderMetrics(createSupabaseRenderStore(serverRpc)), runner, media, voice });
+  cached ??= createRenderService({ allowed: paidAllowed, store: withRenderMetrics(createSupabaseRenderStore(serverRpc)), runner, media, voice });
   return cached;
 }
 

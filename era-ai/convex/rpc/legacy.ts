@@ -293,6 +293,15 @@ export const server_project_live = internalQuery({
 // ── API access, keys and purchases ─────────────────────────────────────────
 
 /** API keys, MCP and connected apps: included with Sequence, Feature and Studio, or the api_access unlock. Admins always. */
+/** Who an account is, for lib/paid-access.ts: may they start work that costs money while Era is open to invited people only? */
+export const server_paid_person = internalQuery({
+  args: { p_user_id: S },
+  handler: async (ctx, a) => {
+    const u = await userByRef(ctx, a.p_user_id);
+    return u ? { email: u.email ?? null, is_admin: u.is_admin === true, unlimited: await paysNothing(ctx, u) } : null;
+  },
+});
+
 export const server_api_entitled = internalQuery({
   args: { p_user_id: S },
   handler: async (ctx, a) => {

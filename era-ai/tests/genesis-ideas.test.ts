@@ -15,7 +15,15 @@ test("only what a film has can be made bigger, fewer or quieter", () => {
 
 test("no music is offered while there is none to add", () => {
   for (const ask of ["Make it fire.", "خلي الفيديو جامد"])
-    for (const x of ideas(ask, film("cut", "captions"))) assert.doesNotMatch(x, /music|موسيقى|مزيكا/i);
+    for (const has of [undefined, false]) for (const x of ideas(ask, film("cut", "captions"), has)) assert.doesNotMatch(x, /music|موسيقى|مزيكا/i);
+});
+
+test("calm music is offered where the engine has some and the film has none", () => {
+  assert.ok(ideas("Make it fire.", film("cut"), true).includes("Add calm music"));
+  assert.ok(ideas("خلي الفيديو جامد", film("cut"), true).includes("ضيف مزيكا هادية"));
+  const has = ideas("Make it fire.", film("cut", "music"), true);
+  assert.ok(!has.includes("Add calm music") && has.includes("Keep everything but remove the music"));
+  assert.ok(!ideas("", undefined, true).includes("Add calm music"), "not before the film is known");
 });
 
 test("a layer without anything on it is no layer", () => {

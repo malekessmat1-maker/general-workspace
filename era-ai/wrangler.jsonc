@@ -68,6 +68,11 @@
     "GENESIS_API_URL": "https://eraaistudios1--genesis-prod-service.us-east.modal.run",
     "GENESIS_MODE": "invite",
     "GENESIS_RELEASE_GATES": "invite",
+    // The chat with Claude: only the typed message goes out, only with the customer's consent, and the engine sets each call's cost aside first.
+    // Its key is the secret GENESIS_CLAUDE_API_KEY. Off: take this line out.
+    "GENESIS_CLAUDE_CHAT": "on",
+    // Who may start paid work (lib/paid-access.ts): invited people only. "everyone" is the public launch, and the owner's decision.
+    "ERA_PAID_ACCESS": "invited",
     // Premium AI video shots made by Era's own engine (Wan 2.2 on Modal, no fal key), open to customers at the
     // tiers.ts prices. GPU spend stays under PREMIUM_DAILY_USD / PREMIUM_MONTHLY_USD (defaults $10 / $30).
     "PREMIUM_VIDEO_ENABLED": "false",

@@ -5,6 +5,7 @@ import { getStorage } from "@/lib/storage";
 import { openStoredFile } from "@/lib/storage/read";
 import type { EpochHook } from "@/lib/claude/service";
 import { getAccount } from "@/lib/account";
+import { paidAllowed } from "@/lib/paid-access-server";
 import { currentPlan } from "@/lib/plan-access";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { createEpochClient } from "./client";
@@ -226,6 +227,7 @@ export function epochDefaultFeatures(): EpochFeature[] {
  */
 export async function epochFeaturesFor(account: { id: string; isAdmin: boolean } | null): Promise<EpochFeature[]> {
   const cfg = epochConfig();
+  if (!cfg || !account || !(await paidAllowed(account.id))) return []; // what costs money is there for invited people only
   return featuresForAccount(account, {
     config: cfg,
     defaults: epochDefaultFeatures(),
