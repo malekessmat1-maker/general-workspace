@@ -81,6 +81,8 @@ export function publicRender(row: RenderRow, now: Date = new Date()) {
     status,
     progress: status === "done" ? 1 : status === "rendering" || status === "queued" ? Math.max(0, Math.min(1, row.progress ?? 0)) : null,
     attempt: row.attempt,
+    /** Rendering again after the last try failed (an automatic retry, or the customer's). */
+    retrying: (status === "queued" || status === "rendering") && row.attempt > 1,
     canRetry: (status === "failed" || status === "expired") && row.attempt < MAX_ATTEMPTS,
     /** Simulated (MOCK_CLAUDE): no sandbox ran and there is no file. */
     mock: row.mock,

@@ -1,0 +1,50 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, pop, ease, drift } from 'rushes';
+
+// A quiet serif quote: two fine rules open out from the centre, the words surface softly one after
+// another in italic, and the source settles underneath in small capitals.
+export const meta = (p: typeof props) => {
+  const words = String(p.quote || '').split(/\s+/).filter(Boolean).length;
+  const end = 2 + words * 5;
+  return {
+    title: 'Serif Quote', width: 1080, height: 1080, fps: 30, durationInFrames: Math.max(165, end + 100), poster: Math.max(120, end + 60),
+    sound: [[4, 'harp-up|shimmer-sweep', 3], [end + 14, 'chime|music-box', 3]],
+  };
+};
+
+export const props = {
+  quote: 'The cut you leave out is the one they remember.',
+  source: 'An old editing saying',
+  background: '#F3EEE6',
+  ink: '#2A2522',
+  accent: '#76583F',
+};
+
+export const palettes = [
+  { background: '#F3EEE6', ink: '#2A2522', accent: '#76583F' },
+  { background: '#101318', ink: '#ECE6DA', accent: '#C8A97E' },
+  { background: '#EAF0EC', ink: '#1C2B24', accent: '#46634F' },
+  { background: '#20141A', ink: '#F5E9EE', accent: '#D89AB4' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const ruleK = S.vary('rule', [0.4, 0.26, 0.56])!;
+  const { f, u, box, portrait, wide } = S;
+  const words = String(p.quote || '').split(/\s+/).filter(Boolean).length;
+  const end = 2 + words * 5;
+  const open = ease(f, -12, 18, 'inOut');
+  const src = pop(f, end + 12, 'soft');
+  const colW = wide ? box.w * 0.7 : box.w;
+  const qSize = fitSize(p.quote, colW, portrait ? u * 9.6 : u * 7.4, portrait ? 6 : 4, { font: 'Playfair Display', weight: 500, lh: 1.25 });
+  const zoom = 1 + 0.02 * ease(f, 0, S.N, 'linear');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x + (box.w - colW) / 2, top: box.y, width: colW, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 6, transform: [{ scale: zoom }] }}>
+        <View style={{ width: colW * ruleK * open, height: u * 0.3, backgroundColor: p.accent }} />
+        <Words text={p.quote} size={qSize} font="Playfair Display" weight={500} italic color={p.ink} fx="blur" start={-2} stagger={5} align="center" lh={1.25} />
+        <View style={{ width: colW * ruleK * open, height: u * 0.3, backgroundColor: p.accent }} />
+        <Text style={{ fontFamily: 'Playfair Display', fontWeight: 600, fontSize: portrait ? u * 4 : u * 3.4, color: p.accent, letterSpacing: u * 0.5, textTransform: 'uppercase', opacity: f < end + 12 ? 0 : Math.min(1, src * 1.4), transform: [{ translateY: (1 - src) * u * 2 }] }}>{p.source}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

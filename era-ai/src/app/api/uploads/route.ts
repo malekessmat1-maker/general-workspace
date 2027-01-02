@@ -1,17 +1,25 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { getBoxLauncher } from "@/lib/box";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
+import { paidAllowed } from "@/lib/paid-access-server";
 import { getStorage } from "@/lib/storage";
-import { MAX_REFERENCE_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
+import { MAX_REFERENCE_BYTES, MAX_REFERENCE_VIDEO_BYTES, MAX_UPLOAD_BYTES, referencePrefix, referenceVideoPrefix, referenceTypeFor, resolveVideoType, safeFileName } from "@/lib/storage/config";
 import { currentUser } from "@/lib/supabase/server";
+
+/** When this Worker last asked Era Box to start a transcription container (one prewarm per 45 s is plenty). */
+let lastWarm = 0;
 
 const bodySchema = z.object({
   fileName: z.string().min(1).max(255),
   contentType: z.string().max(100),
   size: z.number().int().positive(),
-  /** "footage" (default) or "reference" — an image that guides a generated video. */
-  purpose: z.enum(["footage", "reference"]).default("footage"),
+  /**
+   * "footage" (default), "reference" (an image that guides a generated video) or "reference_video" (a finished edit
+   * whose style the next edit copies: Era's engine learns its pacing, captions, colours and zooms).
+   */
+  purpose: z.enum(["footage", "reference", "reference_video"]).default("footage"),
 });
 
 /**
@@ -46,11 +54,23 @@ export async function POST(req: Request) {
     if (!type) return jsonError(415, "Reference images must be PNG, JPEG or WebP.");
     if (size > MAX_REFERENCE_BYTES) return jsonError(413, "Reference images can be up to 25 MB.");
     key = `${referencePrefix(user.id)}${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  } else if (purpose === "reference_video") {
+    type = resolveVideoType(fileName, contentType);
+    if (!type) return jsonError(415, "Reference videos must be MP4, MOV, WebM or MKV.");
+    if (size > MAX_REFERENCE_VIDEO_BYTES) return jsonError(413, "Reference videos can be up to 500 MB.");
+    key = `${referenceVideoPrefix(user.id)}${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
   } else {
     type = resolveVideoType(fileName, contentType);
     if (!type) return jsonError(415, "That file type isn't supported. Upload MP4, MOV, WebM or MKV.");
     if (size > MAX_UPLOAD_BYTES) return jsonError(413, "That file is larger than the upload limit.");
     key = `uploads/${user.id}/${day}/${randomUUID().slice(0, 8)}-${safeFileName(fileName)}`;
+  }
+  if (purpose === "footage" && Date.now() - lastWarm > 45_000) {
+    // Footage is on its way: start a transcription container now, so the job doesn't wait for one to boot.
+    lastWarm = Date.now();
+    after(async () => {
+      if (await paidAllowed(user.id)) await getBoxLauncher().warm?.().catch(() => undefined);
+    });
   }
   if (storage.name === "blob") return NextResponse.json({ driver: "blob", key, contentType: type });
   const target = await storage.createUploadTarget({ key, contentType: type, size });

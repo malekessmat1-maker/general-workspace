@@ -46,3 +46,13 @@ test("authorisation codes need the right client, redirect, verifier and time", (
   assert.ok(validChallenge(challenge));
   assert.equal(validChallenge("short"), false);
 });
+
+test("redirect URIs: desktop apps' own schemes are accepted, dangerous ones are not", async () => {
+  const { validRedirectUri } = await import("../src/lib/oauth.ts");
+  for (const ok of ["https://chatgpt.com/connector_platform_oauth_redirect", "https://claude.ai/api/mcp/auth_callback", "http://127.0.0.1:6274/callback", "cursor://anysphere.cursor-mcp/oauth/callback", "vscode://vscode.github-authentication/did-authenticate", "com.example.app:/oauth"]) {
+    assert.equal(validRedirectUri(ok), true, ok);
+  }
+  for (const bad of ["javascript:alert(1)", "data:text/html,x", "http://evil.com/cb", "file:///x", "https://x.com/cb#frag", "myapp:/cb"]) {
+    assert.equal(validRedirectUri(bad), false, bad);
+  }
+});

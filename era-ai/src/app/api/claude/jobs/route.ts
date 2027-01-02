@@ -1,54 +1,22 @@
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { getAccount } from "@/lib/account";
-import { EFFORT_TIERS, JOB_FOCUSES, JOB_KINDS, JOB_TYPES } from "@/lib/claude/models";
 import { publicJob, refusalResponse } from "@/lib/claude/public";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 import { referencePrefix, resolveVideoType } from "@/lib/storage/config";
-import { rowId } from "@/lib/ids";
+import { bodySchema } from "@/lib/claude/job-body";
+import { epochFeaturesFor } from "@/lib/epoch/server";
+import { isOwnAttachmentKey, isOwnVoiceoverKey } from "@/lib/studio/media";
+import { isOwnBrollKey } from "@/lib/claude/broll";
+import { recordStep } from "@/lib/ops/metrics";
+import { ensureDefaultChoice } from "@/lib/training/server";
+import { isOwnReferenceKey } from "@/lib/claude/reference";
+import { activeDnaFor } from "@/lib/dna-active";
+import { promptForJob } from "@/lib/epoch/dna-map";
 
 export const maxDuration = 300;
-
-const frameSchema = z.string().max(500_000).refine(
-  (s) => /^https:\/\/\S+$/i.test(s) || /^data:image\/(?:jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(s),
-  { message: "Frames must be https URLs or base64 image data URLs." },
-);
-
-const attachmentSchema = z.object({
-  kind: z.enum(["video", "photo", "sfx", "reference"]),
-  key: z.string().max(300).optional(),
-  url: z.string().max(600_000).optional(),
-  name: z.string().max(255),
-  role: z.enum(["use", "reference"]).optional(),
-});
-
-const bodySchema = z
-  .object({
-    kind: z.enum(JOB_KINDS).default("other"),
-    type: z.enum(JOB_TYPES),
-    parentJobId: rowId().optional(),
-    prompt: z.string().trim().min(1, "Describe the edit.").max(20_000),
-    transcript: z.string().max(200_000).optional(),
-    frames: z.array(frameSchema).max(24).optional(),
-    effort: z.enum(EFFORT_TIERS).optional(),
-    brollAllowed: z.boolean().optional(),
-    sampleId: z.string().max(120).optional(),
-    transitions: z.array(z.string().max(40)).max(10).optional(),
-    sfxPack: z.string().max(120).optional(),
-    attachments: z.array(attachmentSchema).max(12).optional(),
-    allowDowngrade: z.boolean().optional(),
-    /** Length of the footage or the video asked for, in seconds: long motion work runs on Opus. */
-    durationSeconds: z.number().positive().max(36_000).optional(),
-    /** Narrower than the motion style: captions, cuts or a reframe only (runs on Haiku). */
-    focus: z.enum(JOB_FOCUSES).optional(),
-    /** An uploaded video (from /api/uploads): transcribed in the job's sandbox, then edited. Exports only. */
-    media: z.object({ key: z.string().regex(/^uploads\/[\w\-/.]+$/).max(300), name: z.string().max(255).optional() }).optional(),
-  })
-  .refine((b) => (b.type === "revision") === Boolean(b.parentJobId), { message: "A revision needs parentJobId (and only a revision takes one)." })
-  .refine((b) => !b.media || b.type === "export", { message: "Footage starts an export; revisions reuse its transcript." });
 
 /**
  * Starts a Claude job for the signed-in customer. An export with `media` is transcribed first in its
@@ -73,6 +41,27 @@ export async function POST(req: Request) {
   }
   if (!parsed.success) return jsonError(400, parsed.error.issues.map((i) => i.message).join("; "));
   const b = parsed.data;
+  // The account's DNA, applied on the server to every edit (PUT /api/dna/active); the browser sends none.
+  const dna = await activeDnaFor(account.id).catch(() => null);
+  // "No more prompting": footage and no words, with a DNA on, is a full edit in the DNA's style.
+  const prompt = promptForJob(b.prompt, dna, b.type === "export" && Boolean(b.media || b.clips));
+  if (prompt === null) return jsonError(400, "Describe the edit.");
+  b.prompt = prompt;
+  if (b.clips) b.media ??= b.clips[0];
+  // Every main clip must be one of the customer's own uploaded videos (the first is checked as `media` below).
+  for (const c of b.clips?.slice(1) ?? []) {
+    if (!c.key.startsWith(`uploads/${account.id}/`) || c.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the clips doesn't belong to your account.");
+    if (!resolveVideoType(c.key, "")) return jsonError(415, "Clips must be videos: MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(c.key)) === null) return jsonError(409, "We couldn't find one of the clips. Please upload it again.");
+  }
+  // B-roll: the customer's own uploaded videos, each still stored.
+  for (const r of b.broll ?? []) {
+    if (!isOwnBrollKey(r.key, account.id) || r.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the b-roll videos doesn't belong to your account.");
+    if (!resolveVideoType(r.key, "")) return jsonError(415, "B-roll must be videos: MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(r.key)) === null) return jsonError(409, "We couldn't find one of the b-roll videos. Please upload it again.");
+  }
   if (b.media) {
     if (!b.media.key.startsWith(`uploads/${account.id}/`) || b.media.key.startsWith(referencePrefix(account.id))) {
       return jsonError(403, "That footage doesn't belong to your account.");
@@ -81,8 +70,37 @@ export async function POST(req: Request) {
     const storage = getStorage();
     if (!storage || (await storage.objectSize(b.media.key)) === null) return jsonError(409, "We couldn't find that upload. Please upload it again.");
   }
+  if (b.epoch) {
+    // Only with Era's engine's editing on for this customer (without Epoch configured: [] at once, nothing asked).
+    const features = await epochFeaturesFor(account).catch(() => [] as string[]);
+    if (b.type !== "export" || !features.includes("editing")) {
+      delete b.epoch;
+    } else if (b.epoch.takes?.length) {
+      const storage = getStorage();
+      for (const t of b.epoch.takes) {
+        if (!t.key.startsWith(`uploads/${account.id}/`) || t.key.startsWith(referencePrefix(account.id))) return jsonError(403, "One of the takes doesn't belong to your account.");
+        if (!resolveVideoType(t.key, "")) return jsonError(415, "Takes must be videos: MP4, MOV, WebM or MKV.");
+        if (!storage || (await storage.objectSize(t.key)) === null) return jsonError(409, "We couldn't find one of the takes. Please upload it again.");
+      }
+    }
+  }
+  // Attachments and the voiceover may only point at the customer's own files (uploads, AI clips, voiceovers).
+  if (b.attachments?.some((a) => a.key && !isOwnAttachmentKey(a.key, account.id))) return jsonError(403, "One of the attached files doesn't belong to your account.");
+  if (b.voiceover && !isOwnVoiceoverKey(b.voiceover.key, account.id)) return jsonError(403, "That voiceover doesn't belong to your account.");
+  if (b.reference) {
+    if (!isOwnReferenceKey(b.reference.key, account.id)) return jsonError(403, "That reference video doesn't belong to your account.");
+    if (!resolveVideoType(b.reference.key, "")) return jsonError(415, "Reference videos must be MP4, MOV, WebM or MKV.");
+    const storage = getStorage();
+    if (!storage || (await storage.objectSize(b.reference.key)) === null) return jsonError(409, "We couldn't find the reference video. Please add it again.");
+  }
+  const { uploadMs, ...request } = b;
   try {
-    const result = await service.submit({ userId: account.id, ...b });
+    // "Help improve Era's editor" starts on outside the EU/EEA, the UK and Switzerland (a choice made is never changed).
+    ensureDefaultChoice(account.id, req.headers.get("cf-ipcountry"));
+    const result = await service.submit({ userId: account.id, ...request, dna });
+    if (result.ok && uploadMs !== undefined && b.media) {
+      await recordStep({ step: "upload", job: result.job.id, ms: uploadMs, ok: true, clips: b.clips?.length ?? 1 });
+    }
     if (!result.ok) {
       const { status, message } = refusalResponse(result);
       return jsonError(status, message, { code: result.code });

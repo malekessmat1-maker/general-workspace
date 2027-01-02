@@ -49,6 +49,7 @@ claude mcp add --scope user ruflo -- ruflo mcp start
 claude mcp add --scope user text-editor -- npx -y mcp-server-text-editor
 claude mcp add --scope user kinocut -- uvx --from kinocut kino --mcp
 # skipped (Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead.): claude mcp add --scope user video-edit -- uvx --python 3.11 video-edit-mcp
+claude mcp add --scope user blender -- uvx mcp-for-blender
 # edit path/key first: claude mcp add --scope user video-draft -- uv --directory /ABSOLUTE/PATH/TO/MCP-blender-video-editor run video-draft-mcp
 # skipped (Start the freellmapi router first (see github-links.md), then add it.): claude mcp add --scope user --transport http freellmapi http://localhost:3001/mcp
 claude mcp add --scope user mcp-image -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" -e IMAGE_OUTPUT_DIR="${IMAGE_OUTPUT_DIR:-$HOME/Pictures/mcp-images}" -- npx -y mcp-image

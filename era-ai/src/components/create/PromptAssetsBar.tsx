@@ -1,11 +1,14 @@
 "use client";
 
+import { VOICE_LIBRARY, voiceLabel } from "@/lib/voice/library";
+import { mediaImagePath } from "@/lib/media/urls";
 import { useEffect, useRef, useState } from "react";
-import { Check, Clapperboard, Film, ImagePlus, Loader2, Plus, Sparkles, Volume2, Wand2, X } from "lucide-react";
+import { Check, Clapperboard, Film, ImagePlus, Loader2, Paperclip, Plus, Sparkles, Volume2, Wand2, X, ChevronDown } from "lucide-react";
 import type { EffortTier } from "@/lib/claude/models";
 import { cn } from "@/lib/cn";
 import { CREDIT_TENTHS, displayCredits } from "@/lib/claude/credits";
-import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT } from "@/lib/storage/config";
+import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolveVideoType } from "@/lib/storage/config";
+import { MAX_BROLL } from "@/lib/claude/broll";
 import {
   analyzeReferenceVideo,
   fileToCompactDataUrl,
@@ -23,6 +26,8 @@ export const EFFORT_OPTIONS: readonly { id: EffortTier; label: string; modelLabe
 ] as const;
 
 export type PromptAssetsBarProps = {
+  /** False for a signed-out visitor (or while the account is loading): account-only lookups are skipped. */
+  signedIn?: boolean;
   effort: EffortTier;
   onEffortChange: (tier: EffortTier) => void;
   photos: PhotoItem[];
@@ -37,6 +42,11 @@ export type PromptAssetsBarProps = {
   onCustomSfxChange: (file: File | null) => void;
   dark?: boolean;
   compact?: boolean;
+  /** Leave the effort tier out of the row (it lives in the Options panel instead: EffortSelect). */
+  hideEffort?: boolean;
+  /** Puts "Upload files" (your clips, photos, SFX) first in the "+" menu. */
+  onUploadFiles?: () => void;
+  uploadLabel?: string;
 };
 
 export function PromptAssetsBar({
@@ -53,7 +63,11 @@ export function PromptAssetsBar({
   customSfxName,
   onCustomSfxChange,
   dark = false,
+  hideEffort = false,
   compact = false,
+  onUploadFiles,
+  uploadLabel = "Upload files",
+  signedIn = true,
 }: PromptAssetsBarProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const extraVideoInputRef = useRef<HTMLInputElement>(null);
@@ -66,13 +80,13 @@ export function PromptAssetsBar({
   const [generatingAiImage, setGeneratingAiImage] = useState(false);
   const [voiceoverOpen, setVoiceoverOpen] = useState(false);
   const [voiceoverText, setVoiceoverText] = useState("");
-  const [voiceoverPersona, setVoiceoverPersona] = useState("adam");
+  const [voiceoverPersona, setVoiceoverPersona] = useState("nova");
   const [generatingVoiceover, setGeneratingVoiceover] = useState(false);
   const [shortFilmOpen, setShortFilmOpen] = useState(false);
   const [shortFilmPrompt, setShortFilmPrompt] = useState("");
   const [shortFilmGenre, setShortFilmGenre] = useState<"sci-fi" | "cyberpunk" | "noir" | "fantasy" | "documentary" | "drama" | "action">("sci-fi");
   const [shortFilmAspect, setShortFilmAspect] = useState<"16:9" | "9:16">("16:9");
-  const [shortFilmVoice, setShortFilmVoice] = useState("marcus");
+  const [shortFilmVoice, setShortFilmVoice] = useState("orion");
   const [generatingShortFilm, setGeneratingShortFilm] = useState(false);
   const [generatedVoiceover, setGeneratedVoiceover] = useState<{
     audioUrl: string;
@@ -85,6 +99,8 @@ export function PromptAssetsBar({
   const [premium, setPremium] = useState<PremiumAvailability | null>(null);
   const [premiumOpen, setPremiumOpen] = useState(false);
   useEffect(() => {
+    // Signed out: the route would only answer 401 (a console error on every public page), so don't ask.
+    if (!signedIn) return;
     let live = true;
     void fetchPremiumAvailability().then((a) => {
       if (live) setPremium(a);
@@ -92,7 +108,7 @@ export function PromptAssetsBar({
     return () => {
       live = false;
     };
-  }, []);
+  }, [signedIn]);
   const premiumFrom = premium ? Math.min(...premium.tiers.flatMap((t) => t.durations.map((d) => d.credits))) : 0;
 
   const handleGenerateShortFilm = async () => {
@@ -125,7 +141,7 @@ export function PromptAssetsBar({
         id: `film-shot-${Date.now()}-${idx}`,
         file: new File([], `shot-${idx + 1}.jpg`, { type: "image/jpeg" }),
         name: `${shot.title}: ${shot.role.slice(0, 22)}`,
-        dataUrl: `https://image.pollinations.ai/p/${encodeURIComponent(shot.visualPrompt)}?width=${shortFilmAspect === "16:9" ? 1344 : 768}&height=${shortFilmAspect === "16:9" ? 768 : 1344}&nologo=true`,
+        dataUrl: mediaImagePath(shot.visualPrompt, shortFilmAspect === "16:9" ? "16:9" : "9:16"),
         role: "use",
       }));
       onPhotosChange([...photos, ...newPhotos]);
@@ -252,7 +268,8 @@ export function PromptAssetsBar({
     setAssetError(null);
     const next: ExtraFootageItem[] = [...extraFootage];
     for (const file of Array.from(files)) {
-      if (next.length >= 6) break;
+      if (next.length >= MAX_BROLL) break;
+      if (!resolveVideoType(file.name, file.type)) continue;
       next.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         file,
@@ -350,10 +367,10 @@ export function PromptAssetsBar({
             onClick={() => setAddMenuOpen((v) => !v)}
             aria-expanded={addMenuOpen}
             aria-haspopup="menu"
-            aria-label="Add photos, footage, voiceover, SFX and more"
-            title="Add photos, footage, voiceover, SFX and more"
+            aria-label={onUploadFiles ? "Add files, voiceover, SFX and more" : "Add photos, footage, voiceover, SFX and more"}
+            title={onUploadFiles ? "Add files, voiceover, SFX and more" : "Add photos, footage, voiceover, SFX and more"}
             className={cn(
-              "inline-flex size-8 items-center justify-center rounded-full border transition-colors",
+              cn("inline-flex items-center justify-center rounded-full border transition-colors", onUploadFiles ? "size-9" : "size-8"),
               addMenuOpen
                 ? "border-[#ff5a1f] bg-[#ff5a1f]/15 text-[#ff5a1f]"
                 : dark
@@ -374,15 +391,35 @@ export function PromptAssetsBar({
                   dark ? "border-white/15 bg-[#16161a] text-white" : "border-line-strong bg-raised text-ink",
                 )}
               >
+                {onUploadFiles && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        onUploadFiles();
+                      }}
+                      className={cn("flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left", dark ? "hover:bg-white/10" : "hover:bg-surface")}
+                    >
+                      <Paperclip className="size-4 shrink-0 text-[#ff5a1f]" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">{uploadLabel}</span>
+                        <span className={cn("block truncate text-[11px]", dark ? "text-white/55" : "text-muted")}>Your clips, photos or SFX — or drop them on the box</span>
+                      </span>
+                    </button>
+                    <div className={cn("my-1 border-t", dark ? "border-white/10" : "border-line")} />
+                  </>
+                )}
                 {(
                   [
                     { key: "photo", icon: ImagePlus, label: "Photo", hint: "Put in the video or use as a reference" },
-                    { key: "footage", icon: Film, label: "Extra footage", hint: "B-roll or a second camera" },
-                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "VIVI copies its pacing and cuts" },
+                    { key: "footage", icon: Film, label: "B-roll footage", hint: "Cutaways, not your main clips" },
+                    { key: "ref", icon: Wand2, label: referenceAnalysis ? "Reference video ✓" : "Reference video", hint: "Era learns its style: pace, captions, colours, zooms" },
                     { key: "vo", icon: Volume2, label: generatedVoiceover ? "Voiceover ✓" : "Voiceover", hint: "Free, with word-synced captions" },
                     { key: "img", icon: Sparkles, label: "AI image", hint: "Free, made from a description" },
                     { key: "film", icon: Clapperboard, label: "Cinematic short film", hint: "Free 4-shot story arc" },
-                    ...(premium ? [{ key: "premium" as const, icon: Clapperboard, label: "Premium AI video", hint: `A shot made from a description · from ${premiumFrom} credits` }] : []),
+                    ...(premium ? [{ key: "premium" as const, icon: Clapperboard, label: "Premium AI video", hint: `A shot made from a description${premium.startImage ? " or a photo" : ""} · from ${premiumFrom} credits` }] : []),
                   ] as const
                 ).map((item) => (
                   <button
@@ -437,6 +474,7 @@ export function PromptAssetsBar({
           )}
         </div>
 
+        {!hideEffort && (
         <div
           className={cn(
             "inline-flex min-w-0 items-center gap-0.5 rounded-full border p-0.5",
@@ -475,6 +513,7 @@ export function PromptAssetsBar({
             );
           })}
         </div>
+        )}
 
       </div>
 
@@ -482,6 +521,7 @@ export function PromptAssetsBar({
         <PremiumShotPanel
           availability={premium}
           dark={dark}
+          photos={photos}
           onClose={() => setPremiumOpen(false)}
           onAdd={(item) => onExtraFootageChange([...extraFootage, item].slice(-6))}
         />
@@ -556,11 +596,11 @@ export function PromptAssetsBar({
               onChange={(e) => setShortFilmVoice(e.target.value)}
               className="rounded-lg border border-white/15 bg-black/50 px-2.5 py-1.5 text-xs text-white focus:outline-none"
             >
-              <option value="marcus">Marcus (Deep Cinema)</option>
-              <option value="adam">Adam (Narrative)</option>
-              <option value="rachel">Rachel (Studio)</option>
-              <option value="bella">Bella (Warm)</option>
-              <option value="tariq">Tariq (Arabic)</option>
+              {VOICE_LIBRARY.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {voiceLabel(v)}
+                </option>
+              ))}
             </select>
 
             <button
@@ -627,14 +667,16 @@ export function PromptAssetsBar({
               dark ? "border-white/15 bg-[#16161a] text-white" : "border-line bg-raised text-ink",
             )}
           >
-            <option value="adam">Adam · Deep Narrative</option>
-            <option value="rachel">Rachel · Crisp Studio</option>
-            <option value="antoni">Antoni · Dynamic Creator</option>
-            <option value="bella">Bella · Warm Editorial</option>
+            {VOICE_LIBRARY.map((v) => (
+              <option key={v.id} value={v.id}>
+                {voiceLabel(v)}
+              </option>
+            ))}
           </select>
           <input
             type="text"
             value={voiceoverText}
+            onFocus={() => void fetch("/api/voice/warm", { method: "POST" }).catch(() => {})}
             onChange={(e) => setVoiceoverText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -722,7 +764,15 @@ export function PromptAssetsBar({
             >
               <Film className="size-3.5 text-[#ff5a1f]" />
               <span className="max-w-[130px] truncate font-medium">{f.name}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">Extra Clip</span>
+              {f.error ? (
+                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[10px] text-red-400" title={f.error}>Upload failed</span>
+              ) : !f.uploadedKey && typeof f.progress === "number" ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums opacity-75" aria-live="polite">
+                  Uploading {Math.round(f.progress * 100)}%
+                </span>
+              ) : (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75">B-roll</span>
+              )}
               <button
                 type="button"
                 onClick={() => onExtraFootageChange(extraFootage.filter((item) => item.id !== f.id))}
@@ -737,10 +787,19 @@ export function PromptAssetsBar({
           {referenceAnalysis && (
             <div className="inline-flex items-center gap-2 rounded-lg border border-[#ff5a1f]/50 bg-[#ff5a1f]/10 px-2.5 py-1 text-xs">
               <Wand2 className="size-3.5 text-[#ff5a1f]" />
-              <span className="font-medium">Ref: {referenceAnalysis.fileName}</span>
+              <span className="max-w-[140px] truncate font-medium">Reference video: {referenceAnalysis.fileName}</span>
               <span className="font-mono text-[10px] text-[#ff5a1f]">
                 {referenceAnalysis.cuts.length} cuts · {referenceAnalysis.avgShotSec}s avg ({referenceAnalysis.pace})
               </span>
+              {referenceAnalysis.error ? (
+                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-mono text-[10px] text-red-400" title={referenceAnalysis.error}>Upload failed</span>
+              ) : !referenceAnalysis.uploadedKey && typeof referenceAnalysis.progress === "number" ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums opacity-75" aria-live="polite">
+                  Uploading {Math.round(referenceAnalysis.progress * 100)}%
+                </span>
+              ) : referenceAnalysis.uploadedKey ? (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] opacity-75" title="Era's engine learns this video's style for the edit">Style reference</span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onReferenceAnalysisChange(null)}
@@ -756,5 +815,29 @@ export function PromptAssetsBar({
         </div>
       )}
     </div>
+  );
+}
+
+/** The effort tier as one labelled select, for a composer's Options panel. */
+export function EffortSelect({ value, onChange, dark = false }: { value: EffortTier; onChange: (tier: EffortTier) => void; dark?: boolean }) {
+  return (
+    <label className="relative inline-flex shrink-0" title={EFFORT_OPTIONS.find((t) => t.id === value)?.hint}>
+      <span className="sr-only">Effort</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as EffortTier)}
+        className={cn(
+          "h-8 appearance-none rounded-full border pl-3 pr-7 text-xs font-medium",
+          dark ? "border-white/15 bg-white/[0.04] text-white/85" : "border-line bg-bg text-ink-2",
+        )}
+      >
+        {EFFORT_OPTIONS.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label} effort · {t.cost}
+          </option>
+        ))}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
+    </label>
   );
 }

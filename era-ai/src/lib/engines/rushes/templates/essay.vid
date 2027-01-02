@@ -1,0 +1,60 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, pop, ease, drift } from 'rushes';
+
+// The opening card of a video essay: the chapter, a serif headline, a paragraph with a drop cap that
+// fades in line by line, and a slow push in, like the first page of a long read.
+// Long enough to read the paragraph at an easy pace.
+const BODY = 44;
+const readFrames = (p: any) => Math.ceil(0.85 * (0.15 + 0.22 * String(p.body || '').split(/\s+/).filter(Boolean).length) * 30);
+
+export const meta = (p: typeof props) => {
+  const N = Math.max(210, BODY + readFrames(p) + 40);
+  return {
+    title: 'Video Essay', width: 1080, height: 1920, fps: 30, durationInFrames: N, poster: Math.round(N * 0.72),
+    sound: [[6, 'page-turn|swish', 4], [BODY - 4, 'harp-up|chime', 3], [N - 50, 'tick|click', 2]],
+  };
+};
+
+export const props = {
+  chapter: 'Chapter one',
+  headline: 'Why everything looks the same now',
+  body: 'Somewhere along the way, every feed started to rhyme. The same cuts, the same captions, the same three seconds of suspense. This is how it happened, and how to step out of it.',
+  byline: 'A short essay in four parts',
+  background: '#F7F3EC',
+  ink: '#1D1B18',
+  muted: '#5E574D',
+  accent: '#8C2F1B',
+};
+
+export const palettes = [
+  { background: '#F7F3EC', ink: '#1D1B18', muted: '#5E574D', accent: '#8C2F1B' },
+  { background: '#111214', ink: '#ECE7DF', muted: '#A39B8F', accent: '#D9A441' },
+  { background: '#EEF1F4', ink: '#121A24', muted: '#4F5B6A', accent: '#1F5F8B' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const ruleK = S.vary('rule', [0.3, 0.16, 0.46])!;
+  const { f, u, box, portrait, wide } = S;
+  const push = 1 + 0.035 * ease(f, 0, S.N, 'linear');
+  const rule = ease(f, 10, 34, 'inOut');
+  const colW = wide ? box.w * 0.62 : box.w;
+  const hSize = fitSize(p.headline, colW, portrait ? u * 9.6 : u * 7.2, 3, { font: 'Playfair Display', weight: 700 });
+  const bodySize = portrait ? u * 4.6 : u * 3.8;
+  const body = String(p.body || '');
+  const first = body.slice(0, 1), rest = body.slice(1);
+  const cap = bodySize * 3.2;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x + (box.w - colW) / 2, top: box.y, width: colW, height: box.h, justifyContent: 'center', gap: u * 4, transform: [{ scale: push }] }}>
+        <Words text={p.chapter} size={portrait ? u * 4.4 : u * 3.6} font="Inter" weight={600} color={p.accent} fx="fade" start={-10} spacing={u * 0.3} upper />
+        <Words text={p.headline} size={hSize} font="Playfair Display" weight={700} color={p.ink} fx="blur" start={-4} stagger={4} lh={1.08} />
+        <View style={{ width: colW * ruleK * rule, height: u * 0.4, backgroundColor: p.ink }} />
+        <View style={{ flexDirection: 'row', gap: u * 2 }}>
+          <Text style={{ fontFamily: 'Playfair Display', fontWeight: 700, fontSize: cap, lineHeight: 0.9, color: p.accent, opacity: ease(f, BODY - 4, BODY + 8) }}>{first}</Text>
+          <Text style={{ flex: 1, fontFamily: 'Fraunces', fontWeight: 400, fontSize: bodySize, lineHeight: 1.45, color: p.ink, opacity: ease(f, BODY, BODY + 16), transform: [{ translateY: (1 - ease(f, BODY, BODY + 16)) * u * 2 }] }}>{rest}</Text>
+        </View>
+        <Text style={{ fontFamily: 'Inter', fontWeight: 500, fontStyle: 'italic', fontSize: portrait ? u * 3.8 : u * 3.2, color: p.muted, opacity: ease(f, BODY + 50, BODY + 66) }}>{p.byline}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

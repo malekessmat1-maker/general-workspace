@@ -15,6 +15,7 @@ export function createShotStore(rpc: Rpc): ShotStore {
       return rpc<ShotStartResult>("server_premium_start", {
         p_user_id: a.userId, p_tier: a.tier, p_model: a.model, p_prompt: a.prompt, p_image_key: a.imageKey, p_aspect: a.aspect, p_duration_s: a.durationS,
         p_cost_usd: a.costUsd, p_daily_cap_usd: a.dailyCapUsd, p_monthly_cap_usd: a.monthlyCapUsd, p_client_request_id: a.requestId,
+        p_preset: a.preset, p_template: a.template,
       });
     },
     async submitted(id, s) {

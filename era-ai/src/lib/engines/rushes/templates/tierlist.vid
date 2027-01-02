@@ -1,0 +1,112 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// A tier list filled from the bottom up: each pick flies in on an arc and lands in its row; the top row
+// lands last and glows.
+const START = 20;
+const CHIP = 9;
+const TIER_GAP = 12;
+const tiersOf = (p: any) => [
+  { label: p.labelOne, list: items(p.tierOne).slice(0, 3), color: p.colorOne },
+  { label: p.labelTwo, list: items(p.tierTwo).slice(0, 3), color: p.colorTwo },
+  { label: p.labelThree, list: items(p.tierThree).slice(0, 3), color: p.colorThree },
+  { label: p.labelFour, list: items(p.tierFour).slice(0, 3), color: p.colorFour },
+];
+// When each pick lands: the lowest row first, the top row last.
+const plan = (p: any) => {
+  const tiers = tiersOf(p);
+  const at: number[][] = tiers.map(() => []);
+  const firsts: number[] = [0, 0, 0, 0];
+  let cur = START;
+  for (let t = tiers.length - 1; t >= 0; t--) {
+    firsts[t] = cur;
+    for (let j = 0; j < tiers[t].list.length; j++) { at[t][j] = cur; cur += CHIP; }
+    cur += TIER_GAP;
+  }
+  return { at, firsts, end: cur };
+};
+
+export const meta = (p: typeof props) => {
+  const { firsts, end } = plan(p);
+  const tiers = tiersOf(p);
+  const sound: any[] = [];
+  for (let t = tiers.length - 1; t >= 0; t--) if (tiers[t].list.length) sound.push([firsts[t] + 6, t === 0 ? 'ding-bright|sting-reveal|sparkle' : 'pop-in|bubble-pop|pop', t === 0 ? 7 : 4]);
+  return { title: 'Tier List', width: 1080, height: 1920, fps: 30, durationInFrames: end + 66, poster: end + 36, sound };
+};
+
+export const props = {
+  title: 'Ranking every editing trick',
+  labelOne: 'S',
+  tierOne: ['Auto captions'],
+  labelTwo: 'A',
+  tierTwo: ['Jump cuts', 'Zoom punch-ins'],
+  labelThree: 'B',
+  tierThree: ['Sound effects'],
+  labelFour: 'C',
+  tierFour: ['Star wipes', 'Lens flares'],
+  background: '#121216',
+  row: '#1E1E25',
+  ink: '#F5F5F7',
+  chip: '#30303A',
+  chipInk: '#F5F5F7',
+  labelInk: '#151515',
+  colorOne: '#FF7A7A',
+  colorTwo: '#FFB86B',
+  colorThree: '#FFE27A',
+  colorFour: '#9BE38A',
+};
+
+export const palettes = [
+  { background: '#121216', row: '#1E1E25', ink: '#F5F5F7', chip: '#30303A', chipInk: '#F5F5F7', labelInk: '#151515', colorOne: '#FF7A7A', colorTwo: '#FFB86B', colorThree: '#FFE27A', colorFour: '#9BE38A' },
+  { background: '#F4F1EC', row: '#FFFFFF', ink: '#1C1A17', chip: '#1C1A17', chipInk: '#FFFFFF', labelInk: '#FFFFFF', colorOne: '#C2185B', colorTwo: '#B4530A', colorThree: '#2E7D32', colorFour: '#1565C0' },
+  { background: '#0D1B2A', row: '#1B2A3D', ink: '#E0E6EE', chip: '#E0E6EE', chipInk: '#0D1B2A', labelInk: '#0D1B2A', colorOne: '#FFD166', colorTwo: '#06D6A0', colorThree: '#4CC9F0', colorFour: '#B8B8D1' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const tiers = tiersOf(p);
+  const { at, firsts, end } = plan(p);
+  const side = S.vary('side', [1, -1, 1])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8.4 : u * 6.2, 2, { font: 'Anton', weight: 400, upper: true });
+  const labelW = portrait ? u * 15 : u * 13;
+  const chipFs = portrait ? u * 5 : wide ? u * 3.8 : u * 3.6;
+  const labelFs = portrait ? u * 11 : u * 7.4;
+  const top = pop(f, end - TIER_GAP + 6, 'soft');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, gap: portrait ? u * 2.4 : u * 1.8 }}>
+        <View style={{ alignItems: 'center', marginBottom: u * 1.6, transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+          <Words text={p.title} size={titleSize} font="Anton" weight={400} upper color={p.ink} fx="drop" start={-10} stagger={3} align="center" spacing={u * 0.1} />
+        </View>
+        {tiers.map((t, i) => {
+          const enter = pop(f, -8 + i * 3, 'soft');
+          const glow = i === 0 ? top : 0;
+          return (
+            <View key={i} style={{ flex: 1, flexDirection: 'row', borderRadius: u * 1.8, backgroundColor: p.row, opacity: Math.min(1, enter * 1.5), transform: [{ translateX: (1 - enter) * -u * 14 }],
+              boxShadow: glow > 0.01 ? `0 0 ${u * 5 * glow}px ${t.color}` : undefined }}>
+              <View style={{ width: labelW, borderTopLeftRadius: u * 1.8, borderBottomLeftRadius: u * 1.8, backgroundColor: t.color, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: 'Anton', fontSize: labelFs, color: p.labelInk, transform: [{ scale: 1 + 0.12 * glow * (1 + Math.sin(f * 0.25)) * 0.5 }] }}>{t.label}</Text>
+              </View>
+              <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: u * 1.4, padding: u * 1.8 }}>
+                {t.list.map((name, j) => {
+                  const a = at[i][j];
+                  const s = pop(f, a, 'snappy');
+                  const fly = ease(f, a - 8, a + 2, 'out');
+                  // The arc: up from below, curving in from one side.
+                  const dx = (1 - fly) * u * 22 * side * (j % 2 ? -1 : 1);
+                  const dy = (1 - fly) * (1 - fly) * u * 70;
+                  return (
+                    <View key={j} style={{ backgroundColor: p.chip, borderRadius: u * 1.2, paddingHorizontal: u * 2, paddingVertical: u * 1.2, opacity: f < a - 8 ? 0 : Math.min(1, fly * 2),
+                      transform: [{ translateX: dx }, { translateY: dy }, { rotate: (1 - fly) * 18 * side }, { scale: 0.9 + 0.1 * s }] }}>
+                      <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: chipFs, color: p.chipInk }}>{name}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })}
+      </View>
+    </AbsoluteFill>
+  );
+}

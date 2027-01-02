@@ -41,7 +41,7 @@ export function SupportForm({ defaultEmail = "" }: { defaultEmail?: string }) {
     );
   }
 
-  const input = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] placeholder:text-muted outline-none focus:border-[var(--focus)]";
+  const input = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-base sm:text-[0.9375rem] placeholder:text-muted outline-none focus:border-[var(--focus)]";
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">

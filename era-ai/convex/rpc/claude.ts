@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { noteWaived, ownerUnlimited, paysNothing } from "../lib/entitlement";
 import {
   byokPlan, chargeInline, CLAUDE_MODELS, currentPlan, ensureDay, exportLimit, exportsToday, governorNow, governorState, isObject, jobJson, ledgerRow,
   lockMonth, lockWallet, moveCredits, OPUS, paymentBlocked, planTenths, putSetting, putTranscript, refuse, renderJson, setting, SONNET, transcriptMeta,
@@ -98,7 +99,7 @@ async function admit(ctx: MutationCtx, user: Doc<"users">, a: StartArgs) {
     const n = revisions.filter((r) => r.status !== "failed" && r.status !== "cancelled").length;
     charge = n < 2 ? 0 : 5; // 0.5 a change after the first two
   } else if (jobType === "export") {
-    if (!byok) {
+    if (!byok && !(await ownerUnlimited(ctx, user))) {
       const limit = exportLimit(await currentPlan(ctx, user._id));
       if ((await exportsToday(ctx, user._id, day)) >= limit) return refuse("daily_export_limit", "daily export limit reached", { limit });
     }
@@ -106,7 +107,9 @@ async function admit(ctx: MutationCtx, user: Doc<"users">, a: StartArgs) {
   } else {
     charge = 5;
   }
-  if (byok) charge = 0;
+  const unlimited = !byok && (await ownerUnlimited(ctx, user));
+  const price = byok ? 0 : charge;
+  if (byok || unlimited) charge = 0;
   if (balance < charge) return refuse("insufficient_credits", "not enough credits", { needed_tenths: charge, balance_tenths: balance });
 
   const now = nowIso();
@@ -120,6 +123,7 @@ async function admit(ctx: MutationCtx, user: Doc<"users">, a: StartArgs) {
     created_at: now, started_at: running ? now : null, finished_at: null, legacy_id: null,
   });
   if (charge > 0) balance = await moveCredits(ctx, user._id, "charge", -charge, { job_id: jobId }, "system", jobType);
+  if (unlimited) await noteWaived(ctx, user, jobType, price, jobId);
   if (running && !byok) {
     const m = (await ctx.db.get(month!._id))!;
     await ctx.db.patch("claude_spend_months", m._id, { reserved_micro: m.reserved_micro + estMicro, updated_at: now });
@@ -134,7 +138,7 @@ export const server_claude_start_job = internalMutation({
   args: startArgs,
   handler: async (ctx, a) => {
     const user = await requireUser(ctx, a.p_user_id);
-    if (await paymentBlocked(ctx, user._id)) {
+    if (!(await ownerUnlimited(ctx, user)) && (await paymentBlocked(ctx, user._id))) {
       const known = a.p_client_request_id != null
         && (await ctx.db.query("claude_jobs").withIndex("by_user_request", (q) => q.eq("user_id", user._id).eq("client_request_id", a.p_client_request_id!)).unique());
       if (!known) return refuse("payment_past_due", "your last plan payment did not go through");
@@ -218,6 +222,7 @@ export const server_claude_job = internalQuery({
     const job = await jobByRef(ctx, a.p_job_id);
     if (!job) return null;
     if (a.p_user_id != null) {
+      if (job.deleted_at) return null; // the customer deleted it
       const u = await userByRef(ctx, a.p_user_id);
       if (!u || u._id !== job.user_id) return null;
     }
@@ -230,13 +235,14 @@ export const server_claude_wallet = internalMutation({
   args: { p_user_id: S },
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
-    if (!u) return { balance_tenths: 0, plan_tenths: 0, plan: null, exports_today: 0, export_limit: exportLimit(null), byok: { allowed: false, saved: false, hint: null }, payment_blocked: false };
+    if (!u) return { balance_tenths: 0, unlimited: false, plan_tenths: 0, plan: null, exports_today: 0, export_limit: exportLimit(null), byok: { allowed: false, saved: false, hint: null }, payment_blocked: false };
     const plan = await currentPlan(ctx, u._id);
+    const unlimited = await ownerUnlimited(ctx, u);
     const w = await wallet(ctx, u._id);
     const k = await ctx.db.query("claude_byok_keys").withIndex("by_user", (q) => q.eq("user_id", u._id)).unique();
     return {
-      balance_tenths: w?.balance_tenths ?? 0, plan_tenths: w?.plan_tenths ?? 0, plan, exports_today: await exportsToday(ctx, u._id), export_limit: exportLimit(plan),
-      byok: { allowed: byokPlan(plan), saved: k !== null, hint: k?.hint ?? null }, payment_blocked: await paymentBlocked(ctx, u._id),
+      balance_tenths: w?.balance_tenths ?? 0, unlimited, plan_tenths: w?.plan_tenths ?? 0, plan, exports_today: await exportsToday(ctx, u._id), export_limit: exportLimit(plan),
+      byok: { allowed: byokPlan(plan), saved: k !== null, hint: k?.hint ?? null }, payment_blocked: !unlimited && (await paymentBlocked(ctx, u._id)),
     };
   },
 });
@@ -409,7 +415,7 @@ export const server_claude_thread = internalQuery({
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
     const ex = await jobByRef(ctx, a.p_export_id);
-    if (!u || !ex || ex.user_id !== u._id || ex.job_type !== "export") return null;
+    if (!u || !ex || ex.user_id !== u._id || ex.job_type !== "export" || ex.deleted_at) return null;
     const revisions = await ctx.db.query("claude_jobs").withIndex("by_parent_type", (q) => q.eq("parent_job_id", ex._id).eq("job_type", "revision")).take(1000);
     return [ex, ...revisions].sort((x, y) => (x.created_at < y.created_at ? -1 : x.created_at > y.created_at ? 1 : x._creationTime - y._creationTime)).map(jobJson);
   },
@@ -420,7 +426,12 @@ export const server_claude_chats = internalQuery({
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
     if (!u) return [];
-    const rows = await ctx.db.query("claude_jobs").withIndex("by_user_type_created", (q) => q.eq("user_id", u._id).eq("job_type", "export")).order("desc").take(clampLimit(a.p_limit, 50, 100));
+    const want = clampLimit(a.p_limit, 50, 100);
+    const rows: Doc<"claude_jobs">[] = [];
+    for await (const j of ctx.db.query("claude_jobs").withIndex("by_user_type_created", (q) => q.eq("user_id", u._id).eq("job_type", "export")).order("desc")) {
+      if (rows.length >= want) break;
+      if (!j.deleted_at) rows.push(j);
+    }
     return rows.map((j) => {
       const p = isObject(j.input) ? j.input.prompt : null;
       const prompt = p === null || p === undefined ? null : typeof p === "string" ? p : JSON.stringify(p);
@@ -490,10 +501,11 @@ export const server_create_project = internalMutation({
   },
   handler: async (ctx, a) => {
     const profile = await userByRef(ctx, a.p_user_id);
-    if (profile && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
+    if (profile && !(await ownerUnlimited(ctx, profile)) && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
     if (a.p_credits == null || a.p_credits < 0 || a.p_credits > 1000 || !Number.isInteger(a.p_credits)) fail("invalid credits", "22023");
     if (!profile) fail("no profile");
-    const charge = profile.unlimited ? 0 : a.p_credits;
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : a.p_credits;
     const w = await lockWallet(ctx, profile._id);
     let balance = w.balance_tenths;
     if (balance < charge) return { ok: false, error: "insufficient_credits", balance_tenths: balance, required_tenths: charge };
@@ -502,13 +514,14 @@ export const server_create_project = internalMutation({
     await ctx.db.insert("projects", {
       ref: a.p_ref, user_id: profile._id, mode: a.p_mode, title: a.p_title, prompt: a.p_prompt, look_id: a.p_look_id ?? null, aspect: a.p_aspect,
       duration_seconds: a.p_duration, brief: a.p_brief ?? null, files: a.p_files ?? [], credits: 0, credits_tenths: charge,
-      priority: Boolean(profile.priority || profile.unlimited), status: "queued", delivery_url: null, created_at: now, updated_at: now, deleted_at: null, legacy_id: null,
+      priority: Boolean(profile.priority || free), status: "queued", delivery_url: null, created_at: now, updated_at: now, deleted_at: null, legacy_id: null,
     });
     if (charge > 0) {
       balance = await chargeInline(ctx, w, charge);
       await ledgerRow(ctx, profile._id, "project", -charge, balance, { project_ref: a.p_ref }, "system", "studio project");
     }
-    return { ok: true, ref: a.p_ref, charged_tenths: charge, balance_tenths: profile.unlimited ? null : balance };
+    if (free) await noteWaived(ctx, profile, "project", a.p_credits, a.p_ref);
+    return { ok: true, ref: a.p_ref, charged_tenths: charge, balance_tenths: free ? null : balance };
   },
 });
 
@@ -549,7 +562,7 @@ export const server_claude_transcript_media = internalQuery({
   args: { p_job_id: S, p_token_hash: oS },
   handler: async (ctx, a) => {
     const job = await jobByRef(ctx, a.p_job_id);
-    if (!job || job.transcript_status !== "pending" || job.transcript_token_hash !== (a.p_token_hash ?? null)) return null;
+    if (!job || job.transcript_status !== "pending" || !a.p_token_hash || job.transcript_token_hash !== a.p_token_hash) return null;
     const media = isObject(job.input) && isObject(job.input.media) ? job.input.media : null;
     const key = media && media.key != null ? String(media.key) : null;
     return { user_id: await storageOwner(ctx, job.user_id, key), key };
@@ -561,7 +574,7 @@ export const server_claude_transcript_finish = internalMutation({
   args: { p_job_id: S, p_token_hash: oS, p_transcript: oA, p_text: oS, p_error: oS },
   handler: async (ctx, a) => {
     let job = await jobByRef(ctx, a.p_job_id);
-    if (!job || job.transcript_token_hash !== (a.p_token_hash ?? null)) return { ok: false, code: "not_found" };
+    if (!job || !a.p_token_hash || job.transcript_token_hash !== a.p_token_hash) return { ok: false, code: "not_found" };
     if (job.transcript_status !== "pending" || job.status !== "running") return { ok: false, code: "already_finished", job: jobJson(job) };
     if (a.p_transcript != null) {
       if (!isObject(a.p_transcript) || a.p_text == null || a.p_text.length > 400000) fail("invalid transcript", "22023");
@@ -716,7 +729,7 @@ export const server_claude_render_media = internalQuery({
   args: { p_render_id: S, p_token_hash: oS },
   handler: async (ctx, a) => {
     const r = await renderByRef(ctx, a.p_render_id);
-    if (!r || (r.status !== "queued" && r.status !== "rendering") || r.token_hash !== (a.p_token_hash ?? null) || r.media_key === null) return null;
+    if (!r || (r.status !== "queued" && r.status !== "rendering") || !a.p_token_hash || r.token_hash !== a.p_token_hash || r.media_key === null) return null;
     return { user_id: await storageOwner(ctx, r.user_id, r.media_key), key: r.media_key };
   },
 });
@@ -737,7 +750,7 @@ export const server_claude_render_finish = internalMutation({
   args: { p_render_id: S, p_token_hash: oS, p_ok: oB, p_mock: oB, p_output_key: oS, p_output_bytes: oN, p_duration: oN, p_error: oS },
   handler: async (ctx, a) => {
     let r = await renderByRef(ctx, a.p_render_id);
-    if (!r || r.token_hash !== (a.p_token_hash ?? null)) return { ok: false, code: "not_found" };
+    if (!r || !a.p_token_hash || r.token_hash !== a.p_token_hash) return { ok: false, code: "not_found" };
     if (r.status !== "queued" && r.status !== "rendering") return { ok: false, code: "already_finished" };
     const now = nowIso();
     if (a.p_ok) {

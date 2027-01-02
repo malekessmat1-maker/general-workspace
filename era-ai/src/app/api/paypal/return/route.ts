@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { notifyOps } from "@/lib/notify";
 import { capturePayPalOrder, paypalConfigured, recordPayPalPurchase } from "@/lib/paypal";
+import { requestOrigin } from "@/lib/site";
 
 /** PayPal sends the buyer back here after they approve: capture, credit, then show the thank-you page. */
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? url.origin;
+  const origin = requestOrigin(req);
   const orderId = url.searchParams.get("token") ?? "";
   if (!paypalConfigured() || !orderId) return NextResponse.redirect(`${origin}/pricing?checkout=cancelled`, 303);
   try {

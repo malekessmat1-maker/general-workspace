@@ -1,0 +1,86 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Typed, Cursor, Icon, Avatar, countAt, formatNum, pop, ease, drift } from 'rushes';
+
+// A waitlist sign-up in one breath: the address types itself in, the pointer presses the button, it turns
+// into a tick, and your place in line counts up beside the people already waiting.
+const TYPE = 10;
+const CLICK = 44;
+
+export const meta = {
+  title: 'Waitlist Signup', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 124,
+  sound: [[TYPE, 'typing|keys', 3], [CLICK, 'mouse-click|ui-click', 5], [CLICK + 6, 'ui-done|success|right', 6], [CLICK + 30, 'money-count|data|blip', 3], [CLICK + 62, 'sparkle|twinkle', 4]],
+};
+
+export const props = {
+  title: 'Be first in line',
+  sub: 'Early access opens in March.',
+  placeholder: 'Email address',
+  email: 'you@example.com',
+  button: 'Join the waitlist',
+  done: "You're on the list",
+  place: 2481,
+  placeLabel: 'Your place',
+  people: ['Ana K', 'Jon M', 'Tia S', 'Rob L'],
+  background: '#F5F3EE',
+  card: '#FFFFFF',
+  ink: '#1A1916',
+  muted: '#625E55',
+  accent: '#1F6F5C',
+  accentInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#F5F3EE', card: '#FFFFFF', ink: '#1A1916', muted: '#625E55', accent: '#1F6F5C', accentInk: '#FFFFFF' },
+  { background: '#0E0D14', card: '#1A1824', ink: '#F1EFF8', muted: '#A7A3B8', accent: '#E9C46A', accentInk: '#0E0D14' },
+  { background: '#EAF1FB', card: '#FFFFFF', ink: '#0D1B2E', muted: '#55647A', accent: '#2952CC', accentInk: '#FFFFFF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const people = items(p.people).slice(0, 5);
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 10 : u * 7.4, 2, { font: 'Fraunces', weight: 700 });
+  const fieldFs = portrait ? u * 4.6 : u * 3.8;
+  const cardW = wide ? Math.min(box.w * 0.6, u * 110) : box.w;
+  const okay = pop(f, CLICK + 4, 'bouncy');
+  const count = countAt(f, Number(p.place) || 0, { start: CLICK + 26, dur: 34, easing: 'expo' });
+  const press = f >= CLICK - 2 && f < CLICK + 6 ? 1 - Math.abs(f - CLICK) / 6 : 0;
+  const ring = f >= CLICK && f < CLICK + 16 ? (f - CLICK) / 16 : 0;
+  const rest = S.vary('rest', [0.86, 0.9, 0.82])!;
+  // Where the button sits, so the pointer can press it near its end, clear of the words.
+  const cardX = box.x + (box.w - cardW) / 2;
+  const cardY = box.y + titleSize * 2.4 + u * 12;
+  const btnY = cardY + u * 3.4 + fieldFs * 2.6 + u * 2.4;
+  const target = { x: cardX + u * 3.4 + (cardW - u * 6.8) * rest + u * 2, y: btnY + fieldFs * 1.2 };
+  const k = ease(f, 22, CLICK - 2, 'inOut');
+  const away = ease(f, CLICK + 16, CLICK + 40, 'inOut');
+  const cx = box.x + box.w + (target.x - box.x - box.w) * k + u * 30 * away, cy = box.y + box.h * 0.92 + (target.y - box.y - box.h * 0.92) * k + u * 20 * away;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', gap: u * 2, transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+        <Words text={p.title} size={titleSize} font="Fraunces" weight={700} color={p.ink} fx="rise" start={-10} stagger={3} align="center" />
+        <Text style={{ fontFamily: 'DM Sans', fontWeight: 500, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.muted, opacity: ease(f, 0, 12) }}>{p.sub}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: cardX, top: cardY, width: cardW, backgroundColor: p.card, borderRadius: u * 3, padding: u * 3.4, gap: u * 2.4, boxShadow: `0 ${u}px ${u * 4}px rgba(0,0,0,0.1)`, opacity: Math.min(1, pop(f, -8, 'soft') * 1.5) }}>
+        <View style={{ borderWidth: u * 0.4, borderColor: f >= TYPE && f < CLICK ? p.accent : 'rgba(127,127,127,0.35)', borderRadius: u * 1.6, paddingHorizontal: u * 2.4, height: fieldFs * 2.6, justifyContent: 'center' }}>
+          {f < TYPE ? <Text style={{ fontFamily: 'DM Sans', fontWeight: 500, fontSize: fieldFs, color: p.muted }}>{p.placeholder}</Text> : <Typed text={p.email} start={TYPE} cps={16} caret={f < CLICK} caretColor={p.accent} style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: fieldFs, color: p.ink }} />}
+        </View>
+        <View style={{ height: fieldFs * 2.4, borderRadius: u * 1.6, backgroundColor: p.accent, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: u * 1.4, transform: [{ scale: 1 - press * 0.04 }] }}>
+          {f >= CLICK + 4 ? <Icon name="check" size={fieldFs * 1.2} color={p.accentInk} weight={3} progress={ease(f, CLICK + 4, CLICK + 12)} /> : null}
+          <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: fieldFs, color: p.accentInk, transform: [{ scale: f >= CLICK + 4 ? 0.9 + 0.1 * okay : 1 }] }}>{f >= CLICK + 4 ? p.done : p.button}</Text>
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: btnY + fieldFs * 2.4 + u * 12, alignItems: 'center', gap: u * 2.4, opacity: ease(f, CLICK + 20, CLICK + 30) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2 }}>
+          <View style={{ flexDirection: 'row' }}>
+            {people.map((n, i) => <Avatar key={i} name={n} size={portrait ? u * 11 : u * 9} color={[p.accent, p.ink, p.muted, p.accent, p.ink][i % 5]} ink={p.card} ring={p.background} style={{ marginLeft: i ? -u * 2.6 : 0 }} />)}
+          </View>
+          <View>
+            <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: portrait ? u * 3.8 : u * 3.2, color: p.muted }}>{p.placeLabel}</Text>
+            <Text style={{ fontFamily: 'Fraunces', fontWeight: 700, fontSize: portrait ? u * 9 : u * 7, lineHeight: 1.05, color: p.ink }}>{'#' + formatNum(count, 0)}</Text>
+          </View>
+        </View>
+      </View>
+      {f < CLICK + 40 ? <Cursor x={cx} y={cy} size={portrait ? u * 6 : u * 4.6} press={press} ring={ring} color={p.card} edge={p.ink} ring2={p.accent} /> : null}
+    </AbsoluteFill>
+  );
+}

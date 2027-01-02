@@ -1,5 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { stopSandbox } from "@/lib/claude/sandbox";
+import { getBoxLauncher } from "@/lib/box";
 import { getClaudeService } from "@/lib/claude/server";
 import { callbackSchema } from "@/lib/claude/transcript";
 import { jsonError, readJson } from "@/lib/http";
@@ -26,6 +26,6 @@ export async function POST(req: Request, ctx: RouteContext<"/api/claude/transcri
   const body = parsed.success ? parsed.data : { ok: false as const, error: "The transcript wasn't in the expected format." };
   const done = await service.completeTranscript(jobId, token, body);
   if (!done) return jsonError(404, "Not found.");
-  after(() => stopSandbox(done.sandbox));
+  after(() => getBoxLauncher().stop(done.sandbox));
   return NextResponse.json({ ok: true, status: done.job.status });
 }

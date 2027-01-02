@@ -54,8 +54,9 @@ export function SiteHeader() {
                 <Link
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
+                  title={item.hint}
                   className={cn(
-                    "group flex items-baseline gap-2 rounded-full px-4 py-2.5 text-[0.9375rem] transition-colors",
+                    "group flex items-baseline gap-2 rounded-full px-3 py-2.5 text-[0.9375rem] transition-colors xl:px-4",
                     isActive(item.href) ? "text-ink" : "text-muted hover:text-ink",
                   )}
                 >
@@ -104,16 +105,26 @@ export function SiteHeader() {
             <X className="size-5" aria-hidden />
           </button>
         </div>
-        <nav aria-label="Mobile" className="container-era flex flex-1 flex-col justify-between pb-10 pt-6">
+        <nav aria-label="Mobile" className="container-era flex flex-1 flex-col justify-between gap-8 overflow-y-auto pb-10 pt-4">
           <ul className="border-t border-line">
-            {[{ href: "/", label: "Home" }, ...primaryNav, { href: "/projects", label: "My projects" }, { href: "/settings", label: "Settings" }].map((item, i) => (
+            {primaryNav.map((item, i) => (
               <li key={item.href} className="border-b border-line">
-                <Link href={item.href} className="flex items-baseline justify-between py-5">
-                  <span className="t-h2">{item.label}</span>
-                  <span className="font-mono text-xs text-accent-ink">0{i}</span>
+                <Link href={item.href} aria-current={isActive(item.href) ? "page" : undefined} className="flex items-baseline justify-between gap-4 py-4">
+                  <span className="min-w-0">
+                    <span className="t-h3 block">{item.label}</span>
+                    <span className="mt-0.5 block text-sm text-muted">{item.hint}</span>
+                  </span>
+                  <span className="font-mono text-xs text-accent-ink">0{i + 1}</span>
                 </Link>
               </li>
             ))}
+            <li className="flex flex-wrap gap-x-5 gap-y-2 py-4 text-sm text-ink-2">
+              {[{ href: "/", label: "Home" }, { href: "/projects", label: "My projects" }, { href: "/creators", label: "My DNA" }, { href: "/settings", label: "Settings" }].map((l) => (
+                <Link key={l.href} href={l.href} className="underline-offset-4 hover:underline">
+                  {l.label}
+                </Link>
+              ))}
+            </li>
           </ul>
           <div className="flex flex-col gap-3">
             <ButtonLink href="/create" size="lg" arrow>

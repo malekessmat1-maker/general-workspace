@@ -28,6 +28,8 @@ export type GenJob = {
   result: Record<string, unknown> | null;
   error: string | null;
   progress: number | null;
+  /** Read from Epoch, not stored: a deploy interrupted the job once and it picked up where it stopped. */
+  resumed?: boolean;
   created_at: string;
   updated_at: string;
   finished_at: string | null;
@@ -139,13 +141,13 @@ export function createEpochGen(deps: GenDeps) {
           if (e.state === "succeeded") return (await deps.store.finish(job.id, "succeeded", { export_id: e.id }, null)) ?? job;
           if (e.state === "failed" || e.state === "cancelled") return (await deps.store.finish(job.id, "failed", null, (e.error ?? "The export failed.").slice(0, 500))) ?? job;
           await deps.store.progress(job.id, e.progress ?? null);
-          return { ...job, progress: e.progress ?? job.progress };
+          return { ...job, progress: e.progress ?? job.progress, resumed: e.resumed === true };
         }
         const j = await deps.client.job(job.user_id, job.epoch_job_id);
         if (j.state === "succeeded") return (await deps.store.finish(job.id, "succeeded", j.result ?? null, null)) ?? job;
         if (j.state === "failed" || j.state === "cancelled") return (await deps.store.finish(job.id, "failed", null, (j.error ?? "Era's engine couldn't finish this.").slice(0, 500))) ?? job;
         await deps.store.progress(job.id, j.progress ?? null);
-        return { ...job, progress: j.progress ?? job.progress };
+        return { ...job, progress: j.progress ?? job.progress, resumed: j.resumed === true };
       } catch (err) {
         if (err instanceof EpochError && err.status === 404) {
           return (await deps.store.finish(job.id, "failed", null, "Era's engine lost this job. Your credits were returned.").catch(() => null)) ?? job;
@@ -166,6 +168,8 @@ export function publicGenJob(j: GenJob) {
     kind: j.kind,
     status: j.status,
     progress: j.progress,
+    /** The engine restarted mid-job and is carrying on: the UI says "Resuming…" instead of showing an error. */
+    resumed: j.resumed === true && !isTerminal(j.status),
     sourceJobId: j.source_job_id,
     voiceId: j.voice_id,
     language: typeof j.params.language === "string" ? j.params.language : null,

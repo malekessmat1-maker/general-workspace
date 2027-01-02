@@ -14,7 +14,11 @@ export type ExtraFootageItem = {
   file: File;
   name: string;
   durationSec?: number;
+  /** Where it's stored once uploaded: the customer's own b-roll (uploads/…) or an AI clip Era made (results/…). */
   uploadedKey?: string;
+  /** The customer's own b-roll while it uploads (0–1). */
+  progress?: number;
+  error?: string;
 };
 
 export type ReferenceVideoAnalysis = {
@@ -25,7 +29,28 @@ export type ReferenceVideoAnalysis = {
   pace: "steady" | "fast" | "aggressive";
   frames: string[];
   summary: string;
+  /** The file itself, in this browser (uploaded as the job's style reference; never sent in the JSON). */
+  file?: File;
+  /** Where it's stored once uploaded (uploads/<uid>/refs/videos/…). */
+  uploadedKey?: string;
+  /** Upload progress (0–1) while it uploads. */
+  progress?: number;
+  error?: string;
 };
+
+/** The job body's `reference` (lib/claude/reference.ts): the stored file and the browser's quick analysis. */
+export function referenceForJob(ref: ReferenceVideoAnalysis | null | undefined) {
+  if (!ref?.uploadedKey) return null;
+  return {
+    key: ref.uploadedKey,
+    name: ref.fileName.slice(0, 255) || "reference.mp4",
+    ...(ref.durationSec > 0 ? { duration: ref.durationSec } : {}),
+    analysis: { cuts: ref.cuts.slice(0, 60), avgShotSec: ref.avgShotSec, pace: ref.pace, summary: ref.summary.slice(0, 2_000) },
+  };
+}
+
+/** The reference is still uploading (the send waits for it) or failed. */
+export const referencePending = (ref: ReferenceVideoAnalysis | null | undefined) => Boolean(ref?.file && !ref.uploadedKey && !ref.error);
 
 export type PendingChatHandoff = {
   prompt?: string;
@@ -201,6 +226,7 @@ export async function analyzeReferenceVideo(file: File, maxFrames = 5): Promise<
 
         cleanup();
         resolve({
+          file,
           fileName: file.name,
           durationSec: Number(duration.toFixed(2)),
           cuts,

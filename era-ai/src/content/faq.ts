@@ -1,6 +1,7 @@
 import { formatUsd, priority } from "./pricing";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 import { MAX_FILES_PER_PROJECT } from "@/lib/storage/config";
+import { RENDER_RETENTION_HOURS } from "@/lib/render/status";
 
 /** CLIENT-APPROVAL: review every answer before launch. */
 export const faqs: readonly { q: string; a: string }[] = [
@@ -23,6 +24,10 @@ export const faqs: readonly { q: string; a: string }[] = [
   {
     q: "What does Priority actually change?",
     a: `${priority.detail} It costs ${formatUsd(priority.priceCents)}, once, and applies to every project on your account.`,
+  },
+  {
+    q: "How long do you keep my footage and videos?",
+    a: `Your uploaded footage, transcripts and plans stay private to your account until you delete the chat or project, or close your account (closed accounts are deleted within 30 days). Rendered video files are deleted automatically ${RENDER_RETENTION_HOURS} hours after the render finishes, so download yours in that time — you can render the same edit again at no extra cost.`,
   },
   {
     q: "Is this a subscription?",

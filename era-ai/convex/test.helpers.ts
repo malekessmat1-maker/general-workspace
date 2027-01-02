@@ -40,6 +40,12 @@ export async function idOf(t: T, uuid: string): Promise<Id<"users">> {
   return t.run(async (ctx) => (await ctx.db.query("users").withIndex("by_legacy_id", (q) => q.eq("legacy_id", uuid)).unique())!._id);
 }
 
+/** The browser of a signed-in customer: a sign-in key is only good together with the session it was made for. */
+export async function signedInAs(t: T, id: Id<"users">) {
+  const session = await t.run((ctx) => ctx.db.insert("authSessions", { userId: id, expirationTime: Date.now() + 3_600_000 }));
+  return t.withIdentity({ subject: `${id}|${session}`, issuer: "https://test.convex.site" });
+}
+
 /** Sets the monthly ceiling (USD) the governor works from. */
 export async function ceiling(t: T, usd: number) {
   await rpc(t)("server_claude_admin_set_ceiling", { p_value: usd, p_actor: "ops@example.test" });

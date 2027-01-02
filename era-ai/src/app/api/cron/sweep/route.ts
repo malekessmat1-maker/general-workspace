@@ -4,7 +4,8 @@ import { billingSweep } from "@/lib/billing/server";
 import { getClaudeService } from "@/lib/claude/server";
 import { notInstalled } from "@/lib/claude/supabase-store";
 import { cronAuthorized } from "@/lib/cron-auth";
-import { stopRenderSandbox } from "@/lib/render/sandbox";
+import { getBoxLauncher } from "@/lib/box";
+import { storageFor } from "@/lib/storage";
 import { renderRpc } from "@/lib/render/server";
 import { renderNotInstalled, sweepRenders } from "@/lib/render/supabase-store";
 
@@ -38,11 +39,10 @@ export async function GET(req: Request) {
   try {
     const swept = await sweepRenders(renderRpc);
     const keys = swept.expired.flatMap((e) => (e.key ? [e.key] : []));
-    if (keys.length && process.env.BLOB_READ_WRITE_TOKEN) {
-      const { del } = await import("@vercel/blob");
-      await del(keys);
-    }
-    await Promise.all(swept.stuck.map((s) => stopRenderSandbox(s.sandbox)));
+    // Renders live in Vercel Blob (vercel driver) or R2/S3 (docker driver): ask every backend that may hold them.
+    if (keys.length) await Promise.all(storageFor().map((d) => d.remove(keys).catch((err) => console.error(`[cron/sweep] ${d.name} delete failed:`, (err as Error).message))));
+    const box = getBoxLauncher();
+    await Promise.all(swept.stuck.map((s) => box.stop(s.sandbox)));
     out.renders = { expired: swept.expired.length, deleted: keys.length, stuck: swept.stuck.length };
   } catch (err) {
     if (renderNotInstalled(err)) out.renders = { skipped: "render tables not installed" };

@@ -17,27 +17,41 @@ export type PendingChat = {
   sfxPack?: string;
   customSfxName?: string | null;
   uploadedMedia?: { key: string; name: string } | null;
+  /** More main clips already uploaded (after `uploadedMedia`, in order): edited with it into one video. */
+  moreMedia?: { key: string; name: string }[];
   photos?: PhotoItem[];
   extraFootage?: ExtraFootageItem[];
   referenceAnalysis?: ReferenceVideoAnalysis | null;
   mainVideoFile?: File | null;
+  /** A style picked from Era's engine's style library (only offered when its `editing` feature is on). */
+  epochStyle?: { id: string; name: string } | null;
+  /**
+   * The customer already pressed send: the chat sends it on arrival. Kept in memory only (same-tab navigation), so a
+   * draft that comes back after a sign-up or a reload waits in the box instead of starting (and charging) by itself.
+   */
+  autoSend?: boolean;
 };
 
 const KEY = "era.chat.pending.v1";
 const TTL_MS = 60 * 60 * 1000;
-let memoryFiles: { mainVideoFile?: File | null; extraFootage?: ExtraFootageItem[]; photos?: PhotoItem[] } | null = null;
+let memoryFiles: { mainVideoFile?: File | null; extraFootage?: ExtraFootageItem[]; photos?: PhotoItem[]; autoSend?: boolean; referenceFile?: File } | null = null;
 
 export function savePendingChat(p: PendingChat) {
   memoryFiles = {
     mainVideoFile: p.mainVideoFile ?? null,
     extraFootage: p.extraFootage,
     photos: p.photos,
+    autoSend: p.autoSend,
+    // The style reference's file stays in memory (same tab) so the chat can upload it; its analysis is serialised.
+    referenceFile: p.referenceAnalysis?.file,
   };
   try {
     const serializable: PendingChat = {
       ...p,
       mainVideoFile: undefined,
       extraFootage: undefined,
+      autoSend: undefined,
+      referenceAnalysis: p.referenceAnalysis ? { ...p.referenceAnalysis, file: undefined } : p.referenceAnalysis,
     };
     localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), p: serializable }));
   } catch {}
@@ -62,6 +76,8 @@ export function takePendingChat(): PendingChat | null {
       mainVideoFile: mem?.mainVideoFile ?? null,
       extraFootage: mem?.extraFootage ?? p.extraFootage,
       photos: mem?.photos ?? p.photos,
+      autoSend: mem?.autoSend === true,
+      referenceAnalysis: p.referenceAnalysis ? { ...p.referenceAnalysis, ...(mem?.referenceFile ? { file: mem.referenceFile } : {}) } : p.referenceAnalysis,
     };
   } catch {
     return null;

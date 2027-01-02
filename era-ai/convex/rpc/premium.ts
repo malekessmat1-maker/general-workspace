@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { noteWaived, paysNothing } from "../lib/entitlement";
 import { chargeInline, lockWallet, paymentBlocked } from "../lib/claude";
 import { byRef, dayStart, fail, fromMicro, left, monthOf, nowIso, oN, oS, ownerKey, rowJson, S, toMicro, userByRef, utcDay } from "../lib/util";
-import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, isShotTier, shotTenths, validDuration } from "../../src/lib/premium/tiers.ts";
+import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, composeShotPrompt, isShotPreset, isShotTemplate, isShotTier, shotTenths, validDuration } from "../../src/lib/premium/tiers.ts";
 
 /**
  * Premium AI video shots (src/lib/premium/*). Mirrors the Epoch jobs (rpc/epoch.ts): the charge and the row are one
@@ -32,7 +33,7 @@ const capOk = (x: number | null | undefined): x is number => typeof x === "numbe
 export const server_premium_start = internalMutation({
   args: {
     p_user_id: S, p_tier: S, p_model: S, p_prompt: S, p_image_key: oS, p_aspect: S, p_duration_s: v.number(), p_cost_usd: v.number(),
-    p_daily_cap_usd: v.number(), p_monthly_cap_usd: v.number(), p_client_request_id: oS,
+    p_daily_cap_usd: v.number(), p_monthly_cap_usd: v.number(), p_client_request_id: oS, p_preset: oS, p_template: oS,
   },
   handler: async (ctx, a) => {
     if (!isShotTier(a.p_tier)) fail("invalid tier", "22023");
@@ -42,6 +43,12 @@ export const server_premium_start = internalMutation({
     if (a.p_model.length < 1 || a.p_model.length > 120) fail("invalid model", "22023");
     const prompt = a.p_prompt.trim();
     if (prompt.length < 1 || prompt.length > MAX_SHOT_PROMPT_CHARS) fail("invalid prompt", "22023");
+    // camera move and template: ids from the same lists as the UI; they never change the price
+    const preset = a.p_preset ?? null;
+    const template = a.p_template ?? null;
+    if (preset !== null && !isShotPreset(preset)) fail("invalid preset", "22023");
+    if (template !== null && !isShotTemplate(template)) fail("invalid template", "22023");
+    if (composeShotPrompt(prompt, preset).length > MAX_SHOT_PROMPT_CHARS) fail("invalid prompt", "22023");
     if (!Number.isFinite(a.p_cost_usd) || a.p_cost_usd < 0 || a.p_cost_usd > 100) fail("invalid cost", "22023");
     if (!capOk(a.p_daily_cap_usd) || !capOk(a.p_monthly_cap_usd)) fail("invalid spend caps", "22023");
     if (a.p_client_request_id != null && !REQUEST_ID.test(a.p_client_request_id)) fail("invalid request id", "23514");
@@ -58,7 +65,9 @@ export const server_premium_start = internalMutation({
       if (image.includes("..") || image.length > 400 || !(image.startsWith(`uploads/${own}/`) || image.startsWith(`results/${own}/`))) fail("invalid image", "22023");
     }
 
-    const charge = profile.unlimited ? 0 : shotTenths(tier.id, a.p_duration_s);
+    const price = shotTenths(tier.id, a.p_duration_s);
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : price;
     if (charge > 0 && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
 
     const recent = await ctx.db.query("premium_shots").withIndex("by_user_created", (q) => q.eq("user_id", profile._id)).order("desc").take(50);
@@ -77,7 +86,7 @@ export const server_premium_start = internalMutation({
 
     const now = nowIso();
     const id = await ctx.db.insert("premium_shots", {
-      user_id: profile._id, tier: tier.id, model: a.p_model, prompt, image_key: image, aspect: a.p_aspect, duration_s: a.p_duration_s, audio: tier.audio,
+      user_id: profile._id, tier: tier.id, model: a.p_model, prompt, image_key: image, preset, template, aspect: a.p_aspect, duration_s: a.p_duration_s, audio: tier.audio,
       status: "preparing", provider_request_id: null, status_url: null, response_url: null, credits_tenths: charge, cost_micro: cost, refunded: false,
       result_key: null, result_bytes: null, error: null, client_request_id: a.p_client_request_id ?? null, created_at: now, updated_at: now, finished_at: null,
     });
@@ -87,10 +96,11 @@ export const server_premium_start = internalMutation({
       after = await chargeInline(ctx, w, charge);
       await ctx.db.insert("claude_credit_ledger", {
         user_id: profile._id, entry: "shot", delta_tenths: -charge, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
-        epoch_job_id: null, shot_id: id, actor: "system", reason: `AI video shot (${tier.label}, ${a.p_duration_s} s)`, created_at: now, legacy_id: null,
+        epoch_job_id: null, shot_id: id, plan_part_tenths: Math.min(w.plan_tenths, charge), actor: "system", reason: `AI video shot (${tier.label}, ${a.p_duration_s} s)`, created_at: now, legacy_id: null,
       });
     }
-    return { ok: true, shot: rowJson((await ctx.db.get(id))!), balance_tenths: profile.unlimited ? null : (after ?? w.balance_tenths) };
+    if (free) await noteWaived(ctx, profile, "shot", price, id);
+    return { ok: true, shot: rowJson((await ctx.db.get(id))!), balance_tenths: free ? null : (after ?? w.balance_tenths) };
   },
 });
 
@@ -127,7 +137,7 @@ export const server_premium_touch = internalMutation({
   },
 });
 
-/** Finishes a shot once; a failed shot's charge is refunded once (plan credits first), like epoch_gen_finish. */
+/** Finishes a shot once; a failed shot's charge is refunded once (in the kind of credits it was paid with), like epoch_gen_finish. */
 async function finish(ctx: MutationCtx, id: Id<"premium_shots">, status: "succeeded" | "failed", resultKey: string | null, resultBytes: number | null, error: string | null) {
   let shot = await ctx.db.get(id);
   if (!shot) return null;
@@ -144,10 +154,11 @@ async function finish(ctx: MutationCtx, id: Id<"premium_shots">, status: "succee
   });
   shot = (await ctx.db.get(id))!;
   const ledger = (entry: "shot" | "shot_refund") => ctx.db.query("claude_credit_ledger").withIndex("by_shot_entry", (q) => q.eq("shot_id", id).eq("entry", entry)).first();
-  if (status === "failed" && shot.credits_tenths > 0 && !shot.refunded && (await ledger("shot")) && !(await ledger("shot_refund"))) {
+  const paid = await ledger("shot");
+  if (status === "failed" && shot.credits_tenths > 0 && !shot.refunded && paid && !(await ledger("shot_refund"))) {
     const w = await lockWallet(ctx, shot.user_id);
     const after = w.balance_tenths + shot.credits_tenths;
-    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + shot.credits_tenths, after), updated_at: now });
+    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + (paid.plan_part_tenths ?? shot.credits_tenths), after), updated_at: now });
     await ctx.db.insert("claude_credit_ledger", {
       user_id: shot.user_id, entry: "shot_refund", delta_tenths: shot.credits_tenths, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
       epoch_job_id: null, shot_id: id, actor: "system", reason: "AI video shot failed", created_at: now, legacy_id: null,

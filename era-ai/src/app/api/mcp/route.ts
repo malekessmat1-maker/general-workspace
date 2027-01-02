@@ -1,240 +1,123 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { looks } from "@/content/looks";
-import { motionCategories, stylesIn } from "@/content/motionLibrary";
-import { API_LOCKED_MESSAGE, apiUser, corsHeaders, origin, preflight } from "@/lib/api-auth";
+import {
+  API_LOCKED_MESSAGE,
+  apiUser,
+  corsHeaders,
+  origin,
+  preflight,
+} from "@/lib/api-auth";
 import { apiFeatureAllowed } from "@/lib/plan-access";
 import { mcpEnabled } from "@/lib/api-keys";
-import { CREDIT_TENTHS, DISPLAY_CREDITS_PER_CREDIT, FREE_REVISIONS_PER_EXPORT, displayCredits, formatCredits } from "@/lib/claude/credits";
-import { JOB_KINDS } from "@/lib/claude/models";
 import { limit } from "@/lib/http";
-import { apiAccount, apiCreateVideo, apiGetVideo, apiListProjects, apiReviseVideo } from "@/lib/claude/public-api";
+import {
+  badVersionHeader,
+  handleMessage,
+  rpcError,
+  toolResult,
+  wwwAuthenticate,
+  type McpReply,
+} from "@/lib/mcp/protocol";
+import { MCP_INSTRUCTIONS, TOOLS, runTool } from "@/lib/mcp/tools";
 
 /**
- * Era AI MCP server — stateless Streamable HTTP (JSON-RPC 2.0 over POST).
- * Works with Claude, ChatGPT, Cursor, VS Code, Windsurf and any MCP client.
- * Auth: OAuth 2.1 ("Sign in with Era", discovered via WWW-Authenticate) or an
- * API key sent as `Authorization: Bearer era_sk_…`.
- * Spec: https://modelcontextprotocol.io/specification/2025-06-18
+ * Era AI MCP server — Streamable HTTP (JSON-RPC 2.0 over POST, one JSON answer per request; no server stream).
+ * Works with Claude (web, desktop, Code), ChatGPT (developer mode / apps), Cursor, VS Code, Windsurf, n8n and any MCP
+ * client. Auth: OAuth 2.1 sign-in (discovered from the 401's WWW-Authenticate: RFC 9728 → RFC 8414, dynamic client
+ * registration, PKCE) or an API key sent as `Authorization: Bearer era_sk_…`.
+ * Specs: https://modelcontextprotocol.io/specification (2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05).
  */
 
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+export const maxDuration = 300;
 
-type RpcRequest = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
-
-const hexColor = { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
-/** Credits as the Era website shows them (display credits); the `credits` fields keep the older unit for existing clients. */
-const CR = (tenths: number) => displayCredits(tenths);
-
-const tools = [
-  {
-    name: "get_account",
-    title: "Account",
-    description: `Show the connected Era AI account: credit balance and today's exports. display_credits is the balance as the Era website shows it; credits is the older unit (1 = ${DISPLAY_CREDITS_PER_CREDIT} display credits).`,
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-  },
-  {
-    name: "list_looks",
-    title: "Looks",
-    description: "List Era's visual looks (ids, names, what they suit). Optional input for create_video.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-  },
-  {
-    name: "list_motion_styles",
-    title: "Motion styles",
-    description: "List motion styles, optionally for one category (e.g. youtubers, ads, tech, finance). Optional input for create_video.",
-    inputSchema: { type: "object", properties: { category: { type: "string", enum: motionCategories.map((c) => c.id) } }, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-  },
-  {
-    name: "estimate_credits",
-    title: "Estimate credits",
-    description: "Credits an edit will cost before you create it. Quote display_credits to people: it matches the Era website.",
-    inputSchema: {
-      type: "object",
-      properties: { style: { type: "string", enum: [...JOB_KINDS], default: "other" } },
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: true },
-  },
-  {
-    name: "create_video",
-    title: "Create an edit",
-    description:
-      `Ask VIVI, Era AI's editor, to plan an edit from a prompt: cuts, captions and motion. Spends ${CR(CREDIT_TENTHS.export)} credits, or ${CR(CREDIT_TENTHS.opusExport)} for hybrid and full_motion longer than 30 seconds (display_credits on the job). Returns the job; if status is 'queued' or 'running', poll get_video every ~10 seconds. When it has succeeded, the plan is in 'plan'. Rendering the plan into a video file is coming soon (rendering: 'coming_soon').`,
-    inputSchema: {
-      type: "object",
-      properties: {
-        prompt: { type: "string", minLength: 1, maxLength: 20000, description: "What the edit is: topic, tone, structure, script." },
-        style: { type: "string", enum: [...JOB_KINDS], default: "other", description: "caption_only = captions on footage; hybrid = footage plus motion graphics; full_motion = fully animated; other = any other edit." },
-        aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1", "4:5"], default: "9:16" },
-        transcript: { type: "string", maxLength: 200000, description: "Optional transcript with times, e.g. '0.00 Today I want to…'." },
-        look_id: { type: "string", enum: looks.map((l) => l.id), description: "Optional, from list_looks." },
-        motion_style_id: { type: "string", description: "Optional, from list_motion_styles." },
-        colors: { type: "object", properties: { primary: hexColor, secondary: hexColor, accent: hexColor }, required: ["primary"], additionalProperties: false, description: "Optional brand colours." },
-        duration_seconds: { type: "number", exclusiveMinimum: 0, maximum: 36000, description: `Length of the video in seconds. hybrid and full_motion longer than 30 seconds cost ${CR(CREDIT_TENTHS.opusExport)} credits.` },
-        focus: { type: "string", enum: ["captions", "cuts", "reframe"], description: "Optional: only captions, cuts or a reframe (fastest model)." },
-        request_id: { type: "string", description: "Optional idempotency key (8–80 letters, digits, - or _): repeating it returns the same job instead of a second one." },
-      },
-      required: ["prompt"],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  },
-  {
-    name: "get_video",
-    title: "Edit status",
-    description: "Status of an edit or revision by id, with its plan once it has succeeded.",
-    inputSchema: { type: "object", properties: { video_id: { type: "string" } }, required: ["video_id"], additionalProperties: false },
-    annotations: { readOnlyHint: true },
-  },
-  {
-    name: "request_changes",
-    title: "Request changes",
-    description: `Ask for changes to an edit's latest plan, in plain words. The first ${FREE_REVISIONS_PER_EXPORT} changes per edit are free, then ${CR(CREDIT_TENTHS.revision)} credits each. Returns the revision job.`,
-    inputSchema: {
-      type: "object",
-      properties: { video_id: { type: "string" }, change: { type: "string", minLength: 1, maxLength: 20000 }, request_id: { type: "string" } },
-      required: ["video_id", "change"],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false },
-  },
-  {
-    name: "list_projects",
-    title: "Edits",
-    description: "The account's recent edits, newest first.",
-    inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50, default: 10 } }, additionalProperties: false },
-    annotations: { readOnlyHint: true },
-  },
-];
-
-const text = (value: unknown, isError = false) => ({
-  content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
-  ...(typeof value === "object" && value !== null && !isError ? { structuredContent: value } : {}),
-  ...(isError ? { isError: true } : {}),
-});
-
-async function callTool(userId: string, name: string, args: Record<string, unknown>) {
-  switch (name) {
-    case "get_account": {
-      const a = await apiAccount(userId);
-      return a ? text(a) : text("Your credits can't be read right now.", true);
-    }
-    case "list_looks":
-      return text({ looks: looks.map(({ id, name, vibe, bestFor }) => ({ id, name, vibe, best_for: bestFor })) });
-    case "list_motion_styles": {
-      const cats = args.category ? motionCategories.filter((c) => c.id === args.category) : motionCategories;
-      return text({ categories: cats.map((c) => ({ id: c.id, name: c.name, styles: stylesIn(c.id).map((s) => ({ id: s.id, name: s.name, vibe: s.vibe })) })) });
-    }
-    case "estimate_credits": {
-      const style = (JOB_KINDS as readonly string[]).includes(String(args.style)) ? String(args.style) : "other";
-      const opus = style === "hybrid" || style === "full_motion";
-      const tenths = opus ? CREDIT_TENTHS.opusExport : CREDIT_TENTHS.export;
-      return text({
-        style,
-        display_credits: CR(tenths),
-        revisions: `first ${FREE_REVISIONS_PER_EXPORT} free, then ${CR(CREDIT_TENTHS.revision)} credits each`,
-        // Older unit, unchanged for existing clients (1 = 40 display credits).
-        credits: formatCredits(tenths),
+const reply = (r: McpReply, extra: Record<string, string> = {}) =>
+  r.body === null
+    ? new NextResponse(null, {
+        status: r.status,
+        headers: { ...corsHeaders, ...r.headers, ...extra },
+      })
+    : NextResponse.json(r.body, {
+        status: r.status,
+        headers: {
+          ...corsHeaders,
+          "Cache-Control": "no-store",
+          ...r.headers,
+          ...extra,
+        },
       });
-    }
-    case "create_video": {
-      const r = await apiCreateVideo(userId, args);
-      return r.ok ? text(r.data) : text(r.message, true);
-    }
-    case "get_video": {
-      const r = await apiGetVideo(userId, String(args.video_id ?? ""));
-      return r.ok ? text(r.data) : text(r.message, true);
-    }
-    case "request_changes": {
-      const r = await apiReviseVideo(userId, String(args.video_id ?? ""), { prompt: args.change, request_id: args.request_id });
-      return r.ok ? text(r.data) : text(r.message, true);
-    }
-    case "list_projects":
-      return text({ projects: await apiListProjects(userId, Math.min(50, Math.max(1, Number(args.limit ?? 10)))) });
-    default:
-      return null;
-  }
-}
-
-const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { ...corsHeaders, ...headers } });
-const rpcError = (id: RpcRequest["id"], code: number, message: string, status = 200) => json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } }, status);
 
 export async function POST(req: Request) {
   if (!mcpEnabled()) return new NextResponse("Not found", { status: 404 });
-  const limited = limit(req, "mcp", 60);
+  const limited = limit(req, "mcp", 120);
   if (limited) return limited;
+  if (badVersionHeader(req.headers.get("mcp-protocol-version")))
+    return reply(
+      rpcError(null, -32600, "Unsupported MCP-Protocol-Version", 400),
+    );
 
   const userId = await apiUser(req);
   if (!userId) {
-    return json(
-      { jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized: connect with your Era AI account, or send an API key from Settings → API & integrations." } },
-      401,
-      { "WWW-Authenticate": `Bearer resource_metadata="${origin()}/.well-known/oauth-protected-resource"` },
+    const sentToken = /^Bearer\s+\S+/i.test(
+      req.headers.get("authorization") ?? "",
+    );
+    return reply(
+      rpcError(
+        null,
+        -32001,
+        "Unauthorized: sign in with your Era AI account, or send an API key from Settings → API & integrations.",
+        401,
+      ),
+      {
+        "WWW-Authenticate": wwwAuthenticate(origin(), sentToken),
+      },
     );
   }
 
-  if (!(await apiFeatureAllowed(userId, "assistant"))) {
-    return json({ jsonrpc: "2.0", id: null, error: { code: -32002, message: API_LOCKED_MESSAGE("assistant") } }, 402);
-  }
-
-  let msg: RpcRequest;
+  let raw: unknown;
   try {
-    msg = (await req.json()) as RpcRequest;
+    const text = await req.text();
+    if (text.length > 1_000_000)
+      return reply(rpcError(null, -32600, "Request too large", 413));
+    raw = JSON.parse(text);
   } catch {
-    return rpcError(null, -32700, "Parse error", 400);
+    return reply(rpcError(null, -32700, "Parse error", 400));
   }
-  if (Array.isArray(msg)) return rpcError(null, -32600, "Batching is not supported", 400);
 
-  // Notifications and responses (no id) are acknowledged with 202.
-  if (msg.id === undefined || msg.id === null) return new NextResponse(null, { status: 202, headers: corsHeaders });
-
-  switch (msg.method) {
-    case "initialize": {
-      const asked = String(msg.params?.protocolVersion ?? "");
-      return json({
-        jsonrpc: "2.0",
-        id: msg.id,
-        result: {
-          protocolVersion: SUPPORTED.includes(asked) ? asked : SUPPORTED[0],
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "era-ai", title: "Era AI", version: "1.0.0" },
-          instructions:
-            "Era AI plans video edits with VIVI. Flow: optionally offer the user to pick a style, a look or colours (list_looks, list_motion_styles); then create_video; if it is queued or running, poll get_video every ~10s; share the plan and view_url. Use request_changes to change the latest plan. Rendering plans into video files is coming soon. Plans are AI-generated.",
-        },
-      });
-    }
-    case "ping":
-      return json({ jsonrpc: "2.0", id: msg.id, result: {} });
-    case "tools/list":
-      return json({ jsonrpc: "2.0", id: msg.id, result: { tools } });
-    case "resources/list":
-      return json({ jsonrpc: "2.0", id: msg.id, result: { resources: [] } });
-    case "prompts/list":
-      return json({ jsonrpc: "2.0", id: msg.id, result: { prompts: [] } });
-    case "tools/call": {
-      const name = String(msg.params?.name ?? "");
-      const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
-      try {
-        const result = await callTool(userId, name, args);
-        if (!result) return rpcError(msg.id, -32602, `Unknown tool: ${name}`);
-        return json({ jsonrpc: "2.0", id: msg.id, result });
-      } catch (err) {
-        console.error("[mcp] tool failed:", (err as Error).message);
-        return json({ jsonrpc: "2.0", id: msg.id, result: text("Something went wrong. Please try again.", true) });
-      }
-    }
-    default:
-      return rpcError(msg.id, -32601, `Method not found: ${msg.method}`);
-  }
+  // Discovery (initialize, tools/list) always works so apps can connect; running tools needs the plan that includes it.
+  let allowed: boolean | null = null;
+  const r = await handleMessage(
+    {
+      tools: TOOLS,
+      instructions: MCP_INSTRUCTIONS,
+      serverInfo: { name: "era-ai", title: "Era AI", version: "2.0.0" },
+      newSessionId: () => randomUUID(),
+      call: async (name, args) => {
+        allowed ??= await apiFeatureAllowed(userId, "assistant");
+        if (!allowed)
+          return TOOLS.some((t) => t.name === name)
+            ? toolResult(API_LOCKED_MESSAGE("assistant"), true)
+            : null;
+        return runTool(userId, name, args);
+      },
+    },
+    raw,
+  );
+  return reply(r);
 }
 
+/** No server-initiated stream: each POST is answered directly (the spec's 405 for GET). */
 export async function GET() {
   if (!mcpEnabled()) return new NextResponse("Not found", { status: 404 });
-  // No server-initiated stream: this server answers each POST directly.
-  return new NextResponse("Method Not Allowed", { status: 405, headers: { ...corsHeaders, Allow: "POST" } });
+  return new NextResponse("Method Not Allowed", {
+    status: 405,
+    headers: { ...corsHeaders, Allow: "POST, DELETE, OPTIONS" },
+  });
+}
+
+/** Ending a session: nothing is kept per session, so it is always accepted. */
+export async function DELETE() {
+  if (!mcpEnabled()) return new NextResponse("Not found", { status: 404 });
+  return new NextResponse(null, { status: 204, headers: corsHeaders });
 }
 
 export const OPTIONS = preflight;

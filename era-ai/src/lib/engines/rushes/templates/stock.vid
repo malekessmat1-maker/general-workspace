@@ -1,0 +1,102 @@
+import { AbsoluteFill, View, Text, Svg, Line, useStage, fitSize, items, nums, Count, Spark, Icon, Ticker, Grid, pop, ease } from 'rushes';
+
+// A market card: the price rolls to where it closed, the chart draws itself, the move is stamped in green
+// or red, and the rest of the board scrolls past underneath.
+export const meta = (p: typeof props) => ({
+  title: 'Stock Ticker', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 120,
+  sound: [[4, 'slide-in|whoosh', 4], [22, 'data|scan|beep', 3], [58, Number(p.change) >= 0 ? 'price-up|level-up|cash' : 'price-drop|downlifter|sting-fail', 7]],
+});
+
+export const props = {
+  symbol: 'ACME',
+  name: 'Acme Robotics',
+  currency: '$',
+  price: 182.4,
+  change: 12.6,
+  period: 'Past 30 days',
+  points: [120, 128, 124, 135, 131, 142, 150, 147, 158, 166, 171, 182],
+  board: ['TECH +4.2%', 'ENERGY -1.3%', 'RETAIL +2.8%', 'HEALTH +0.9%'],
+  background: '#0B0E14',
+  card: '#151A23',
+  ink: '#EEF2F8',
+  muted: '#9AA4B5',
+  up: '#22C55E',
+  down: '#F43F5E',
+};
+
+export const palettes = [
+  { background: '#0B0E14', card: '#151A23', ink: '#EEF2F8', muted: '#9AA4B5', up: '#22C55E', down: '#F43F5E' },
+  { background: '#F3F5F9', card: '#FFFFFF', ink: '#0E1525', muted: '#5A6578', up: '#047857', down: '#BE123C' },
+  { background: '#0A1A14', card: '#10261E', ink: '#E7F6EE', muted: '#8DB5A2', up: '#4ADE80', down: '#FB7185' },
+  { background: '#12101C', card: '#1C1830', ink: '#F2EEFF', muted: '#A69FC2', up: '#2DD4BF', down: '#F472B6' },
+];
+
+// A colour from the props, see-through.
+const alpha = (hex: string, a: number) => {
+  const h = String(hex || '').replace('#', '');
+  const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6);
+  return '#' + (v.length === 6 ? v : '888888') + Math.round(a * 255).toString(16).padStart(2, '0');
+};
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const price = Number(p.price) || 0, change = Number(p.change) || 0;
+  const rising = change >= 0;
+  const tone = rising ? p.up : p.down;
+  const before = change > -100 ? price / (1 + change / 100) : price;
+  const decimals = String(p.price).includes('.') ? 2 : 0;
+  const pts = nums(p.points);
+  const enter = pop(f, -10, 'soft');
+  const badge = pop(f, 56, 'punch');
+  const grid = S.vary('grid', ['lines', 'dots', 'lines'])!;
+  const cardW = box.w;
+  const chartW = wide ? box.w * 0.52 : cardW - u * 8;
+  const chartH = portrait ? box.h * 0.34 : wide ? box.h * 0.62 : box.h * 0.36;
+  const priceFs = fitSize(p.currency + price.toFixed(decimals) + '0', wide ? box.w * 0.38 : cardW - u * 12, portrait ? u * 17 : u * 13, 1, { font: 'Space Grotesk', weight: 700 });
+  const head = (
+    <View style={{ gap: u * 1.6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2 }}>
+        <View style={{ backgroundColor: p.ink, borderRadius: u, paddingHorizontal: u * 1.6, paddingVertical: u * 0.5 }}>
+          <Text style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: u * 4.2, color: p.card, letterSpacing: u * 0.2 }}>{p.symbol}</Text>
+        </View>
+        <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 600, fontSize: u * 4.4, color: p.muted }}>{p.name}</Text>
+      </View>
+      <Count value={price} from={before} start={14} dur={40} decimals={decimals} prefix={p.currency} roll easing="expo" style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: priceFs, color: p.ink }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u, backgroundColor: tone, borderRadius: u * 5, paddingHorizontal: u * 2.2, paddingVertical: u * 0.8, opacity: Math.min(1, badge * 2), transform: [{ scale: 0.5 + 0.5 * badge }] }}>
+          <Icon name={rising ? 'trend-up' : 'trend-down'} size={u * 5} color={p.card} weight={3} progress={ease(f, 58, 68)} />
+          <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: u * 4.6, color: p.card }}>{(rising ? '+' : '') + change.toFixed(1) + '%'}</Text>
+        </View>
+        <Text style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: u * 3.6, color: p.muted }}>{p.period}</Text>
+      </View>
+    </View>
+  );
+  // The chart, with a dashed line where the period began (in the colour of a fall), so the move reads at a glance.
+  const lo = pts.length ? Math.min(...pts) : 0, hi = pts.length ? Math.max(...pts) : 1;
+  const pad = u * 1.8;
+  const y0 = pad + (1 - ((pts[0] ?? lo) - lo) / Math.max(1e-6, hi - lo)) * (chartH - pad * 2);
+  const chart = (
+    <View style={{ width: chartW, height: chartH }}>
+      <Svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${chartH}`} style={{ position: 'absolute', left: 0, top: 0, opacity: 0.8 * ease(f, 8, 20) }}>
+        <Line x1={0} y1={y0} x2={chartW} y2={y0} stroke={p.down} strokeWidth={u * 0.35} strokeDasharray={`${u * 1.4} ${u * 1.1}`} />
+      </Svg>
+      <Spark values={pts} w={chartW} h={chartH} color={tone} width={u * 0.9} progress={ease(f, 12, 70, 'inOut')} area={alpha(tone, 0.14)} dots={tone} />
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <Grid kind={grid} gap={u * 8} color={p.muted} opacity={0.12} shift={f * 0.6} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', gap: u * 5 }}>
+        <View style={{ backgroundColor: p.card, borderRadius: u * 3.4, padding: u * 4, gap: u * 4, flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'center' : 'stretch', justifyContent: 'space-between',
+          opacity: Math.min(1, enter * 1.4), transform: [{ translateY: (1 - enter) * u * 30 }], boxShadow: `0 ${u}px ${u * 5}px rgba(0,0,0,0.25)` }}>
+          {head}
+          {chart}
+        </View>
+        <View style={{ alignItems: 'center', opacity: ease(f, 36, 46) }}>
+          <Ticker items={items(p.board)} start={40} width={box.w} style={{ fontFamily: 'DM Mono', fontWeight: 500, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.ink, textAlign: 'center' }} />
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

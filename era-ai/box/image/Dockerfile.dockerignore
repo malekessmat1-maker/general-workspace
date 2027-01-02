@@ -1,0 +1,13 @@
+# Only what the era-box image needs from era-ai/ (used when building with -f box/image/Dockerfile).
+*
+!sandbox/render/package.json
+!sandbox/render/setup.sh
+!sandbox/render/render.mjs
+!sandbox/render/launch-audio.mjs
+!sandbox/render/launch-moves.mjs
+!sandbox/render/src/
+!sandbox/transcribe/requirements.txt
+!sandbox/transcribe/setup.sh
+!sandbox/transcribe/transcribe.py
+!box/image/render.sh
+!box/image/transcribe.sh

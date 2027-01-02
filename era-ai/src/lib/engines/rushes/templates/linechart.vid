@@ -1,0 +1,95 @@
+import { AbsoluteFill, View, Text, Svg, Path, Line, Circle, useCurrentFrame, useVideoConfig, interpolate, spring, Easing, useStage } from 'rushes';
+
+export const meta = {
+  title: 'Line chart', width: 1920, height: 1080, fps: 30, durationInFrames: 180, poster: 140,
+  sound: [[0, 'swish|whoosh', 3], [24, 'data|scan|air-rise', 3], [108, 'pop|blip', 4], [124, 'ding|chime', 5]],
+};
+
+export const props = {
+  title: 'Weekly active users',
+  subtitle: 'January to June, thousands',
+  labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+  points: [12, 18, 15, 28, 34, 52],
+  unit: 'k',
+  callout: 'Up 4x in six months',
+  background: '#0F1720',
+  ink: '#EAF0F6',
+  accent: '#FF7A45',
+};
+
+export const palettes = [
+  { background: '#0F1720', ink: '#EAF0F6', accent: '#FF7A45' },
+  { background: '#F7F5F0', ink: '#1C1B18', accent: '#1D4ED8' },
+  { background: '#0B2018', ink: '#E8F7EF', accent: '#4ADE80' },
+  { background: '#1F1030', ink: '#F7F0FF', accent: '#F472B6' },
+];
+
+export default function Video(p: typeof props) {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const u = Math.min(width, height) / 100;
+  const portrait = height > width;
+  const wide = width / height > 1.4; // room for the title and the callout side by side
+  const n = Math.max(2, p.points.length);
+  const sideL = width * 0.07, sideR = portrait ? width * 0.13 : width * 0.07;
+  // The chart's coordinate space is its real pixel box, so it fills the width at any format.
+  const W = width - sideL - sideR, H = portrait ? height * 0.3 : height * 0.5;
+  const padL = u * 5, padR = u * 13, padT = u * 3, padB = u * 1.5;
+  const max = Math.max(...p.points) * 1.12;
+  const x = (i: number) => padL + (i / (n - 1)) * (W - padL - padR);
+  const y = (v: number) => padT + (1 - v / max) * (H - padT - padB);
+  // A take's seed picks straight segments or a smoothed curve through the same points.
+  const { vary } = useStage();
+  const smooth = vary('curve', [false, true, false])!;
+  const d = smooth
+    ? p.points.map((v, i) => (i === 0 ? `M${x(0).toFixed(1)} ${y(v).toFixed(1)}` : `C${((x(i - 1) + x(i)) / 2).toFixed(1)} ${y(p.points[i - 1]).toFixed(1)} ${((x(i - 1) + x(i)) / 2).toFixed(1)} ${y(v).toFixed(1)} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join(' ')
+    : p.points.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const area = `${d} L${x(n - 1).toFixed(1)} ${H - padB} L${x(0).toFixed(1)} ${H - padB} Z`;
+  const draw = interpolate(frame, [24, 110], [0, 1], { easing: Easing.inOut(Easing.cubic) });
+  const fill = interpolate(frame, [96, 126], [0, 0.22]);
+  const grid = interpolate(frame, [0, 16], [0.25, 1]);
+  const dot = spring({ frame, fps, delay: 108, config: { damping: 10, stiffness: 170 } });
+  const callout = spring({ frame, fps, delay: 122, config: { damping: 15 } });
+  const last = p.points[n - 1];
+  const ticks = [0.25, 0.5, 0.75, 1].map((t) => max * t * 0.88);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, paddingLeft: sideL, paddingRight: sideR, justifyContent: 'center', gap: u * 4 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: wide ? 'flex-end' : 'flex-start', justifyContent: 'space-between', gap: u * 2 }}>
+        <View style={{ gap: u * 0.8 }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 800, fontSize: u * 6.4, color: p.ink }}>{p.title}</Text>
+          <Text style={{ fontFamily: 'Archivo', fontSize: u * 3.4, color: p.ink, opacity: 0.72 }}>{p.subtitle}</Text>
+        </View>
+        <View style={{ backgroundColor: p.accent, borderRadius: u * 1, paddingHorizontal: u * 2.6, paddingVertical: u * 1.3, opacity: Math.min(1, callout * 1.3), transform: [{ translateY: (1 - callout) * u * 2 }] }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 3.6, color: p.background }}>{p.callout}</Text>
+        </View>
+      </View>
+
+      <View>
+        <Svg viewBox={`0 0 ${W} ${H}`} style={{ width: W, height: H }}>
+          {ticks.map((t, i) => (
+            <Line key={i} x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={p.ink} strokeOpacity={0.14 * grid} strokeWidth={u * 0.15} />
+          ))}
+          <Line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} stroke={p.ink} strokeOpacity={0.5 * grid} strokeWidth={u * 0.2} />
+          <Path d={area} fill={p.accent} fillOpacity={fill} stroke="none" />
+          <Path d={d} fill="none" stroke={p.accent} strokeWidth={u * 0.75} strokeLinecap="round" strokeLinejoin="round" progress={draw} />
+          {p.points.map((v, i) => {
+            const at = 24 + (i / (n - 1)) * 86;
+            const r = interpolate(frame, [at, at + 8], [0, i === n - 1 ? 0 : u * 0.75]);
+            return <Circle key={i} cx={x(i)} cy={y(v)} r={r} fill={p.background} stroke={p.accent} strokeWidth={u * 0.4} />;
+          })}
+          <Circle cx={x(n - 1)} cy={y(last)} r={u * 1.5 * dot} fill={p.accent} />
+          <Circle cx={x(n - 1)} cy={y(last)} r={u * 1.5 + u * 2 * dot} fill="none" stroke={p.accent} strokeOpacity={0.35 * dot} strokeWidth={u * 0.3} />
+        </Svg>
+        <View style={{ position: 'absolute', right: 0, top: y(last) - u * 3.2, opacity: Math.min(1, dot * 1.4) }}>
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: u * 5, color: p.ink }}>{last}{p.unit}</Text>
+        </View>
+        <View style={{ height: u * 5, marginTop: u * 1.4 }}>
+          {p.labels.slice(0, n).map((l, i) => (
+            <Text key={i} style={{ position: 'absolute', left: x(i) - u * 6, width: u * 12, textAlign: 'center', fontFamily: 'Archivo', fontWeight: 500, fontSize: u * 3.1, color: p.ink, opacity: 0.74 }}>{l}</Text>
+          ))}
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

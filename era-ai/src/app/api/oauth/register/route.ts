@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_client_metadata" }, { status: 400, headers: corsHeaders });
   }
   const result = registerClient(secret, body ?? {});
-  if ("error" in result) return NextResponse.json({ error: result.error, error_description: "redirect_uris must be https (or http on localhost)." }, { status: 400, headers: corsHeaders });
+  if ("error" in result) return NextResponse.json({ error: result.error, error_description: "redirect_uris must be https, http on localhost, or an app link such as cursor://." }, { status: 400, headers: corsHeaders });
   return NextResponse.json(result.client, { status: 201, headers: corsHeaders });
 }
 export const OPTIONS = preflight;

@@ -14,7 +14,7 @@ import type { EpochMode } from "./planner.ts";
  * When a feature isn't available its UI doesn't render and its routes answer 404 without calling Epoch.
  */
 
-export const EPOCH_FEATURES = ["voice", "dub", "lipsync", "languages", "export"] as const;
+export const EPOCH_FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing"] as const;
 export type EpochFeature = (typeof EPOCH_FEATURES)[number];
 
 /** What each feature needs besides itself. */
@@ -24,6 +24,8 @@ export const FEATURE_NEEDS: Readonly<Record<EpochFeature, readonly EpochFeature[
   lipsync: ["dub", "voice", "languages"],
   languages: [],
   export: [],
+  /** The style library, brand kit, music bed, caption placement and joined takes (editing.ts). */
+  editing: [],
 };
 
 /** Features Era charges its customers credits for (pricing.ts). */

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { pollinationsImageUrl } from "@/lib/render/generate";
+import { mediaImagePath } from "@/lib/media/urls";
 import { requirePlanFeature } from "@/lib/plan-access";
 import type { CameraMove, RenderAspect, RenderCaption, RenderCue, RenderScene, RenderSpec, TransitionKind, VfxLook } from "../../../../sandbox/render/src/types";
 
@@ -10,7 +10,8 @@ const requestSchema = z.object({
   prompt: z.string().trim().min(1).max(2000),
   genre: z.enum(["sci-fi", "cyberpunk", "noir", "fantasy", "documentary", "drama", "action"]).optional().default("sci-fi"),
   aspect: z.enum(["16:9", "9:16", "1:1", "4:5"]).optional().default("16:9"),
-  voice: z.enum(["adam", "marcus", "rachel", "bella", "antoni", "tariq", "layla"]).optional().default("marcus"),
+  /** A library voice id (lib/voice/library.ts) or one of Era's older names. */
+  voice: z.string().trim().toLowerCase().regex(/^[a-z]{2,20}$/).optional().default("orion"),
 });
 
 type ShotDirector = {
@@ -153,9 +154,9 @@ export async function POST(req: Request) {
 
     const fullNarrationScript = shots.map((s) => s.narrationLine).join(" ");
 
-    // Build Remotion RenderSpec
+    // Build the RenderSpec
     const scenes: RenderScene[] = shots.map((shot) => {
-      const mediaUrl = pollinationsImageUrl(shot.visualPrompt, aspect);
+      const mediaUrl = mediaImagePath(shot.visualPrompt, aspect);
       return {
         start: shot.start,
         end: shot.end,
@@ -176,7 +177,7 @@ export async function POST(req: Request) {
         media: {
           kind: "photo",
           url: mediaUrl,
-          credit: "AI-Generated Cinematic Still (Zero-Cost Pollinations Engine)",
+          credit: "AI-generated image",
         },
         detail: `[primitive:standard] [camera:${shot.camera}] [vfx:${shot.vfx}] [transition:${shot.transition}] ${shot.title}: ${shot.visualPrompt}`,
       };
@@ -260,7 +261,7 @@ export async function POST(req: Request) {
         media: {
           kind: "photo",
           query: s.visualPrompt,
-          url: pollinationsImageUrl(s.visualPrompt, aspect),
+          url: mediaImagePath(s.visualPrompt, aspect),
         },
       })),
       music: profile.music,

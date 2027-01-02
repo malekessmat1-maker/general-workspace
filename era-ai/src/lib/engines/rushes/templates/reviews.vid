@@ -1,0 +1,85 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Stars, Avatar, countAt, pop, ease, drift } from 'rushes';
+
+// Social proof: the rating counts up as the stars fill, then the reviews deal in from alternate sides like
+// cards on a table.
+const CARD0 = 34;
+const GAP = 16;
+
+export const meta = {
+  title: 'Review Wall', width: 1080, height: 1920, fps: 30, durationInFrames: 168, poster: 124,
+  sound: [[6, 'sparkle|twinkle|harp-up', 4], [CARD0, 'swish|page-turn', 3], [CARD0 + GAP, 'swish|page-turn', 3], [CARD0 + GAP * 2, 'swish|page-turn', 3], [CARD0 + GAP * 2 + 30, 'chime|success', 5]],
+};
+
+export const props = {
+  score: 4.9,
+  count: 'from 2,300 reviews',
+  quotes: ['I post every day now. It takes ten minutes.', 'The captions alone saved my weekends.', 'My clients think I hired an editor.'],
+  names: ['Jordan P.', 'Sam K.', 'Alex R.'],
+  roles: ['Fitness coach', 'Podcast host', 'Wedding filmmaker'],
+  background: '#FFF6E9',
+  card: '#FFFFFF',
+  ink: '#2A1B0C',
+  muted: '#6E5A45',
+  star: '#E89F0C',
+  accent: '#C2410C',
+};
+
+export const palettes = [
+  { background: '#FFF6E9', card: '#FFFFFF', ink: '#2A1B0C', muted: '#6E5A45', star: '#E89F0C', accent: '#C2410C' },
+  { background: '#0F1222', card: '#1B2038', ink: '#EEF0FA', muted: '#A3A9C7', star: '#FACC15', accent: '#818CF8' },
+  { background: '#EDF6F1', card: '#FFFFFF', ink: '#11281C', muted: '#4A6657', star: '#D97706', accent: '#15803D' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const quotes = items(p.quotes).slice(0, 3);
+  const names = items(p.names), roles = items(p.roles);
+  const score = Math.max(0, Math.min(5, Number(p.score) || 0));
+  const shown = countAt(f, score, { start: 4, dur: 28, easing: 'expo' });
+  const dealt = S.vary('deal', [1, -1, 1])!;
+  const scoreFs = portrait ? u * 17 : u * 13;
+  const starSize = portrait ? u * 7.4 : u * 6;
+  const row = !portrait;
+  const cardW = row ? (box.w - u * 4.8) / 3 : box.w;
+  const headH = scoreFs + starSize + u * 9;
+  // Each card gets its share of the room under the rating; the quote is sized so that it fits.
+  const cardMax = row ? box.h - headH - u * 4 : (box.h - headH - u * 8) / 3;
+  const qLines = row ? 6 : 3;
+  const qFs = Math.max(u * 3, Math.min((cardMax - u * 10) / (qLines * 1.2 + 1.8), fitSize(quotes.slice().sort((a, b) => b.length - a.length)[0] || '', cardW - u * 7, portrait ? u * 4.6 : u * 3.8, qLines, { font: 'Fraunces', weight: 600 })));
+  const head = (
+    <View style={{ alignItems: 'center', gap: u, transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+      <Text style={{ fontFamily: 'Fraunces', fontWeight: 800, fontSize: scoreFs, lineHeight: 1, color: p.ink }}>{shown.toFixed(1)}</Text>
+      <Stars count={5} value={Math.min(score, 5 * ease(f, 4, 32))} size={starSize} color={p.star} start={2} stagger={4} />
+      <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: portrait ? u * 4.2 : u * 3.6, color: p.muted, marginTop: u }}>{p.count}</Text>
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between', alignItems: 'center' }}>
+        {head}
+        <View style={{ width: box.w, flexDirection: row ? 'row' : 'column', gap: u * 2.4 }}>
+          {quotes.map((q, i) => {
+            const at = CARD0 + i * GAP;
+            const s = pop(f, at, 'snappy');
+            const from = (i % 2 === 0 ? dealt : -dealt);
+            const rest = [-1.5, 1.2, -0.8][i] * (row ? 0.6 : 1);
+            return (
+              <View key={i} style={{ width: cardW, backgroundColor: p.card, borderRadius: u * 2.6, padding: u * 3.4, gap: u * 2, opacity: f < at ? 0 : Math.min(1, s * 1.6),
+                transform: [{ translateX: (1 - s) * from * u * 60 }, { rotate: rest + (1 - s) * from * 12 }], boxShadow: `0 ${u * 0.8}px ${u * 3}px rgba(0,0,0,0.12)` }}>
+                <Text style={{ fontFamily: 'Fraunces', fontWeight: 600, fontSize: qFs, lineHeight: 1.2, color: p.ink }}>{q}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.6 }}>
+                  <Avatar name={names[i] || ''} size={Math.max(u * 7.6, qFs * 1.8)} color={p.accent} ink={p.card} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: Math.max(u * 3.2, qFs * 0.78), color: p.ink }}>{names[i] || ''}</Text>
+                    <Text style={{ fontFamily: 'DM Sans', fontWeight: 500, fontSize: Math.max(u * 3.1, qFs * 0.7), color: p.muted }}>{roles[i] || ''}</Text>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

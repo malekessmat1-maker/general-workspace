@@ -69,6 +69,17 @@ export function useDnaLibrary() {
         const fromAccount = d.profiles.map((p) => ({ ...p, where: "account" as const }));
         setEntries(merge(fromAccount, device));
       })
+      // The account's active DNA is the truth (the server applies it to every edit); this browser's copy is a cache.
+      .then(() => fetch("/api/dna/active", { cache: "no-store" }))
+      .then(async (r) => {
+        if (cancelled || !r?.ok) return;
+        const { id } = (await r.json()) as { id: string | null };
+        setActiveIdState(id);
+        try {
+          if (id) localStorage.setItem(ACTIVE_KEY, id);
+          else localStorage.removeItem(ACTIVE_KEY);
+        } catch {}
+      })
       .catch(() => !cancelled && setEntries(device))
       .finally(() => !cancelled && setLoading(false));
     return () => {
@@ -76,13 +87,36 @@ export function useDnaLibrary() {
     };
   }, [ready, account]);
 
-  const setActive = useCallback((id: string | null) => {
+  /** Cache only: this browser's copy of the active DNA. */
+  const setActiveLocal = useCallback((id: string | null) => {
     setActiveIdState(id);
     try {
       if (id) localStorage.setItem(ACTIVE_KEY, id);
       else localStorage.removeItem(ACTIVE_KEY);
     } catch {}
   }, []);
+
+  /**
+   * Makes `id` the style Era uses for every edit (null: none). Signed in, it's saved to the account (PUT/DELETE
+   * /api/dna/active), first saving a profile kept only on this device to the account so the server can read it.
+   */
+  const setActive = useCallback(
+    async (id: string | null): Promise<void> => {
+      setActiveLocal(id);
+      if (!account) return;
+      if (!id) {
+        await fetch("/api/dna/active", { method: "DELETE" }).catch(() => undefined);
+        return;
+      }
+      const entry = entries.find((e) => e.dna.id === id);
+      if (entry?.where === "device") {
+        const res = await fetch("/api/dna", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dna: entry.dna }) }).catch(() => null);
+        if (res?.ok) setEntries((list) => list.map((e) => (e.dna.id === id ? { ...e, where: "account" as const } : e)));
+      }
+      await fetch("/api/dna/active", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => undefined);
+    },
+    [account, entries, setActiveLocal],
+  );
 
   /** Saves to the account when possible, otherwise to this device. */
   const save = useCallback(
@@ -100,10 +134,13 @@ export function useDnaLibrary() {
         writeDevice(next);
         return next;
       });
-      setActive(dna.id);
+      setActiveLocal(dna.id);
+      if (entry.where === "account") {
+        await fetch("/api/dna/active", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: dna.id }) }).catch(() => undefined);
+      }
       return entry;
     },
-    [account, setActive],
+    [account, setActiveLocal],
   );
 
   const remove = useCallback(
@@ -115,9 +152,10 @@ export function useDnaLibrary() {
         writeDevice(next);
         return next;
       });
-      if (activeId === id) setActive(null);
+      // The server turns it off with the profile; this browser's copy follows.
+      if (activeId === id) setActiveLocal(null);
     },
-    [entries, activeId, setActive],
+    [entries, activeId, setActiveLocal],
   );
 
   const active = entries.find((e) => e.dna.id === activeId)?.dna ?? null;

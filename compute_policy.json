@@ -1,0 +1,19 @@
+{
+  "compute_policy": {
+    "mode": "local_first_zero_cost",
+    "allow_modal": false,
+    "allow_paid_cloud": false,
+    "allow_paid_gpu": false,
+    "allow_paid_api": false,
+    "allow_automatic_billing": false,
+    "maximum_external_spend_usd": 0,
+    "allow_local_cpu": true,
+    "allow_local_gpu": true,
+    "allow_apple_silicon": true,
+    "allow_verified_free_compute": true,
+    "allow_automatic_paid_fallback": false,
+    "require_explicit_approval_for_paid_services": true,
+    "set_by": "owner directive, 2026-12-05 (docs/master-spec/EPOCH-MASTER-DIRECTIVE.md)",
+    "note": "Only the owner changes this file. Live production already deployed on Modal keeps serving customers; nothing new is launched, deployed or trained there while allow_modal is false."
+  }
+}

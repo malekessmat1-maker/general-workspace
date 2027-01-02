@@ -12,6 +12,7 @@ import { DnaHelix } from "./DnaHelix";
 import { DnaLibrary } from "./DnaLibrary";
 import { Starfield } from "./Starfield";
 import { useDnaLibrary } from "./useDnaLibrary";
+import { humanError } from "@/lib/ui/human-error";
 
 const rise = (ms: number) => ({ animationDelay: `${ms}ms` });
 
@@ -26,7 +27,7 @@ export function CreatorsHome() {
       await library.save(dna);
       setLoaded({ name: dna.name });
     } catch (err) {
-      setLoaded({ error: (err as Error).message });
+      setLoaded({ error: humanError(err) });
     }
   }
 

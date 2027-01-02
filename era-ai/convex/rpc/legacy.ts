@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { noteWaived, paysNothing } from "../lib/entitlement";
 import { A, addMinutes, byRef, fail, left, N, normTime, nowIso, oA, oB, oN, oS, rowJson, S, userByRef, requireUser, ownerKey } from "../lib/util";
 
 /**
@@ -51,7 +52,8 @@ export const server_video_job_create = internalMutation({
     let active = 0;
     for (const s of ACTIVE) active += (await ctx.db.query("video_jobs").withIndex("by_user_status", (q) => q.eq("user_id", profile._id).eq("status", s as Doc<"video_jobs">["status"])).take(1000)).length;
     if (active >= a.p_active_limit) return { ok: false, code: "too_many_active", limit: a.p_active_limit };
-    const charge = profile.unlimited ? 0 : a.p_credits;
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : a.p_credits;
     const balance = await oldBalance(ctx, profile._id);
     if (balance < charge) return { ok: false, code: "insufficient_credits", balance, required: charge };
     if (a.p_client_request_id.length < 8 || a.p_client_request_id.length > 80 || a.p_prompt.length < 1 || a.p_prompt.length > 4000 || !["generate", "revise"].includes(a.p_kind)) {
@@ -78,6 +80,7 @@ export const server_video_job_create = internalMutation({
       result_key: null, result_size: null, provider: null, provider_job_id: null, created_at: now, updated_at: now, legacy_id: null,
     });
     if (charge > 0) await oldLedger(ctx, profile._id, -charge, "project", a.p_project_ref, `Video v${version}`);
+    if (free) await noteWaived(ctx, profile, "video", a.p_credits * 10, id);
     return { ok: true, duplicate: false, job: videoJson((await ctx.db.get(id))!) };
   },
 });
@@ -134,11 +137,12 @@ export const server_video_job_transition = internalMutation({
   },
 });
 
+/** One customer's video job: null when it isn't theirs (SEC-03, a bare id must never read another account's job). */
 export const server_video_job_get = internalQuery({
-  args: { p_id: S },
+  args: { p_id: S, p_user_id: S },
   handler: async (ctx, a) => {
-    const j = await byRef(ctx, "video_jobs", a.p_id);
-    return j ? videoJson(j) : null;
+    const [j, u] = await Promise.all([byRef(ctx, "video_jobs", a.p_id), userByRef(ctx, a.p_user_id)]);
+    return j && u && j.user_id === u._id ? videoJson(j) : null;
   },
 });
 
@@ -289,12 +293,21 @@ export const server_project_live = internalQuery({
 // ── API access, keys and purchases ─────────────────────────────────────────
 
 /** API keys, MCP and connected apps: included with Sequence, Feature and Studio, or the api_access unlock. Admins always. */
+/** Who an account is, for lib/paid-access.ts: may they start work that costs money while Era is open to invited people only? */
+export const server_paid_person = internalQuery({
+  args: { p_user_id: S },
+  handler: async (ctx, a) => {
+    const u = await userByRef(ctx, a.p_user_id);
+    return u ? { email: u.email ?? null, is_admin: u.is_admin === true, unlimited: await paysNothing(ctx, u) } : null;
+  },
+});
+
 export const server_api_entitled = internalQuery({
   args: { p_user_id: S },
   handler: async (ctx, a) => {
     const u = await userByRef(ctx, a.p_user_id);
     if (!u) return false;
-    if (u.unlimited || u.is_admin) return true;
+    if (u.is_admin || (await paysNothing(ctx, u))) return true;
     for (const product of ["sequence", "feature", "studio", "api_access"]) {
       if (await ctx.db.query("orders").withIndex("by_user_product", (q) => q.eq("user_id", u._id).eq("product_id", product)).first()) return true;
     }
@@ -323,7 +336,7 @@ export const server_resolve_api_key = internalMutation({
     if (!k || k.revoked_at !== null) return null;
     await ctx.db.patch("api_keys", k._id, { last_used_at: nowIso() });
     const owner = await ctx.db.get(k.user_id);
-    return owner ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
+    return owner && !owner.deleted_at ? ownerKey(owner) : null; // the account uuid, as server_resolve_api_key returned
   },
 });
 
@@ -395,7 +408,7 @@ export const server_auto_refill_claim = internalMutation({
     if (!u || !r || !r.active) return null;
     const now = nowIso();
     if (r.charging_until !== null && r.charging_until > now) return null;
-    if (u.unlimited) return null;
+    if (await paysNothing(ctx, u)) return null;
     const balance = await oldBalance(ctx, u._id);
     if (balance >= a.p_threshold) return null;
     const key = `refill_${(u.legacy_id ?? u._id).replace(/-/g, "")}_${Math.floor(Date.now() / 1000)}`;

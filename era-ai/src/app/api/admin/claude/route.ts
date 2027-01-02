@@ -2,10 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccount } from "@/lib/account";
 import { claudeRpc, getClaudeService } from "@/lib/claude/server";
-import { prepareTranscriberSnapshot } from "@/lib/claude/sandbox";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { jsonError, readJson, sameOrigin } from "@/lib/http";
-import { prepareRendererSnapshot } from "@/lib/render/sandbox";
+import { getBoxLauncher } from "@/lib/box";
 import { adminUserIdByEmail } from "@/lib/data";
 import { rowId } from "@/lib/ids";
 
@@ -71,13 +70,17 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true, job: await service.failStuck(job, `Closed by ${actor}: ${b.reason}`) });
       }
       case "prepare_transcriber": {
-        // A sandbox with the transcriber and both models installed, saved as a snapshot that never expires.
-        const snapshot = await prepareTranscriberSnapshot();
+        // Vercel: a sandbox with the transcriber and both models installed, saved as a snapshot that never expires.
+        // Docker: the era-box image already has them; this only checks the runner has the image.
+        const { snapshot, message } = await getBoxLauncher().prepare("transcribe");
+        if (!snapshot) return NextResponse.json({ ok: true, message });
         return NextResponse.json(await claudeRpc("server_claude_admin_set_transcriber_snapshot", { p_snapshot: snapshot, p_actor: actor }));
       }
       case "prepare_renderer": {
-        // A sandbox with Chrome, Remotion, ffmpeg and the composition bundle, saved as a snapshot that never expires.
-        const snapshot = await prepareRendererSnapshot();
+        // Vercel: a sandbox with Chrome, Remotion, ffmpeg and the composition bundle, saved as a snapshot that never expires.
+        // Docker: the era-box image already has them; this only checks the runner has the image.
+        const { snapshot, message } = await getBoxLauncher().prepare("render");
+        if (!snapshot) return NextResponse.json({ ok: true, message });
         return NextResponse.json(await claudeRpc("server_claude_admin_set_renderer_snapshot", { p_snapshot: snapshot, p_actor: actor }));
       }
       case "run_queue": {

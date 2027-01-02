@@ -1,0 +1,61 @@
+import { AbsoluteFill, View, Text, Svg, Polygon, useStage, Words, Scribble, Icon, fitSize, pop, ease, shake, drift } from 'rushes';
+
+// STOP lands like a sign hammered into the frame; the habit is struck out; the better move takes its place.
+export const meta = {
+  title: 'Stop Sign', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 118,
+  sound: [[0, 'slam|stomp|hit', 8], [22, 'record-scratch|record-stop'], [52, 'zip|swish'], [82, 'ding-bright|right|success', 6]],
+};
+
+export const props = {
+  stop: 'Stop',
+  doing: 'posting without a hook',
+  instead: 'Lead with the payoff',
+  background: '#E3242B',
+  ink: '#FFFFFF',
+  band: '#111111',
+  good: '#C8FF4D',
+};
+
+export const palettes = [
+  { background: '#E3242B', ink: '#FFFFFF', band: '#111111', good: '#C8FF4D' },
+  { background: '#111111', ink: '#FFFFFF', band: '#E3242B', good: '#FFD23F' },
+  { background: '#C44A00', ink: '#FFFFFF', band: '#1C1117', good: '#7CF2FF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const s = pop(f, -3, 'heavy');
+  const j = shake(f, 0, 12, u * 2, 'st');
+  const big = fitSize(p.stop, box.w * 0.86, portrait ? u * 46 : u * 36, 1, { font: 'Anton', weight: 400, upper: true });
+  const oct = big * 1.55;
+  const pts = Array.from({ length: 8 }, (_, i) => { const a = (Math.PI / 8) + (i * Math.PI) / 4; return `${(oct / 2 + Math.cos(a) * oct * 0.48).toFixed(1)},${(oct / 2 + Math.sin(a) * oct * 0.48).toFixed(1)}`; }).join(' ');
+  const band = ease(f, 20, 34, 'expo');
+  const dsize = fitSize(p.doing, box.w - u * 8, portrait ? u * 8.4 : u * 6.6, 2, { font: 'Outfit', weight: 700 });
+  const strike = ease(f, 50, 62, 'inOut');
+  const better = pop(f, 80, 'bouncy');
+  const isize = fitSize(p.instead, box.w - u * 12, portrait ? u * 7.6 : u * 6, 2, { font: 'Outfit', weight: 800 });
+  const turn = S.vary('turn', [-6, 5, -10])!;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: j.x }, { translateY: j.y }] }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, alignItems: 'center', justifyContent: 'center', gap: u * 5, transform: [{ scale: 1 + drift(f, 0.1, 0.01) }] }}>
+        <View style={{ width: oct, height: oct * 0.82, alignItems: 'center', justifyContent: 'center', transform: [{ scale: 1 + (1 - s) * 1.6 }, { rotate: turn * (1 - s) }], opacity: Math.min(1, s * 2) }}>
+          <Svg width={oct} height={oct} viewBox={`0 0 ${oct} ${oct}`} style={{ position: 'absolute', left: 0, top: -oct * 0.09, transform: [{ rotate: f * 0.15 }] }}>
+            <Polygon points={pts} fill="none" stroke={p.ink} strokeWidth={u * 1.2} opacity={0.9} />
+          </Svg>
+          <Text style={{ fontFamily: 'Anton', fontSize: big, lineHeight: 1, color: p.ink, textTransform: 'uppercase' }}>{p.stop}</Text>
+        </View>
+        <View style={{ alignSelf: 'stretch', backgroundColor: p.band, borderRadius: u * 1.6, paddingHorizontal: u * 4, paddingVertical: u * 3, transform: [{ translateX: (1 - band) * W }] }}>
+          <Words text={p.doing} size={dsize} font="Outfit" weight={700} color={p.ink} fx="none" align="center" lh={1.1} style={{ opacity: 1 - ease(f, 60, 70) * 0.7 }} />
+          {strike > 0 ? <Scribble kind="strike" w={box.w - u * 10} h={dsize * 1.2} color={p.good} weight={u * 1.2} progress={strike} salt="stop" style={{ position: 'absolute', left: u * 1, top: u * 3 + dsize * 0.05 }} /> : null}
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2.4, opacity: Math.min(1, better * 1.6), transform: [{ scale: 0.6 + 0.4 * better }] }}>
+          <View style={{ width: u * 9, height: u * 9, borderRadius: u * 4.5, backgroundColor: p.good, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="check" size={u * 6} color={p.band} weight={3.4} progress={ease(f, 84, 96)} />
+          </View>
+          <Words text={p.instead} size={isize} font="Outfit" weight={800} color={p.ink} fx="rise" start={84} stagger={3} maxWidth={box.w - u * 12} />
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

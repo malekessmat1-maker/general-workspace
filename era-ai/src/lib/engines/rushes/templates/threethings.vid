@@ -1,0 +1,74 @@
+import { useStage, AbsoluteFill, View, Text, useCurrentFrame, useVideoConfig, interpolate, spring, Easing } from 'rushes';
+
+export const meta = (p: typeof props) => ({
+  title: 'Three things',
+  width: 1080,
+  height: 1920,
+  fps: 30,
+  durationInFrames: 36 + p.items.length * 48 + 54,
+  poster: 36 + p.items.length * 48,
+  sound: [[0, 'swish|whoosh', 3], ...p.items.map((_: string, i: number) => [36 + i * 48, 'tick|pop-soft|ui-tap', 4]), [36 + p.items.length * 48 + 6, 'ding|chime', 5]],
+});
+
+export const props = {
+  title: 'Three things to check before you post',
+  items: ['The hook lands in the first second', 'Captions are big enough for a phone', 'There is one clear thing to do next'],
+  outro: 'Save this for your next video',
+  background: '#FBF7F0',
+  ink: '#1B1B1F',
+  accent: '#E5484D',
+};
+
+export const palettes = [
+  { background: '#FBF7F0', ink: '#1B1B1F', accent: '#D93A3F' },
+  { background: '#111317', ink: '#F2F3F5', accent: '#F5B83D' },
+  { background: '#EEF6F3', ink: '#0F2A22', accent: '#0F7B5F' },
+  { background: '#1B1530', ink: '#F4F0FF', accent: '#A78BFA' },
+];
+
+const STEP = 48; // frames each point gets the spotlight
+
+export default function Video(p: typeof props) {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const u = Math.min(width, height) / 100;
+  const portrait = height > width;
+  // A take's seed picks the shape of the number badges.
+  const { vary } = useStage();
+  const round = vary('badge', [4.5, 1.6, 4.5])!;
+  const titleIn = spring({ frame, fps, config: { damping: 18 } });
+  const listStart = 36;
+  const active = Math.min(p.items.length - 1, Math.max(-1, Math.floor((frame - listStart) / STEP)));
+  const outroAt = listStart + p.items.length * STEP;
+  const outro = spring({ frame, fps, delay: outroAt + 6, config: { damping: 14 } });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, justifyContent: 'center', paddingLeft: width * 0.08, paddingRight: portrait ? width * 0.13 : width * 0.08, gap: u * 5 }}>
+      <Text style={{ fontFamily: 'Archivo', fontStretch: 75, fontWeight: 800, fontSize: portrait ? u * 9.4 : u * 7.4, lineHeight: 1.04, color: p.ink, opacity: 0.4 + 0.6 * titleIn, transform: [{ translateY: (1 - titleIn) * u * 3 }] }}>
+        {p.title}
+      </Text>
+
+      <View style={{ gap: u * 2.6 }}>
+        {p.items.map((item, i) => {
+          const start = listStart + i * STEP;
+          const s = spring({ frame, fps, delay: start, config: { damping: 15, stiffness: 130 } });
+          const isActive = i === active && frame < outroAt;
+          const focus = interpolate(frame, [start, start + 8, start + STEP - 6, start + STEP], [0, 1, 1, i === p.items.length - 1 ? 1 : 0.35]);
+          const dim = frame >= outroAt ? 0.9 : frame < start ? 0 : Math.max(0.35, focus);
+          return (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: u * 3, opacity: Math.min(1, s * 1.5) * dim, transform: [{ translateX: (1 - s) * u * 8 }] }}>
+              <View style={{ width: u * 9, height: u * 9, borderRadius: u * round, alignItems: 'center', justifyContent: 'center', backgroundColor: isActive ? p.accent : 'transparent', borderWidth: Math.max(3, u * 0.5), borderColor: isActive ? p.accent : p.ink }}>
+                <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: u * 4.8, color: isActive ? p.background : p.ink }}>{i + 1}</Text>
+              </View>
+              <Text style={{ flex: 1, fontFamily: 'Archivo', fontWeight: 600, fontSize: portrait ? u * 5.2 : u * 4.4, lineHeight: 1.22, color: p.ink }}>{item}</Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={{ alignSelf: 'flex-start', backgroundColor: p.ink, borderRadius: u * 1.2, paddingHorizontal: u * 3.6, paddingVertical: u * 2, opacity: Math.min(1, outro * 1.3), transform: [{ scale: 0.85 + 0.15 * outro }], transformOrigin: 'left center' }}>
+        <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4, color: p.background }}>{p.outro}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

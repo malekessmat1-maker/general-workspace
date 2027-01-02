@@ -104,7 +104,7 @@ export function EditPlan() {
                 muted
                 loop
                 playsInline
-                preload="metadata"
+                preload="none"
                 onPlay={() => setPlaying(true)}
                 onPause={() => {
                   setPlaying(false);

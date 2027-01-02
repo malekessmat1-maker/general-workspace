@@ -1,0 +1,86 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Scribble, Grain, pop, ease, drift } from 'rushes';
+
+// A wall of sticky notes: they slap on one by one, slightly crooked; then one is circled in marker and
+// the others fade back.
+const SLAP0 = 12;
+const SLAP = 14;
+
+export const meta = (p: typeof props) => {
+  const n = items(p.notes).slice(0, 4).length;
+  const pick = SLAP0 + n * SLAP + 10;
+  return {
+    title: 'Sticky Notes', width: 1080, height: 1920, fps: 30, durationInFrames: pick + 80, poster: pick + 40,
+    sound: [...Array.from({ length: n }, (_, i) => [SLAP0 + i * SLAP, i % 2 ? 'tap|knock' : 'wood-hit|tap', 3]).filter((_, i) => i % 2 === 0 || SLAP >= 16), [pick, 'squeak|swish', 4], [pick + 20, 'ding|ta-da-small', 5]],
+  };
+};
+
+export const props = {
+  title: 'Video ideas for this week',
+  notes: ['Behind the scenes', 'Answer a comment', 'A 60-second tutorial', 'Before and after'],
+  pick: 3,
+  background: '#D8C3A5',
+  ink: '#2B2118',
+  noteOne: '#FFE66D',
+  noteTwo: '#FFB3B3',
+  noteThree: '#A7E8BD',
+  noteFour: '#A0C4FF',
+  noteInk: '#2B2B2B',
+  marker: '#C62828',
+};
+
+export const palettes = [
+  { background: '#D8C3A5', ink: '#2B2118', noteOne: '#FFE66D', noteTwo: '#FFB3B3', noteThree: '#A7E8BD', noteFour: '#A0C4FF', noteInk: '#2B2B2B', marker: '#C62828' },
+  { background: '#20232A', ink: '#F1F1F1', noteOne: '#FDE68A', noteTwo: '#FBCFE8', noteThree: '#BBF7D0', noteFour: '#BFDBFE', noteInk: '#1F2937', marker: '#F97316' },
+  { background: '#EDEFF2', ink: '#1E2430', noteOne: '#FFD166', noteTwo: '#EF8A8A', noteThree: '#7ED6B5', noteFour: '#9DB7F5', noteInk: '#1E2430', marker: '#7B2CBF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const notes = items(p.notes).slice(0, 4);
+  const n = notes.length;
+  const pick = Math.max(0, Math.min(n - 1, Math.round(Number(p.pick) || 1) - 1));
+  const colors = [p.noteOne, p.noteTwo, p.noteThree, p.noteFour];
+  const tilts = S.vary('tilts', [[-4, 3, -2, 5], [3, -5, 4, -2], [-2, 4, -5, 3]])!;
+  const pickAt = SLAP0 + n * SLAP + 10;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8.6 : u * 6.4, 2, { font: 'Permanent Marker', weight: 400 });
+  const top = box.y + titleSize * 2.6;
+  const areaH = box.y + box.h - top;
+  const cols = wide ? 4 : 2;
+  const g = u * 3;
+  const nw = Math.min((box.w - g * (cols - 1)) / cols, wide ? areaH * 0.9 : (areaH - g) / 2);
+  const gridW = nw * cols + g * (cols - 1);
+  const fs = fitSize(notes.slice().sort((a, b) => b.length - a.length)[0] || '', nw - u * 6, portrait ? u * 7.6 : u * 6, 3, { font: 'Caveat', weight: 700 });
+  const fade = ease(f, pickAt + 8, pickAt + 20);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <Grain amount={0.1} count={260} color={p.ink} salt={S.seed || 'cork'} still />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center', transform: [{ rotate: -1.5 }] }}>
+        <Words text={p.title} size={titleSize} font="Permanent Marker" weight={400} color={p.ink} fx="pop" start={-10} stagger={3} align="center" />
+      </View>
+      {notes.map((t, i) => {
+        const at = SLAP0 + i * SLAP;
+        const s = pop(f, at, 'punch');
+        const c = i % cols, r = Math.floor(i / cols);
+        const x = box.x + (box.w - gridW) / 2 + c * (nw + g), y = top + (wide ? (areaH - nw) / 2 : r * (nw + g));
+        const chosen = i === pick;
+        return (
+          <View key={i} style={{ position: 'absolute', left: x, top: y, width: nw, height: nw, backgroundColor: colors[i % 4], padding: u * 3, justifyContent: 'center', alignItems: 'center',
+            opacity: f < at ? 0 : Math.min(1, s * 2) * (chosen ? 1 : 1 - 0.68 * fade), transform: [{ rotate: tilts[i % 4] + (1 - s) * 10 }, { scale: (1 + (1 - s) * 0.5) * (chosen ? 1 + 0.06 * fade : 1) }],
+            boxShadow: `${u * 0.4}px ${u * 1.2}px ${u * 2}px rgba(0,0,0,0.22)` }}>
+            <Text style={{ fontFamily: 'Caveat', fontWeight: 700, fontSize: fs, lineHeight: 1.05, color: p.noteInk, textAlign: 'center' }}>{t}</Text>
+          </View>
+        );
+      })}
+      {(() => {
+        const c = pick % cols, r = Math.floor(pick / cols);
+        const x = box.x + (box.w - gridW) / 2 + c * (nw + g), y = top + (wide ? (areaH - nw) / 2 : r * (nw + g));
+        return (
+          <View style={{ position: 'absolute', left: x - nw * 0.12, top: y - nw * 0.12, opacity: f < pickAt ? 0 : 1 }}>
+            <Scribble kind="circle" w={nw * 1.24} h={nw * 1.24} color={p.marker} weight={u * 1.1} progress={ease(f, pickAt, pickAt + 16, 'inOut')} salt={(S.seed || 's') + 'pick'} />
+          </View>
+        );
+      })()}
+    </AbsoluteFill>
+  );
+}

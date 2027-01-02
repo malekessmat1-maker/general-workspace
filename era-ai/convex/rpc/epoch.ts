@@ -1,12 +1,13 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
+import { noteWaived, paysNothing } from "../lib/entitlement";
 import { chargeInline, lockWallet, paymentBlocked } from "../lib/claude";
 import { A, addDays, byRef, fail, left, nowIso, oA, oN, oS, rowJson, S, userByRef } from "../lib/util";
 
 /** The Epoch switch and Epoch features (20261027120000, 20261027180000). */
 
-const FEATURES = ["voice", "dub", "lipsync", "languages", "export"] as const;
+const FEATURES = ["voice", "dub", "lipsync", "languages", "export", "editing"] as const;
 const runJson = (r: Doc<"epoch_runs">) => {
   const { id, ...rest } = rowJson(r);
   void id;
@@ -122,6 +123,25 @@ export const server_epoch_set_features = internalMutation({
   },
 });
 
+/** The creator's brand kit (public.brand_kits on Supabase), or null. */
+export const server_brand_kit_get = internalQuery({
+  args: { p_user_id: S },
+  handler: async (ctx, a) => (await userByRef(ctx, a.p_user_id))?.brand_kit ?? null,
+});
+
+/** Saves the creator's brand kit (null deletes it) and returns what is stored now. */
+export const server_brand_kit_set = internalMutation({
+  args: { p_user_id: S, p_kit: oA },
+  handler: async (ctx, a) => {
+    const kit = a.p_kit ?? null;
+    if (kit !== null && (typeof kit !== "object" || Array.isArray(kit) || JSON.stringify(kit).length > 4000)) fail("invalid brand kit", "22023");
+    const u = await userByRef(ctx, a.p_user_id);
+    if (!u) fail("user not found", "P0002");
+    await ctx.db.patch("users", u._id, { brand_kit: kit });
+    return kit;
+  },
+});
+
 /** Starts a job and charges it in one transaction. A repeated client_request_id returns the job it already made. */
 export const server_epoch_gen_start = internalMutation({
   args: { p_user_id: S, p_kind: S, p_credits: oN, p_params: oA, p_source_job_id: oS, p_voice_id: oN, p_client_request_id: oS },
@@ -139,7 +159,8 @@ export const server_epoch_gen_start = internalMutation({
       if (!source || !profile || source.user_id !== profile._id) return { ok: false, error: "not_found" };
     }
     if (!profile) return { ok: false, error: "not_found" };
-    const charge = profile.unlimited ? 0 : a.p_credits;
+    const free = await paysNothing(ctx, profile);
+    const charge = free ? 0 : a.p_credits;
     if (charge > 0 && (await paymentBlocked(ctx, profile._id))) return { ok: false, error: "payment_past_due" };
     const w = await lockWallet(ctx, profile._id);
     if (w.balance_tenths < charge) return { ok: false, error: "insufficient_credits", balance_tenths: w.balance_tenths, required_tenths: charge };
@@ -159,10 +180,11 @@ export const server_epoch_gen_start = internalMutation({
       after = await chargeInline(ctx, w, charge);
       await ctx.db.insert("claude_credit_ledger", {
         user_id: profile._id, entry: "epoch", delta_tenths: -charge, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
-        epoch_job_id: id, actor: "system", reason: `Epoch ${a.p_kind}`, created_at: now, legacy_id: null,
+        epoch_job_id: id, plan_part_tenths: Math.min(w.plan_tenths, charge), actor: "system", reason: `Epoch ${a.p_kind}`, created_at: now, legacy_id: null,
       });
     }
-    return { ok: true, job: rowJson((await ctx.db.get(id))!), balance_tenths: profile.unlimited ? null : (after ?? w.balance_tenths) };
+    if (free) await noteWaived(ctx, profile, a.p_kind, a.p_credits, id);
+    return { ok: true, job: rowJson((await ctx.db.get(id))!), balance_tenths: free ? null : (after ?? w.balance_tenths) };
   },
 });
 
@@ -181,7 +203,7 @@ export const server_epoch_gen_submitted = internalMutation({
   },
 });
 
-/** claude.epoch_gen_finish: finishes a job once; a failed job's charge is refunded once (plan credits first). */
+/** claude.epoch_gen_finish: finishes a job once; a failed job's charge is refunded once (in the kind of credits it was paid with). */
 async function finish(ctx: MutationCtx, id: Id<"epoch_jobs">, status: string, result: unknown, error: string | null) {
   if (status !== "succeeded" && status !== "failed") fail("invalid status", "22023");
   let job = await ctx.db.get(id);
@@ -194,10 +216,11 @@ async function finish(ctx: MutationCtx, id: Id<"epoch_jobs">, status: string, re
   });
   job = (await ctx.db.get(id))!;
   const ledger = (entry: "epoch" | "epoch_refund") => ctx.db.query("claude_credit_ledger").withIndex("by_epoch_job_entry", (q) => q.eq("epoch_job_id", id).eq("entry", entry)).first();
-  if (status === "failed" && job.credits_tenths > 0 && !job.refunded && (await ledger("epoch")) && !(await ledger("epoch_refund"))) {
+  const paid = await ledger("epoch");
+  if (status === "failed" && job.credits_tenths > 0 && !job.refunded && paid && !(await ledger("epoch_refund"))) {
     const w = await lockWallet(ctx, job.user_id);
     const after = w.balance_tenths + job.credits_tenths;
-    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + job.credits_tenths, after), updated_at: now });
+    await ctx.db.patch("claude_wallets", w._id, { balance_tenths: after, plan_tenths: Math.min(w.plan_tenths + (paid.plan_part_tenths ?? job.credits_tenths), after), updated_at: now });
     await ctx.db.insert("claude_credit_ledger", {
       user_id: job.user_id, entry: "epoch_refund", delta_tenths: job.credits_tenths, balance_after: after, job_id: null, plan: null, payment_ref: null, project_ref: null,
       epoch_job_id: id, actor: "system", reason: `Epoch ${job.kind} failed`, created_at: now, legacy_id: null,

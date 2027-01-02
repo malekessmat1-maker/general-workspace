@@ -345,6 +345,16 @@
       "skip_reason": "Its current code starts an HTTP server instead of stdio, so Claude Code can't connect. Use kinocut instead."
     },
     {
+      "name": "blender",
+      "command": "uvx",
+      "args": [
+        "mcp-for-blender"
+      ],
+      "source": "github.com/ahujasid/blender-mcp",
+      "note": "Main Blender connector: Claude builds and edits 3D scenes, materials, cameras and renders in a running Blender. One-line setup: `uvx mcp-for-blender setup` (installs the addon too). Open Blender; the addon starts its server (N panel > MCP for Blender). Desktop only. Epoch also runs Blender headless on its own servers for 3D titles.",
+      "cost": "free"
+    },
+    {
       "name": "video-draft",
       "command": "uv",
       "args": [

@@ -14,12 +14,13 @@ export async function GET() {
   const account = await getAccount();
   if (!account) return jsonError(401, "Log in first.", { code: "auth_required" });
   try {
-    const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number; plan?: string | null; byok?: { allowed: boolean; saved: boolean; hint: string | null } }>("server_claude_wallet", { p_user_id: account.id });
+    const w = await claudeRpc<{ balance_tenths: number; exports_today: number; export_limit: number; unlimited?: boolean; plan?: string | null; byok?: { allowed: boolean; saved: boolean; hint: string | null } }>("server_claude_wallet", { p_user_id: account.id });
     return NextResponse.json(
       {
         balance: displayCredits(w.balance_tenths),
         exportsToday: w.exports_today,
         exportLimit: w.export_limit ?? NO_PLAN_EXPORT_LIMIT,
+        unlimited: w.unlimited ?? false,
         plan: w.plan ?? null,
         ownKey: w.byok ?? { allowed: false, saved: false, hint: null },
         prices: {

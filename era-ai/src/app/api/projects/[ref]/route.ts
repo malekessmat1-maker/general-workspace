@@ -4,6 +4,7 @@ import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { listRecords, removeRecords } from "@/lib/storage/records";
 import { removeStored } from "@/lib/storage/results";
 import { currentUser, serverRpc } from "@/lib/supabase/server";
+import { exportDeleted } from "@/lib/training/server";
 
 const REF = /^ERA-[A-Z0-9]{6}$/;
 const patchSchema = z
@@ -80,5 +81,7 @@ export async function DELETE(req: Request, ctx: RouteContext<"/api/projects/[ref
   // Timeline edits saved on this project go with it.
   const edits = await listRecords(g.user.id, "edits", `${g.ref}--`).catch(() => []);
   await removeRecords(g.user.id, "edits", edits);
+  // Whatever Era's editing engine kept of this project's edits goes too.
+  exportDeleted(g.user.id, g.ref);
   return NextResponse.json({ ok: true });
 }

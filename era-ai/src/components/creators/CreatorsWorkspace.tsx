@@ -146,7 +146,7 @@ export function CreatorsWorkspace({
         story: "best storytelling arcs, setups, and punchlines",
       };
       finalPrompt = [
-        `CREATOR AI CLIPPING MODE: Analyze my uploaded long-form video${mainVideo ? ` ("${mainVideo.name}")` : ""} using PySceneDetect & transcript timestamps.`,
+        `CREATOR AI CLIPPING MODE: Analyze my uploaded long-form video${mainVideo ? ` ("${mainVideo.name}")` : ""} using scene detection & transcript timestamps.`,
         `Extract the ${clipCount} most interesting viral segments (target length ${clipDuration} each) focusing on ${focusLabels[clipFocus]}.`,
         `Deliver a complete, fully edited multi-clip sequence where every clip has a strong opening hook, tight jump-cuts, dynamic motion graphics, transitions (${transitions.join(", ") || "cuts"}), and SFX (${sfxPack}) styled with my Era DNA.`,
         clipNotes.trim() ? `Additional creator clipping notes: ${clipNotes.trim()}` : "",
@@ -360,7 +360,7 @@ export function CreatorsWorkspace({
                 </span>
                 <p className="max-w-[240px] truncate text-sm font-medium text-white">{mainVideo.name}</p>
                 <p className="font-mono text-[11px] text-white/55">
-                  {(mainVideo.size / (1024 * 1024)).toFixed(1)} MB · Ready for PySceneDetect + DNA
+                  {(mainVideo.size / (1024 * 1024)).toFixed(1)} MB · Ready for scene detection + DNA
                 </p>
                 <button
                   type="button"
@@ -487,7 +487,7 @@ export function CreatorsWorkspace({
                   2. AI Viral Clipping Settings (With Your Era DNA)
                 </span>
                 <span className="rounded-full bg-[#FF5A1F]/20 px-2.5 py-0.5 font-mono text-[10px] text-[#FF8A5C]">
-                  PySceneDetect + Hook Ranker
+                  Scene detection + Hook Ranker
                 </span>
               </div>
 

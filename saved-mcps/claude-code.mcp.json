@@ -194,6 +194,12 @@
         "video-edit-mcp"
       ]
     },
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "mcp-for-blender"
+      ]
+    },
     "video-draft": {
       "command": "uv",
       "args": [

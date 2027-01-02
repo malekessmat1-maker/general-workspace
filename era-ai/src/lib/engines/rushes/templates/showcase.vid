@@ -1,0 +1,72 @@
+import { AbsoluteFill, View, Text, useStage, Letters, fitSize, Grain, pop, ease, drift } from 'rushes';
+
+// A premium reveal in the dark: the product turns slowly under a passing band of light, its name spells
+// itself out letter by letter, and the price arrives last.
+export const meta = {
+  title: 'Dark Showcase', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 132,
+  sound: [[6, 'swell|air-rise', 3], [24, 'shimmer-sweep|light-leak', 4], [62, 'sting-reveal|logo|harp-up', 6], [104, 'click|tick', 2]],
+};
+
+export const props = {
+  name: 'Pocket Speaker',
+  tagline: 'Quiet power, all day.',
+  specs: '40-hour battery · 220 g · Waterproof',
+  price: '$199',
+  background: '#09090B',
+  body: '#2B2D33',
+  grille: '#4A4D55',
+  light: '#FFFFFF',
+  ink: '#F4F4F5',
+  muted: '#A1A1AA',
+  accent: '#D4B483',
+};
+
+export const palettes = [
+  { background: '#09090B', body: '#2B2D33', grille: '#4A4D55', light: '#FFFFFF', ink: '#F4F4F5', muted: '#A1A1AA', accent: '#D4B483' },
+  { background: '#0B1324', body: '#1E3A5F', grille: '#2F5585', light: '#CFE8FF', ink: '#EFF6FF', muted: '#9DB4D3', accent: '#7DD3FC' },
+  { background: '#140C0A', body: '#5B2E22', grille: '#7A4232', light: '#FFE3D3', ink: '#FFF4EE', muted: '#C9A99C', accent: '#F6A86B' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait, wide } = S;
+  const rise = pop(f, -10, 'lazy');
+  // (5.1: the product turns once towards the light and rests; it swung from side to side without end.)
+  const turn = Math.sin(S.sway ? (f / 30) * 0.6 : Math.min(Math.PI / 2, (f / 30) * 0.6)) * 0.16;
+  const sweep = ease(f, 18, 64, 'inOut');
+  const nameAt = 54;
+  const priceIn = pop(f, 100, 'snappy');
+  const dots = S.vary('grille', [7, 6, 8])!;
+  const side = !portrait;
+  const bw = portrait ? box.w * 0.46 : wide ? box.h * 0.4 : box.w * 0.3;
+  const bh = bw * 1.55;
+  const bx = wide ? box.x + box.w * 0.3 - bw / 2 : side ? box.x + box.w * 0.24 - bw / 2 : box.x + box.w / 2 - bw / 2;
+  const by = portrait ? box.y + box.h * 0.06 : box.y + (box.h - bh) / 2 - u * 2;
+  const textX = wide ? box.x + box.w * 0.55 : side ? box.x + box.w * 0.5 : box.x;
+  const textW = wide ? box.w * 0.45 : side ? box.w * 0.5 : box.w;
+  const nameFs = fitSize(p.name.toUpperCase(), textW, portrait ? u * 9 : u * 7, side ? 2 : 1, { font: 'Outfit', weight: 300, spacing: 18, upper: true });
+  const textTop = side ? box.y + box.h * 0.24 : by + bh + u * 9;
+  const cell = bw / (dots + 2);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <Grain amount={0.05} count={180} color={p.light} salt={S.seed || 'show'} />
+      <View style={{ position: 'absolute', left: bx - bw * 0.8, top: by - bw * 0.4, width: bw * 2.6, height: bw * 2.6, borderRadius: bw * 1.3, background: `radial-gradient(circle, ${p.accent}22 0%, ${p.accent}00 70%)` }} />
+      <View style={{ position: 'absolute', left: bx, top: by, width: bw, height: bh, opacity: Math.min(1, rise * 1.4), transform: [{ translateY: (1 - rise) * u * 30 + drift(f, 0.12, u * 0.8) }, { scaleX: 1 - Math.abs(turn) * 0.5 }] }}>
+        <View style={{ position: 'absolute', left: 0, top: 0, width: bw, height: bh, borderRadius: bw * 0.22, backgroundColor: p.body, overflow: 'hidden', boxShadow: `0 ${u * 3}px ${u * 8}px rgba(0,0,0,0.6)` }}>
+          <View style={{ position: 'absolute', left: cell, top: cell * 1.4, width: bw - cell * 2, flexDirection: 'row', flexWrap: 'wrap', gap: cell * 0.0, transform: [{ translateX: turn * bw * 0.3 }] }}>
+            {Array.from({ length: dots * Math.floor((bh * 0.6) / cell) }, (_, i) => <View key={i} style={{ width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: cell * 0.44, height: cell * 0.44, borderRadius: cell, backgroundColor: p.grille }} /></View>)}
+          </View>
+          <View style={{ position: 'absolute', left: bw * 0.38, width: bw * 0.24, bottom: bh * 0.08, height: bh * 0.035, borderRadius: bh, backgroundColor: p.accent, opacity: 0.85 }} />
+          <View style={{ position: 'absolute', top: -bh * 0.2, height: bh * 1.4, width: bw * 0.5, left: -bw * 0.7 + sweep * bw * 2.2, background: `linear-gradient(90deg, ${p.light}00 0%, ${p.light}40 50%, ${p.light}00 100%)`, transform: [{ rotate: 18 }] }} />
+        </View>
+      </View>
+      <View style={{ position: 'absolute', left: bx + bw * 0.1, top: by + bh + u * 2, width: bw * 0.8, height: u * 3, borderRadius: bw, background: `radial-gradient(circle, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 70%)`, transform: [{ scaleX: 1 - Math.abs(turn) * 0.5 }] }} />
+      <View style={{ position: 'absolute', left: textX, top: textTop, width: textW, alignItems: side ? 'flex-start' : 'center', gap: u * 2.2 }}>
+        <Letters text={p.name.toUpperCase()} size={nameFs} font="Outfit" weight={300} color={p.ink} fx="rise" start={nameAt} stagger={2} spacing={nameFs * 0.18} align={side ? 'left' : 'center'} />
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 500, fontStyle: 'italic', fontSize: portrait ? u * 5.6 : u * 4.6, color: p.accent, opacity: ease(f, nameAt + 18, nameAt + 30), textAlign: side ? 'left' : 'center' }}>{p.tagline}</Text>
+        <Text style={{ fontFamily: 'DM Sans', fontWeight: 500, fontSize: portrait ? u * 3.8 : u * 3.2, color: p.muted, opacity: ease(f, nameAt + 28, nameAt + 40), textAlign: side ? 'left' : 'center' }}>{p.specs}</Text>
+        <Text style={{ fontFamily: 'Outfit', fontWeight: 600, fontSize: portrait ? u * 8 : u * 6.4, color: p.ink, marginTop: u * 2, opacity: f < 100 ? 0 : Math.min(1, priceIn * 1.6), transform: [{ translateY: (1 - priceIn) * u * 4 }] }}>{p.price}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

@@ -1,0 +1,69 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, Icon, Scanlines, Grain, pop, ease, drift } from 'rushes';
+
+// A home tape: it rewinds, catches, and plays, with tracking wobble, colour fringing on the title, the
+// play sign and a running tape counter in the corner.
+const PLAY = 30;
+
+export const meta = {
+  title: 'VHS Tape', width: 1080, height: 1920, fps: 30, durationInFrames: 170, poster: 120,
+  sound: [[0, 'tape-rewind|stutter-rise', 5], [PLAY - 4, 'tape-stop|record-stop', 5], [PLAY + 30, 'static|glitch', 3], [PLAY + 76, 'click|tick', 2]],
+};
+
+export const props = {
+  title: 'Rewind to the good part',
+  sub: 'Home videos, cut like new',
+  play: 'Play',
+  rewind: 'Rewind',
+  date: 'Jun 2 1997',
+  background: '#0B0A14',
+  glow: '#3A1F5C',
+  ink: '#F5F3EE',
+  red: '#FF2D55',
+  cyan: '#00E1FF',
+  osd: '#E8FF66',
+};
+
+export const palettes = [
+  { background: '#0B0A14', glow: '#3A1F5C', ink: '#F5F3EE', red: '#FF2D55', cyan: '#00E1FF', osd: '#E8FF66' },
+  { background: '#0A1410', glow: '#1F4D3A', ink: '#F0F7F2', red: '#FF6B35', cyan: '#4CC9F0', osd: '#FFFFFF' },
+  { background: '#140A0A', glow: '#5C1F1F', ink: '#FFF4E8', red: '#FF3D7F', cyan: '#3DDCFF', osd: '#FFD166' },
+];
+
+const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, fps, u, box, W, H, portrait, wide } = S;
+  const playing = f >= PLAY;
+  // Tracking wobble: a sideways jitter that settles once the tape plays, with a hiccup now and then.
+  const hic = f > PLAY + 28 && f < PLAY + 36 ? 1 : 0;
+  // (5.1: once the tape plays the picture holds still; it kept a small sideways jitter for the whole video.)
+  const wob = (playing ? (S.sway ? 0.4 : 0) : 3) * Math.sin(f * 2.3) * u * 0.6 + hic * u * 2 * Math.sin(f * 7);
+  const fringe = u * (playing ? 1 + hic * 1.4 : 1.8);
+  const tSize = fitSize(p.title, box.w, portrait ? u * 12 : u * 9, 3, { font: 'Oswald', weight: 700, upper: true });
+  const sec = Math.max(0, (f - PLAY) / fps);
+  const counter = playing ? `0:${two(sec / 60)}:${two(sec % 60)}` : `0:00:${two(Math.max(0, (PLAY - f) * 0.7))}`;
+  const osdFs = portrait ? u * 5 : u * 4;
+  const come = pop(f, PLAY, 'snappy');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: -W * 0.2, top: H * 0.1, width: W * 1.4, height: H * 0.8, borderRadius: W, background: `radial-gradient(circle, ${p.glow} 0%, ${p.background} 70%)` }} />
+      <Scanlines gap={H / 220} opacity={0.22} roll={playing} />
+      <Grain amount={0.08} count={140} color={p.ink} salt={S.seed || 'vhs'} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.4 }}>
+          {playing ? <Icon name="play" size={osdFs * 1.1} color={p.osd} weight={3} /> : null}
+          <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: osdFs, color: p.osd, textTransform: 'uppercase' }}>{playing ? p.play : '<< ' + p.rewind}</Text>
+        </View>
+        <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: osdFs, color: p.osd }}>{counter}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 4, transform: [{ translateX: wob }] }}>
+        <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: tSize, lineHeight: 1.02, color: p.ink, textTransform: 'uppercase', textAlign: 'center', textShadow: `${-fringe}px 0 0 ${p.red}, ${fringe}px 0 0 ${p.cyan}`, opacity: playing ? 1 : 0.85, transform: [{ scaleY: playing ? 1 : 1 + 0.06 * Math.sin(f * 1.7) }] }}>{p.title}</Text>
+        <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 500, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.ink, opacity: f < PLAY ? 0 : Math.min(1, come * 1.4), textAlign: 'center' }}>{p.sub}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y + box.h - osdFs * 1.4, width: box.w }}>
+        <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: osdFs, color: p.osd, textTransform: 'uppercase' }}>{p.date}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

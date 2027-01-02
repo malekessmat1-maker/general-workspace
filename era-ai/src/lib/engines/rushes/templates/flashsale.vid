@@ -1,0 +1,84 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, Burst, Extrude, pop, ease, shake, drift } from 'rushes';
+
+// A flash sale with urgency: stripes rush past, the headline slams in, a price sticker spins on, and the
+// countdown ticks away second by second.
+export const meta = {
+  title: 'Flash Sale', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 120,
+  sound: [[0, 'slam|impact-metal|stomp', 6], [22, 'pop-in|bubble-pop', 4], [44, 'clock|tick-fast', 3], [96, 'sale-chime|ka-ching|cash', 7]],
+};
+
+export const props = {
+  kicker: 'Flash sale',
+  discount: '50%',
+  off: 'off',
+  hours: 2,
+  cta: 'Shop now',
+  note: 'Ends at midnight',
+  background: '#111111',
+  stripe: '#1E1E1E',
+  ink: '#FFFFFF',
+  shade: '#E11D48',
+  burst: '#FACC15',
+  burstInk: '#111111',
+  button: '#E11D48',
+  buttonInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#111111', stripe: '#1E1E1E', ink: '#FFFFFF', shade: '#E11D48', burst: '#FACC15', burstInk: '#111111', button: '#E11D48', buttonInk: '#FFFFFF' },
+  { background: '#FFE8E0', stripe: '#FFD9CC', ink: '#2A0A00', shade: '#FF5A1F', burst: '#2A0A00', burstInk: '#FFE8E0', button: '#2A0A00', buttonInk: '#FFE8E0' },
+  { background: '#0A1A3F', stripe: '#0F2353', ink: '#FFFFFF', shade: '#3B82F6', burst: '#F472B6', burstInk: '#0A1A3F', button: '#F472B6', buttonInk: '#0A1A3F' },
+];
+
+const two = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, fps, u, box, W, H, portrait, wide } = S;
+  const slam = pop(f, -4, 'punch');
+  const jolt = shake(f, 0, 10, u * 1.4, 'sale');
+  const sticker = pop(f, 20, 'elastic');
+  const timer = pop(f, 40, 'snappy');
+  const cta = pop(f, 92, 'bouncy');
+  const dir = S.vary('stripes', [1, -1, 1])!;
+  // The countdown: whole seconds, ticking from the hours given.
+  const left = Math.max(0, (Number(p.hours) || 0) * 3600 - Math.max(0, Math.floor((f - 40) / fps)) - (f >= 40 ? 1 : 0));
+  const clock = `${two(left / 3600)}:${two((left % 3600) / 60)}:${two(left % 60)}`;
+  const kSize = fitSize(p.kicker, box.w, portrait ? u * 17 : u * 14, wide ? 1 : 2, { font: 'Anton', weight: 400, upper: true });
+  const stick = portrait ? u * 44 : u * 32;
+  const timerFs = portrait ? u * 9 : u * 7;
+  const stripeW = u * 9;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: jolt.x }, { translateY: jolt.y }] }}>
+      <View style={{ position: 'absolute', left: -W, top: -H * 0.5, width: W * 3, height: H * 2, flexDirection: 'row', transform: [{ rotate: 24 * dir }, { translateX: ((f * u * 1.4) % (stripeW * 2)) * dir }] }}>
+        {Array.from({ length: Math.ceil((W * 3) / (stripeW * 2)) }, (_, i) => <View key={i} style={{ width: stripeW, marginRight: stripeW, backgroundColor: p.stripe }} />)}
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ alignItems: 'center', opacity: Math.min(1, slam * 2), transform: [{ scale: 1 + (1 - slam) * 1.2 }, { rotate: -3 }] }}>
+          <Extrude text={p.kicker.toUpperCase()} depth={Math.round(u * 1.6)} shade={p.shade} angle={50} style={{ fontFamily: 'Anton', fontSize: kSize, lineHeight: 1, color: p.ink, textAlign: 'center' }} />
+        </View>
+        <View style={{ opacity: f < 20 ? 0 : Math.min(1, sticker * 2), transform: [{ scale: Math.max(0.01, sticker) }, { rotate: (1 - sticker) * -180 + 8 + drift(f, 0.25, 3) }] }}>
+          <Burst size={stick} points={20} color={p.burst} inner={0.86}>
+            <Text style={{ fontFamily: 'Anton', fontSize: stick * 0.3, lineHeight: 1, color: p.burstInk }}>{p.discount}</Text>
+            <Text style={{ fontFamily: 'Anton', fontSize: stick * 0.16, lineHeight: 1.05, color: p.burstInk, textTransform: 'uppercase' }}>{p.off}</Text>
+          </Burst>
+        </View>
+        <View style={{ alignItems: 'center', gap: u * 2.4 }}>
+          <View style={{ flexDirection: 'row', gap: u, opacity: f < 40 ? 0 : Math.min(1, timer * 1.6), transform: [{ translateY: (1 - timer) * u * 6 }] }}>
+            {clock.split('').map((c, i) => (
+              <View key={i} style={c === ':' ? { width: timerFs * 0.66, alignItems: 'center' } : { width: timerFs * 0.78, alignItems: 'center', backgroundColor: p.ink, borderRadius: u * 1.2, paddingVertical: u * 0.6 }}>
+                <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: timerFs, lineHeight: 1.1, color: c === ':' ? p.ink : p.background }}>{c}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ alignItems: 'center', gap: u * 1.4, opacity: f < 92 ? 0 : Math.min(1, cta * 1.6), transform: [{ scale: 0.6 + 0.4 * cta }] }}>
+            <View style={{ backgroundColor: p.button, borderRadius: u * 8, paddingHorizontal: u * 6, paddingVertical: u * 2 }}>
+              <Text style={{ fontFamily: 'Anton', fontSize: portrait ? u * 7 : u * 5.4, color: p.buttonInk, textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{p.cta}</Text>
+            </View>
+            <Text style={{ fontFamily: 'Oswald', fontWeight: 600, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.ink, textTransform: 'uppercase', letterSpacing: u * 0.4 }}>{p.note}</Text>
+          </View>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

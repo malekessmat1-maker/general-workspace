@@ -1,0 +1,94 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, Icon, pop, ease, drift } from 'rushes';
+
+// Three mistakes in the dark: a spotlight finds each one and it is stamped wrong; then the lights come up
+// on all three with the fix.
+const FIRST = 24;
+const EACH = 48;
+const END = FIRST + EACH * 3;
+
+export const meta = {
+  title: 'Three Mistakes', width: 1080, height: 1920, fps: 30, durationInFrames: END + 62, poster: END + 34,
+  sound: [[FIRST + 6, 'wrong|error|sting-fail', 5], [FIRST + EACH + 6, 'wrong|error|sting-fail', 5], [FIRST + EACH * 2 + 6, 'wrong|error|sting-fail', 5], [END + 4, 'dun-dun|suspense-hit|braam', 7]],
+};
+
+export const props = {
+  title: '*3* mistakes killing your views',
+  label: 'Mistake',
+  one: 'Talking before the hook lands',
+  two: 'Captions too small to read',
+  three: 'Ending with no reason to rewatch',
+  fix: 'Fix these first',
+  background: '#0D0D10',
+  card: '#1E1E25',
+  ink: '#F4F4F6',
+  no: '#FF4D4D',
+  light: '#FFF3C4',
+  fixInk: '#14110A',
+};
+
+export const palettes = [
+  { background: '#0D0D10', card: '#1E1E25', ink: '#F4F4F6', no: '#FF4D4D', light: '#FFF3C4', fixInk: '#14110A' },
+  { background: '#0B1A2A', card: '#15293F', ink: '#EAF2FB', no: '#FF6B6B', light: '#C8F7FF', fixInk: '#06202A' },
+  { background: '#1B0F0A', card: '#2C1B13', ink: '#FFF4EC', no: '#FF7A45', light: '#FFE7A3', fixInk: '#2A1606' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait, wide } = S;
+  const list = [p.one, p.two, p.three];
+  const swing = S.vary('swing', [1, -1, 1])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8.6 : u * 6.4, 2, { font: 'Oswald', weight: 700, upper: true });
+  const top = box.y + titleSize * 2.4;
+  const bottomRoom = portrait ? u * 16 : u * 12;
+  const area = { x: box.x, y: top, w: box.w, h: box.y + box.h - top - bottomRoom };
+  const g = u * 2.4;
+  const cw = wide ? (area.w - g * 2) / 3 : area.w;
+  const ch = wide ? area.h : (area.h - g * 2) / 3;
+  const pos = list.map((_, i) => (wide ? { x: area.x + i * (cw + g), y: area.y } : { x: area.x, y: area.y + i * (ch + g) }));
+  const all = ease(f, END, END + 12);
+  const longest = list.slice().sort((a, b) => b.length - a.length)[0] || '';
+  const fs = fitSize(longest, wide ? cw - u * 8 : cw - u * 22, portrait ? u * 6 : wide ? u * 4.6 : u * 4.4, wide ? 4 : 2, { font: 'Inter', weight: 700 });
+  // Where the light is: it swings from one card to the next.
+  const k = Math.min(2, Math.max(0, (f - FIRST + 10) / EACH));
+  const ki = Math.floor(k), kf = k - ki;
+  const glide = ki < 2 ? ease(kf, 0.7, 1, 'inOut') : 0;
+  const spot = { x: pos[ki].x + cw / 2 + (ki < 2 ? (pos[ki + 1].x - pos[ki].x) * glide : 0), y: pos[ki].y + ch / 2 + (ki < 2 ? (pos[ki + 1].y - pos[ki].y) * glide : 0) };
+  const spotR = Math.max(cw, ch) * 0.95;
+  const fixIn = pop(f, END + 6, 'bouncy');
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: spot.x - spotR, top: spot.y - spotR, width: spotR * 2, height: spotR * 2, borderRadius: spotR,
+        background: `radial-gradient(circle, ${p.light}55 0%, ${p.light}22 45%, ${p.light}00 70%)`, opacity: Math.min(1, ease(f, FIRST - 14, FIRST)) * (1 - all) }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, background: `radial-gradient(circle, ${p.light}20 0%, ${p.light}00 70%)`, opacity: all }} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Oswald" weight={700} upper color={p.ink} accent={p.no} fx="slam" start={-12} stagger={3} align="center" />
+      </View>
+      {list.map((t, i) => {
+        const at = FIRST + i * EACH;
+        const on = f >= at - 8 && f < at + EACH - 8 ? 1 : 0;
+        const lit = Math.max(on ? Math.min(1, ease(f, at - 8, at)) * (i < 2 ? 1 - ease(f, at + EACH - 14, at + EACH - 8) : 1) : 0, all, i === 2 && f >= at ? 1 : 0);
+        const stamp = pop(f, at + 4, 'punch');
+        const shown = f >= at + 4;
+        return (
+          <View key={i} style={{ position: 'absolute', left: pos[i].x, top: pos[i].y, width: cw, height: ch, borderRadius: u * 2.6, backgroundColor: p.card, padding: u * 3.4,
+            flexDirection: wide ? 'column' : 'row', alignItems: wide ? 'flex-start' : 'center', justifyContent: wide ? 'space-between' : 'flex-start', gap: u * 3,
+            opacity: 0.3 + 0.7 * lit, transform: [{ scale: 0.97 + 0.03 * lit }] }}>
+            <View style={{ width: u * 13, height: u * 13, borderRadius: u * 6.5, borderWidth: u * 0.7, borderColor: p.no, alignItems: 'center', justifyContent: 'center',
+              opacity: shown ? Math.min(1, stamp * 2) : 0, transform: [{ scale: shown ? 1 + (1 - stamp) * 1.2 : 1 }, { rotate: shown ? (1 - stamp) * 30 * swing : 0 }] }}>
+              <Icon name="cross" size={u * 7} color={p.no} weight={3.4} progress={ease(f, at + 6, at + 14)} />
+            </View>
+            <View style={{ flex: wide ? 0 : 1, gap: u * 1 }}>
+              <Text style={{ fontFamily: 'Oswald', fontWeight: 600, fontSize: portrait ? u * 4 : u * 3.4, color: p.no, textTransform: 'uppercase', letterSpacing: u * 0.3 }}>{p.label + ' ' + (i + 1)}</Text>
+              <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: fs, lineHeight: 1.15, color: p.ink }}>{t}</Text>
+            </View>
+          </View>
+        );
+      })}
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: box.y + box.h - bottomRoom + u * 3, alignItems: 'center', opacity: Math.min(1, fixIn * 2), transform: [{ translateY: (1 - fixIn) * u * 8 }, { scale: 0.8 + 0.2 * fixIn }] }}>
+        <View style={{ backgroundColor: p.light, borderRadius: u * 8, paddingHorizontal: u * 5, paddingVertical: u * 1.8 }}>
+          <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: portrait ? u * 6 : u * 4.8, color: p.fixInk, textTransform: 'uppercase', letterSpacing: u * 0.25 }}>{p.fix}</Text>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

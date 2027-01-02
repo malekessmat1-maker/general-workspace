@@ -6,7 +6,10 @@ import { rateLimit } from "../rate-limit.ts";
 import { estimateUsd, modelFor, type PremiumEnv } from "./config.ts";
 import { publicShot, isTerminal, type PremiumShot, type ShotJobs, type ShotRefusal, type ShotStore } from "./jobs.ts";
 import { CONTENT_REFUSED_MESSAGE, moderatePrompt } from "./moderation.ts";
-import { MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, SHOT_TIERS, SHOT_TIER_IDS, isShotTier, shotDisplayCredits, type ShotAspect } from "./tiers.ts";
+import {
+  MAX_SHOTS_IN_FLIGHT, MAX_SHOT_PROMPT_CHARS, MAX_START_IMAGE_BYTES, SHOT_PRESETS, SHOT_TEMPLATES, SHOT_TIERS, SHOT_TIER_IDS, composeShotPrompt, isShotPreset,
+  isShotTemplate, maxCustomerPromptChars, shotDisplayCredits, isShotTier, type ShotAspect,
+} from "./tiers.ts";
 
 /**
  * The /api/premium/* routes against injected dependencies (route.ts files are thin wrappers, server.ts wires the real
@@ -32,10 +35,13 @@ export type PremiumRouteDeps = {
   jobs: ShotJobs;
   /** Work after the response is sent (Next's after()). */
   later: (fn: () => Promise<void>) => void;
+  /**
+   * Era's file storage, or null when none is configured (then start images are refused). A start image reaches the
+   * provider as a signed link when the storage can make one, else inline as a data URI (image.ts), so any storage works.
+   */
   storage: {
-    /** Whether the storage can give the provider a short-lived link to a start image. */
-    canSign: () => boolean;
-    exists: (key: string) => Promise<boolean>;
+    /** Size in bytes of a stored object, or null when it doesn't exist. */
+    size: (key: string) => Promise<number | null>;
     open: (key: string, range: string | null) => Promise<StoredFile | null>;
   } | null;
   siteUrl?: string;
@@ -96,6 +102,9 @@ const createSchema = z.object({
   aspect: z.enum(["9:16", "16:9", "1:1"]).default("9:16"),
   imageKey: z.string().min(1).max(400).nullable().optional(),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,80}$/).optional(),
+  /** Camera move and template ids (tiers.ts); neither changes the price. */
+  preset: z.string().max(40).nullable().optional(),
+  template: z.string().max(40).nullable().optional(),
 });
 
 export function createPremiumRoutes(d: PremiumRouteDeps) {
@@ -127,7 +136,11 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
         durations: t.durations.map((seconds) => ({ seconds, credits: g.account.unlimited ? 0 : shotDisplayCredits(id, seconds) })),
       };
     })); // prettier-ignore
-    return { available: true, tiers, startImage: Boolean(d.storage?.canSign()), maxPromptChars: MAX_SHOT_PROMPT_CHARS, maxInFlight: MAX_SHOTS_IN_FLIGHT };
+    return {
+      available: true, tiers, startImage: Boolean(d.storage) && g.env.provider !== "epoch", maxStartImageBytes: MAX_START_IMAGE_BYTES, maxPromptChars: MAX_SHOT_PROMPT_CHARS, maxInFlight: MAX_SHOTS_IN_FLIGHT,
+      presets: SHOT_PRESETS.map((p) => ({ id: p.id, label: p.label, hint: p.hint, maxPromptChars: maxCustomerPromptChars(p.id) })),
+      templates: SHOT_TEMPLATES.map((t) => ({ id: t.id, label: t.label, hint: t.hint, aspect: t.aspect, durationS: t.durationS, tier: t.tier, preset: t.preset, scaffold: t.scaffold })),
+    }; // prettier-ignore
   }
 
   /** A stale shot is read from the provider; on any trouble it's returned as it was. */
@@ -169,20 +182,32 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       if (!(await planOk(g.account, tier.feature))) {
         return err(403, upgradeMessage(tier.feature), { code: UPGRADE_CODE, feature: tier.feature, plan: FEATURE_MIN_PLAN[tier.feature] });
       }
+      const preset = b.preset ?? null;
+      const template = b.template ?? null;
+      if (preset !== null && !isShotPreset(preset)) return err(400, "Pick one of the camera moves.", { code: "invalid_preset" });
+      if (template !== null && !isShotTemplate(template)) return err(400, "Pick one of the templates.", { code: "invalid_template" });
+      // the customer's own text is what's checked; the camera direction added to it is ours
       const mod = moderatePrompt(b.prompt);
       if (!mod.ok) {
         if (mod.code === "content_refused") console.info(JSON.stringify({ evt: "premium_prompt_refused", user: g.account.id, rule: mod.rule }));
         return err(422, mod.code === "content_refused" ? CONTENT_REFUSED_MESSAGE : "Describe the shot (up to 1,500 characters).", { code: mod.code });
       }
+      if (composeShotPrompt(b.prompt, preset).length > MAX_SHOT_PROMPT_CHARS) {
+        const room = maxCustomerPromptChars(preset).toLocaleString("en-US");
+        return err(400, `With this camera move, describe the shot in up to ${room} characters.`, { code: "prompt_too_long" });
+      }
       const imageKey = b.imageKey ?? null;
       if (imageKey) {
-        if (!d.storage?.canSign()) return err(400, "Start images can't be used here yet. Make the shot from a description instead.", { code: "start_image_unsupported" });
+        if (!d.storage || g.env.provider === "epoch") return err(400, "Start images can't be used here yet. Make the shot from a description instead.", { code: "start_image_unsupported" });
         if (!ownImageKey(imageKey, g.account.id)) return err(400, "Pick one of your own uploaded photos (JPG, PNG or WebP).", { code: "invalid_image" });
-        if (!(await d.storage.exists(imageKey).catch(() => false))) return err(400, "That photo isn't stored any more. Upload it again.", { code: "invalid_image" });
+        const size = await d.storage.size(imageKey).catch(() => null);
+        if (!size || size <= 0) return err(400, "That photo isn't stored any more. Upload it again.", { code: "invalid_image" });
+        if (size > MAX_START_IMAGE_BYTES) return err(400, `Start images can be up to ${MAX_START_IMAGE_BYTES / 1024 / 1024} MB.`, { code: "image_too_large" });
       }
       const started = await d.store.start({
-        userId: g.account.id, tier: tier.id, model: modelFor(tier.id, Boolean(imageKey)), prompt: b.prompt, imageKey, aspect: b.aspect as ShotAspect,
-        durationS: b.durationS, costUsd: estimateUsd(tier.id, b.durationS), dailyCapUsd: g.env.dailyUsd, monthlyCapUsd: g.env.monthlyUsd, requestId: b.requestId ?? null,
+        userId: g.account.id, tier: tier.id, model: modelFor(tier.id, Boolean(imageKey), g.env.provider), prompt: b.prompt, imageKey, aspect: b.aspect as ShotAspect,
+        durationS: b.durationS, costUsd: estimateUsd(tier.id, b.durationS, g.env.provider), dailyCapUsd: g.env.dailyUsd, monthlyCapUsd: g.env.monthlyUsd, requestId: b.requestId ?? null,
+        preset, template,
       }); // prettier-ignore
       if (!started.ok) return refusal(started);
       if (!started.duplicate) {
@@ -229,7 +254,7 @@ export function createPremiumRoutes(d: PremiumRouteDeps) {
       const account = await d.account();
       if (!account?.isAdmin) return notFound();
       const env = d.env();
-      const base = { enabled: env.enabled, keySet: Boolean(env.falKey), adminOnly: env.adminOnly, caps: { dailyUsd: env.dailyUsd, monthlyUsd: env.monthlyUsd } };
+      const base = { enabled: env.enabled, keySet: env.provider === "epoch" ? Boolean(env.epoch) : Boolean(env.falKey), provider: env.provider, adminOnly: env.adminOnly, caps: { dailyUsd: env.dailyUsd, monthlyUsd: env.monthlyUsd } };
       if (!d.convex()) return json({ ...base, spend: null, note: "Premium shots need the Convex backend." });
       const spend = await d.store.spend().catch(() => null);
       return json({ ...base, spend });

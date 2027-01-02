@@ -1,0 +1,106 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Window, Cursor, Icon, pop, ease, drift } from 'rushes';
+
+// A product demo in one click: the pointer glides in, presses the button, the result builds itself in the
+// window, and a toast says how long it took.
+const CLICK = 46;
+const BUILD = 52;
+const TOAST = 90;
+
+export const meta = {
+  title: 'Cursor Demo', width: 1080, height: 1920, fps: 30, durationInFrames: 160, poster: TOAST + 22,
+  sound: [[18, 'ui-hover|tick', 2], [CLICK, 'mouse-click|ui-click|click', 5], [BUILD + 6, 'scan|data|shimmer-sweep', 3], [TOAST, 'ui-done|success|notify', 6]],
+};
+
+export const props = {
+  title: 'From idea to edit in one click',
+  app: 'Studio',
+  menu: ['Clips', 'Music', 'Captions', 'Export'],
+  button: 'Make my video',
+  toast: 'Ready in 12 seconds',
+  background: '#E9EEF6',
+  window: '#FFFFFF',
+  ink: '#0F1B2D',
+  muted: '#5B6B82',
+  accent: '#2563EB',
+  accentInk: '#FFFFFF',
+};
+
+export const palettes = [
+  { background: '#E9EEF6', window: '#FFFFFF', ink: '#0F1B2D', muted: '#5B6B82', accent: '#2563EB', accentInk: '#FFFFFF' },
+  { background: '#0B0D12', window: '#161A22', ink: '#E8ECF4', muted: '#97A1B3', accent: '#A78BFA', accentInk: '#0B0D12' },
+  { background: '#F7EFE5', window: '#FFFDF9', ink: '#24170B', muted: '#6E5B47', accent: '#B45309', accentInk: '#FFFFFF' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const tileK = S.vary('tiles', [1, 0.78, 1.15])!;
+  const { f, u, box, portrait, wide } = S;
+  const menu = items(p.menu).slice(0, 5);
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 7.6 : u * 5.8, 2, { font: 'Inter', weight: 800 });
+  const top = box.y + titleSize * 2.5;
+  const ww = box.w, wh = box.y + box.h - top - (portrait ? u * 14 : u * 10);
+  const enter = pop(f, -8, 'soft');
+  const bar = Math.max(18, ww * 0.055, u * 6.4);
+  const sideW = ww * (portrait ? 0.3 : 0.22);
+  const mfs = fitSize(menu.slice().sort((a, b) => b.length - a.length)[0] || '', sideW - u * 6, portrait ? u * 3.8 : u * 3.4, 1, { font: 'Inter', weight: 600 });
+  const bfs = fitSize(p.button, (ww - sideW) * 0.7, portrait ? u * 4.6 : u * 4, 1, { font: 'Inter', weight: 700 });
+  // The button's middle, in frame coordinates, so the pointer can find it.
+  const btnW = Math.min((ww - sideW) * 0.8, bfs * (p.button.length * 0.6) + u * 8);
+  const btnX = box.x + sideW + (ww - sideW - btnW) / 2, btnY = top + bar + u * 4;
+  // The pointer rests at the end of the button and at the edge of the menu, clear of the words.
+  const target = { x: btnX + btnW - u * 2.6, y: btnY + bfs * 1.1 };
+  const hover = { x: box.x + sideW - u * 2, y: top + bar + u * 2.4 + (mfs * 1.2 + u * 3.6) * 1.5 };
+  const start = { x: box.x + box.w * 0.95, y: box.y + box.h * 0.98 };
+  const k1 = ease(f, 4, 22, 'inOut'), k2 = ease(f, 26, CLICK - 4, 'inOut'), k3 = ease(f, CLICK + 20, CLICK + 44, 'inOut');
+  const cx = start.x + (hover.x - start.x) * k1 + (target.x - hover.x) * k2 + (box.x + box.w * 0.9 - target.x) * k3;
+  const cy = start.y + (hover.y - start.y) * k1 + (target.y - hover.y) * k2 + (box.y + box.h * 0.9 - target.y) * k3;
+  const press = f >= CLICK - 2 && f < CLICK + 6 ? 1 - Math.abs(f - CLICK) / 6 : 0;
+  const ring = f >= CLICK && f < CLICK + 16 ? (f - CLICK) / 16 : 0;
+  const toast = pop(f, TOAST, 'bouncy');
+  const tiles = [0, 1, 2, 3];
+  const canvasW = ww - sideW - u * 6;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Inter" weight={800} color={p.ink} fx="rise" start={-10} stagger={2} align="center" />
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top, opacity: Math.min(1, enter * 1.5), transform: [{ translateY: (1 - enter) * u * 12 }] }}>
+        <Window w={ww} h={wh} color={p.window} title={p.app} titleSize={u * 3.2} ink={p.ink}>
+          <View style={{ flex: 1, flexDirection: 'row' }}>
+            <View style={{ width: sideW, padding: u * 2.4, gap: u * 1.2, backgroundColor: 'rgba(127,127,127,0.08)' }}>
+              {menu.map((m, i) => (
+                <View key={i} style={{ paddingHorizontal: u * 1.6, paddingVertical: u * 1.2, borderRadius: u, backgroundColor: i === 1 && k1 > 0.9 && k2 < 0.5 ? 'rgba(127,127,127,0.18)' : 'transparent' }}>
+                  <Text style={{ fontFamily: 'Inter', fontWeight: 600, fontSize: mfs, color: i === 1 ? p.ink : p.muted }}>{m}</Text>
+                </View>
+              ))}
+            </View>
+            <View style={{ flex: 1, padding: u * 3, gap: u * 3, alignItems: 'center' }}>
+              <View style={{ width: btnW, backgroundColor: f >= CLICK ? p.ink : p.accent, borderRadius: u * 1.6, paddingVertical: bfs * 0.6, alignItems: 'center', transform: [{ scale: 1 - press * 0.05 }] }}>
+                <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: bfs, color: f >= CLICK ? p.window : p.accentInk }}>{p.button}</Text>
+              </View>
+              <View style={{ width: canvasW, flexDirection: 'row', flexWrap: 'wrap', gap: u * 2 }}>
+                {tiles.map((i) => {
+                  const at = BUILD + i * 7;
+                  const s = pop(f, at, 'snappy');
+                  const filled = ease(f, at + 6, at + 14);
+                  return (
+                    <View key={i} style={{ width: (canvasW - u * 2) / 2, height: (canvasW - u * 2) / 2 * (portrait ? 0.9 : 0.5) * tileK, borderRadius: u * 1.6, backgroundColor: f < at ? 'rgba(127,127,127,0.1)' : p.accent, opacity: f < at ? 1 : 0.35 + 0.65 * filled, transform: [{ scale: f < at ? 1 : 0.9 + 0.1 * s }], alignItems: 'center', justifyContent: 'center' }}>
+                      {f >= at + 6 ? <Icon name={['play', 'music', 'chat', 'upload'][i]} size={u * 7} color={p.accentInk} weight={2.6} progress={filled} /> : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        </Window>
+      </View>
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: box.y + box.h - (portrait ? u * 11 : u * 8), alignItems: 'center', opacity: f < TOAST ? 0 : Math.min(1, toast * 1.6), transform: [{ translateY: (1 - toast) * u * 8 }] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.6, backgroundColor: p.ink, borderRadius: u * 6, paddingHorizontal: u * 3, paddingVertical: u * 1.6 }}>
+          <Icon name="check" size={u * 5} color={p.window} weight={3} progress={ease(f, TOAST + 2, TOAST + 10)} />
+          <Text style={{ fontFamily: 'Inter', fontWeight: 700, fontSize: portrait ? u * 4.6 : u * 3.8, color: p.window }}>{p.toast}</Text>
+        </View>
+      </View>
+      <Cursor x={cx} y={cy} size={portrait ? u * 6 : u * 4.6} press={press} ring={ring} color={p.window} edge={p.ink} ring2={p.accent} />
+    </AbsoluteFill>
+  );
+}

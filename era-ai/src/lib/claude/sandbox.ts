@@ -6,7 +6,7 @@ import { serverRpc } from "@/lib/supabase/server";
 import { MAX_FOOTAGE_SECONDS } from "./transcript";
 
 /**
- * Starts the transcription of one job in a Vercel Sandbox (a short-lived microVM on Era's own
+ * The `vercel` Era Box driver for transcription (see src/lib/box). Starts the transcription of one job in a Vercel Sandbox (a short-lived microVM on Era's own
  * Vercel project, authorised by the deployment's OIDC token). The sandbox runs
  * sandbox/transcribe/transcribe.py detached and reports back to Era's callback; nothing here
  * waits for it. Era stops the sandbox when the result arrives; its timeout is the backstop.

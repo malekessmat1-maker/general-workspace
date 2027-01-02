@@ -1,0 +1,63 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, Typed, Halftone, Grain, Scribble, pop, ease, shake, drift } from 'rushes';
+
+// A photocopied zine page: the headline is typed out like a typewriter, a marker line is scrawled under
+// it, and a rubber stamp comes down hard in the spot colour.
+const TYPE = 6;
+const STAMP = 70;
+
+export const meta = {
+  title: 'Punk Zine', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 124,
+  sound: [[TYPE, 'typing|keys', 4], [40, 'squeak|swish', 3], [STAMP, 'gavel|stomp|slam', 7], [STAMP + 30, 'record-scratch|pshew', 3]],
+};
+
+export const props = {
+  headline: 'Stop waiting for permission',
+  scrawl: 'make the thing. post the thing.',
+  stamp: 'Made by hand',
+  issue: 'Issue 3',
+  background: '#EDEBE6',
+  ink: '#111111',
+  spot: '#B5121B',
+};
+
+export const palettes = [
+  { background: '#EDEBE6', ink: '#111111', spot: '#B5121B' },
+  { background: '#111111', ink: '#EDEBE6', spot: '#FFD60A' },
+  { background: '#E8EEF2', ink: '#0B1D2A', spot: '#2B59C3' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait, wide } = S;
+  const hSize = fitSize(p.headline.toUpperCase(), box.w, portrait ? u * 13 : u * 9.6, wide ? 2 : 4, { font: 'JetBrains Mono', weight: 700, lh: 1.05 });
+  const sSize = fitSize(p.scrawl, box.w, portrait ? u * 9 : u * 7, 2, { font: 'Permanent Marker', weight: 400 });
+  const stamp = pop(f, STAMP, 'punch');
+  const jolt = shake(f, STAMP, 8, u * 1.2, 'stamp');
+  const turn = S.vary('turn', [-12, 9, -7])!;
+  const stW = portrait ? box.w * 0.7 : box.w * 0.36;
+  const stFs = fitSize(p.stamp.toUpperCase(), stW - u * 8, portrait ? u * 9 : u * 7, 1, { font: 'Oswald', weight: 700, upper: true, spacing: 6 });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, transform: [{ translateX: jolt.x }, { translateY: jolt.y }] }}>
+      <Grain amount={0.12} count={300} color={p.ink} salt={S.seed || 'zine'} />
+      <View style={{ position: 'absolute', right: 0, top: H * 0.06, opacity: 0.18 }}>
+        <Halftone w={W * 0.55} h={H * 0.3} gap={u * 2.6} color={p.ink} from="tr" />
+      </View>
+      <View style={{ position: 'absolute', left: W * 0.06, top: 0, width: u * 1.4, height: u * 9, backgroundColor: p.ink, opacity: 0.35 }} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: portrait ? u * 4.4 : u * 3.6, color: p.ink, textTransform: 'uppercase' }}>{p.issue}</Text>
+        <View style={{ gap: u * 4 }}>
+          <Typed text={p.headline.toUpperCase()} start={TYPE} cps={22} caret={f < 40} caretColor={p.spot} style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: hSize, lineHeight: 1.05, color: p.ink }} />
+          <View style={{ transform: [{ rotate: -3 }], opacity: ease(f, 40, 46) }}>
+            <Text style={{ fontFamily: 'Permanent Marker', fontSize: sSize, lineHeight: 1.1, color: p.spot }}>{p.scrawl}</Text>
+            <Scribble kind="zigzag" w={Math.min(box.w, sSize * 7)} h={sSize * 0.5} color={p.spot} weight={u * 0.7} progress={ease(f, 46, 60)} salt={S.seed || 'z'} />
+          </View>
+        </View>
+        <View style={{ alignSelf: wide ? 'flex-end' : 'center', opacity: f < STAMP ? 0 : Math.min(1, stamp * 2), transform: [{ rotate: turn }, { scale: 1 + (1 - stamp) * 1.4 }] }}>
+          <View style={{ width: stW, borderWidth: u * 1, borderColor: p.spot, borderRadius: u * 2, paddingVertical: u * 2, alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Oswald', fontWeight: 700, fontSize: stFs, color: p.spot, textTransform: 'uppercase', letterSpacing: stFs * 0.06 }}>{p.stamp}</Text>
+          </View>
+        </View>
+      </View>
+    </AbsoluteFill>
+  );
+}

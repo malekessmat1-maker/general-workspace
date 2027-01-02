@@ -1,30 +1,37 @@
 "use client";
 
+import { LAUNCH_STYLES } from "@/lib/render/launch";
 import Link from "next/link";
+import { cleanPromptText } from "@/lib/chat/prompt-text";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import {
   AlertCircle,
-  ArrowUp,
   AudioLines,
   ChevronDown,
   Clock,
   FileText,
-  Film,
   History,
   LayoutGrid,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Loader2,
+  Paintbrush,
   Play,
   Plus,
   Sparkles,
+  SquarePen,
   Wallet,
   Wand2,
   X,
 } from "lucide-react";
 import { formatEraBotDirectives, type BrollChoice } from "@/components/create/EraBot";
-import { PromptAssetsBar } from "@/components/create/PromptAssetsBar";
-import { TimelineEditor } from "@/components/projects/TimelineEditor";
+import { EffortSelect, PromptAssetsBar } from "@/components/create/PromptAssetsBar";
 import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
+import { useReferenceUpload } from "./useReferenceUpload";
 import { dnaBrief } from "@/lib/dna";
 import { samples } from "@/content/samples";
 import { takePendingChat } from "@/lib/chat-handoff";
@@ -33,11 +40,14 @@ import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits, displayCredit
 import type { PublicClaudeJob } from "@/lib/claude/public";
 import { cn } from "@/lib/cn";
 import { ACCEPT_ATTRIBUTE, REFERENCE_ACCEPT, SFX_ACCEPT, resolvePhotoType, resolveSfxType, resolveVideoType } from "@/lib/storage/config";
-import { editFromPlan } from "@/lib/timeline";
-import { uploadFootage } from "@/lib/upload-footage";
+import { takeUploadSpanMs, uploadFootage } from "@/lib/upload-footage";
+import { MAX_FOOTAGE_SECONDS } from "@/lib/claude/transcript";
 import {
+  analyzeReferenceVideo,
   buildAttachmentsList,
   fileToCompactDataUrl,
+  referenceForJob,
+  referencePending,
   type ExtraFootageItem,
   type PhotoItem,
   type ReferenceVideoAnalysis,
@@ -46,9 +56,23 @@ import type { PreviewPlan } from "./plan-types";
 import { StudioEditor, type StudioVersion } from "@/components/studio/StudioEditor";
 import { RenderPanel } from "./RenderPanel";
 import { EpochTools } from "./EpochTools";
+import { EpochEditControls, addTakes } from "@/components/epoch/EpochEditControls";
+import { ClipTray } from "@/components/epoch/ClipTray";
+import { PromptComposer } from "@/components/ui/PromptComposer";
+import { useModKey, usePersistentToggle } from "@/lib/ui/use-persistent-toggle";
+import { INITIAL_EPOCH_EDIT, MAX_CLIPS, MY_STYLE_ID, MY_STYLE_NAME, clipsOf, epochOptionsFromState, moveItem, splitClips, takesPending, type EpochEditState } from "@/lib/epoch/editing";
+import { StudioRun, planStudio, studioDeps, type StudioRunState } from "@/components/studio/StudioRun";
+import { clipAttachments, runStudioPlan } from "@/lib/studio/orchestrate";
+import { brollFailed, brollForJob, brollPending, notOwnBroll, useBrollUploads } from "@/lib/broll-upload";
+import { MAX_BROLL } from "@/lib/claude/broll";
+import { isPlainEdit, type GatedPlan } from "@/lib/studio/plan";
+import { humanError } from "@/lib/ui/human-error";
+import { classify } from "@/lib/assistant";
+import { addNote, readNotes, withNotes } from "@/lib/chat-notes";
+import { ENGINE_OFFLINE_MESSAGE, checkEngine } from "@/lib/status/engine";
 
 export type ChatSummary = { id: string; title: string; createdAt: string };
-export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number };
+export type ChatWalletState = { balance: number; exportsToday: number; exportLimit: number; unlimited?: boolean };
 
 type Kind = "caption_only" | "hybrid" | "full_motion" | "other";
 type Aspect = "9:16" | "16:9" | "1:1" | "4:5";
@@ -57,23 +81,28 @@ type Turn =
   | { id: string; kind: "job"; job: PublicClaudeJob }
   | { id: string; kind: "error"; text: string; code?: string }
   /** A free answer from VIVI (a question, not an edit). */
-  | { id: string; kind: "reply"; text: string; suggestions: string[] };
+  | { id: string; kind: "reply"; text: string; suggestions: string[]; action?: { label: string; message: string } }
+  /** One prompt that needs more than an edit (AI clips, a voiceover): its plan, then its progress. */
+  | { id: string; kind: "studio"; gated: GatedPlan; state: StudioRunState; body: Record<string, unknown>; display: string };
 
-/** Styles have NO 1.5-credit hybrid surcharge — credit cost comes from Lite (1 cr), Medium (1 cr), or High Opus (1.5 cr). */
-const STYLES: readonly (readonly [Kind, string])[] = [
-  ["full_motion", "Motion graphics"],
-  ["hybrid", "Hybrid edit"],
-  ["caption_only", "Captions only"],
-  ["other", "Custom edit"],
-];
 const POLL_MS = 5000;
 /** Longest message the chat takes (the server allows the same). */
 const MAX_MESSAGE = 20_000;
 const uid = () => Math.random().toString(36).slice(2);
 
-function cleanPromptText(raw: string | undefined): string {
-  return (raw ?? "").replace(/\n\nFormat: \S+$/, "").replace(/\n\nERA DNA — [\s\S]*$/, "");
-}
+/** First-run prompt chips: a short label, and the fuller prompt it puts in the box (to edit before sending). */
+const PROMPT_CHIPS: readonly { label: string; prompt: string }[] = [
+  { label: "Make a hype trailer", prompt: "Make a 30-second hype trailer from my clips: fast cuts on the beat, bold captions on the key lines and a big title at the start." },
+  { label: "Podcast clip with captions", prompt: "Turn my podcast clip into a vertical Short with word-by-word captions, the key words highlighted, and a punch-in on the best line." },
+  { label: "Turn my takes into a story", prompt: "I've uploaded several takes of the same shoot. Put them in the order that tells the story, cut the mistakes and dead air, and add captions." },
+  { label: "Explain an idea with motion graphics", prompt: "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll." },
+  { label: "Captions in Arabic", prompt: "Add Arabic captions to my video, right to left, kept clear of my face, with the key words highlighted." },
+  { label: "Cut the dead air", prompt: "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines." },
+  { label: "30s TikTok with AI shots", prompt: "Edit my clip into a 30s TikTok, add two AI shots of a sunset and a voiceover saying “Golden hour hits different”" },
+  { label: "Yellow word-by-word captions", prompt: "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions" },
+];
+const BRAND_NUDGE_KEY = "era.chat.brand-nudge.v1";
+
 
 function turnsFrom(thread: PublicClaudeJob[]): Turn[] {
   return thread.flatMap((j) => [
@@ -90,6 +119,18 @@ type OutOfCredits = { need: number; have: number; prompt?: string };
  * Follow-up messages change the plan (the first two changes per export are free). Each finished plan
  * can be rendered into a video right here (RenderPanel), included in the export's credits.
  */
+/** The sound pack a chat was last sent with. Back at the default, the next message looked like another pack had been
+ * picked, which brought back sound effects the customer had turned off. */
+/** A chat as the server has it, with the free answers this browser kept (lib/chat-notes.ts). */
+function withAnswers(id: string, turns: Turn[]): Turn[] {
+  return withNotes<Turn>(turns, readNotes(localStorage, id), (n, i) => [
+    { id: `ask-${i}`, kind: "user", text: n.ask },
+    { id: `note-${i}`, kind: "reply", text: n.reply, suggestions: n.suggestions ?? [], ...(n.action ? { action: n.action } : {}) },
+  ]);
+}
+
+const packOf = (thread: PublicClaudeJob[]) => thread.findLast((j) => j.sfxPack)?.sfxPack ?? "whoosh_hit";
+
 export function ChatApp({
   initialThread,
   history,
@@ -112,42 +153,68 @@ export function ChatApp({
   const [loadingThreadId, setLoadingThreadId] = useState<string | null>(null);
 
   const [text, setText] = useState("");
-  const [style, setStyle] = useState<Kind>("full_motion");
+  // No mode to pick: with footage Era edits it (hybrid), without it makes motion graphics; a website sample or a
+  // hand-off from another page can still choose the style.
+  const [chosenStyle, setStyle] = useState<Kind | null>(null);
   const [effort, setEffort] = useState<EffortTier>("medium");
   const [brollMode, setBrollMode] = useState<BrollChoice>("no");
   // No style picker: VIVI takes motion, captions and transitions from the message unless a handoff sets them.
   const motionStyle = "";
   const captionTemplate = "";
   const [transitions, setTransitions] = useState<string[]>([]);
-  const [sfxPack, setSfxPack] = useState<string>("whoosh_hit");
+  const [sfxPack, setSfxPack] = useState<string>(() => packOf(initialThread));
   const [customSfxFile, setCustomSfxFile] = useState<File | null>(null);
   const [sampleId, setSampleId] = useState<string | null>(null);
   const [samplePickerOpen, setSamplePickerOpen] = useState(false);
 
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [extraFootage, setExtraFootage] = useState<ExtraFootageItem[]>([]);
+  // B-roll uploads as soon as it's added (the + menu, or a video dropped mid-chat); its chip shows the progress.
+  useBrollUploads(extraFootage, setExtraFootage);
   const [referenceAnalysis, setReferenceAnalysis] = useState<ReferenceVideoAnalysis | null>(null);
+  // The style reference uploads as soon as it's added: the job sends it as `reference`, not as frames or a sentence.
+  useReferenceUpload(referenceAnalysis, setReferenceAnalysis);
+  /** Videos dropped after the main footage: the customer says whether they're more footage or a style reference. */
+  const [videoChoice, setVideoChoice] = useState<File[] | null>(null);
 
   const [aspect, setAspect] = useState<Aspect>("9:16");
+  /** Era's engine's editing options (feature `editing`); unused, and never shown, without it. */
+  const epochEditing = Boolean(epochFeatures?.includes("editing"));
+  // /chat?style=my-style (onboarding, Settings → My style) opens with the creator's learned style picked.
+  const [epochEdit, setEpochEdit] = useState<EpochEditState>(INITIAL_EPOCH_EDIT);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("style") !== MY_STYLE_ID) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the URL after hydration
+    setEpochEdit((s) => ({ ...s, style: { id: MY_STYLE_ID, name: MY_STYLE_NAME } }));
+  }, []);
   const [transcript, setTranscript] = useState("");
   const [showTranscript, setShowTranscript] = useState(false);
   /** Footage for a new export: transcribed in the job's sandbox, so no transcript needs pasting. */
   const [footage, setFootage] = useState<{ name: string; key?: string; progress: number; error?: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const style: Kind = chosenStyle ?? (footage ? "hybrid" : "full_motion");
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [pane, setPane] = useState<"chat" | "editor">("chat");
+  // The chats sidebar and the editor panel can each be hidden (remembered); Ctrl/Cmd+B toggles the sidebar.
+  const [sidebarOpen, setSidebarOpen] = usePersistentToggle("era-chat-sidebar", true);
+  const [editorOpen, setEditorOpen] = usePersistentToggle("era-chat-editor", true);
+  const toggleSidebar = useCallback(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(min-width: 1280px)").matches) setSidebarOpen();
+    else setDrawer((d) => !d);
+  }, [setSidebarOpen]);
+  useModKey("b", toggleSidebar);
   /** Footage open in the editor: a local file, never uploaded again or downloaded. */
   const [source, setSource] = useState<{ url: string; name: string } | null>(null);
-  /** The version playing in the editor (null: always the newest), and whether the hand-trim editor is open. */
+  /** The version playing in the editor (null: always the newest). Editing by hand happens in /editor. */
   const [viewId, setViewId] = useState<string | null>(null);
-  const [handEdit, setHandEdit] = useState(false);
   const footageRef = useRef<HTMLInputElement>(null);
-  /** The creator's DNA in use: its brief goes with every request while it's selected. */
+  /**
+   * The creator's DNA in use. It's applied on the server to every edit (PUT /api/dna/active), so nothing is added to
+   * the prompt here; only the free in-browser plan (no server DNA) still gets its brief.
+   */
   const dnaLib = useDnaLibrary();
   const dna = dnaLib.entries.find((e) => e.dna.id === dnaLib.activeId)?.dna ?? null;
-  const dnaText = dna ? `\n\n${dnaBrief(dna)}` : "";
   // /chat?dna=<id> (from the DNA pages) opens the chat with that DNA selected.
   const { setActive: setActiveDna } = dnaLib;
   const [dnaLink] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("dna")));
@@ -158,16 +225,54 @@ export function ChatApp({
   }, [dnaLink, setActiveDna]);
   const [wallet, setWallet] = useState(initialWallet);
   const [outOfCredits, setOutOfCredits] = useState<OutOfCredits | null>(() =>
-    enabled && !initialThread.length && initialWallet && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
+    enabled && !initialThread.length && initialWallet && !initialWallet.unlimited && initialWallet.balance < displayCredits(CREDIT_TENTHS.export) ? { need: displayCredits(CREDIT_TENTHS.export), have: initialWallet.balance } : null,
   );
+  /** Era's editing engine was offline when the last job was about to be sent: the send was blocked, nothing charged. */
+  const [engineOffline, setEngineOffline] = useState(false);
+  /** Checks /api/status before a paid job is created; true (and the banner shown) when the engine is down. */
+  async function engineBlocked(): Promise<boolean> {
+    setSending(true);
+    const down = await checkEngine().finally(() => setSending(false));
+    setEngineOffline(down.length > 0);
+    return down.length > 0;
+  }
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  /** The free request in flight (a question to VIVI) that Stop cancels. Paid requests aren't cancellable. */
+  const stopRef = useRef<AbortController | null>(null);
+  const [stoppable, setStoppable] = useState(false);
+  /** Brand kit nudge (feature `editing`): shown in a new chat until the creator saves a kit or says "Not now". */
+  const [brandNudge, setBrandNudge] = useState(false);
+  useEffect(() => {
+    if (!epochEditing) return;
+    try {
+      if (localStorage.getItem(BRAND_NUDGE_KEY)) return;
+    } catch {
+      return;
+    }
+    let live = true;
+    fetch("/api/epoch/brand", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ kit: unknown }>) : null))
+      .then((d) => live && d && !d.kit && setBrandNudge(true))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [epochEditing]);
+  const dismissBrandNudge = () => {
+    setBrandNudge(false);
+    try {
+      localStorage.setItem(BRAND_NUDGE_KEY, "1");
+    } catch {}
+  };
 
   const jobs = turns.flatMap((t) => (t.kind === "job" ? [t.job] : []));
   const exportJob = jobs.find((j) => j.id === exportId) ?? null;
   const waiting = jobs.some((j) => j.status === "queued" || j.status === "running");
   const busy = sending || waiting;
   const canRevise = Boolean(exportJob && exportJob.status === "succeeded");
+  /** An export of several main clips plays from Era's copies of each clip (the file open here is only the first), and has no hand-trim. */
+  const manyClips = (exportJob?.clips ?? 0) > 1;
   // Everything credit-shaped in the chat is in display credits (lib/claude/credits.ts: 10 stored tenths = 40).
   const exportCost = displayCreditsFromStored(effortCostCredits(effort));
 
@@ -190,6 +295,9 @@ export function ChatApp({
       .catch((err: Error) => setFootage((f) => (f?.name === file.name ? { ...f, error: err.message } : f)));
   }, [openLocal]);
 
+  /** Jobs that finished while this page was open: their plan renders straight away, with no "Render video" click. */
+  const [finishedHere, setFinishedHere] = useState<string[]>([]);
+
   // Follow queued or running jobs (a queued job starts by itself when Era is less busy).
   const open = jobs
     .filter((j) => j.status === "queued" || j.status === "running")
@@ -205,6 +313,8 @@ export function ChatApp({
           if (!res.ok) continue;
           const { job } = (await res.json()) as { job: PublicClaudeJob };
           if (stopped) return;
+          // A plan that finishes while this page watches it starts rendering by itself (RenderPanel autoStart).
+          if (job.status === "succeeded") setFinishedHere((ids) => (ids.includes(job.id) ? ids : [...ids, job.id]));
           setTurns((list) => list.map((t) => (t.kind === "job" && t.job.id === job.id ? { ...t, job } : t)));
         } catch {
           // offline for a moment — next tick
@@ -223,12 +333,12 @@ export function ChatApp({
     try {
       const res = await fetch("/api/claude/credits", { cache: "no-store" });
       if (!res.ok) return;
-      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number };
-      const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit };
+      const c = (await res.json()) as { balance: number; exportsToday: number; exportLimit: number; unlimited?: boolean };
+      const w = { balance: Number(c.balance), exportsToday: c.exportsToday, exportLimit: c.exportLimit, unlimited: c.unlimited ?? false };
       setWallet(w);
       setOutOfCredits((o) => {
         if (!o) return o;
-        if (w.balance >= o.need) {
+        if (w.unlimited || w.balance >= o.need) {
           if (o.prompt) setText((t) => t || o.prompt!);
           return null;
         }
@@ -249,6 +359,14 @@ export function ChatApp({
     };
   }, [check]);
 
+  // The answers of this chat come back after a refresh (once, in the browser: the server does not know them).
+  const opened = useRef<string | null>(initialThread[0]?.id ?? null);
+  useEffect(() => {
+    const id = opened.current;
+    opened.current = null;
+    if (id && readNotes(localStorage, id).length) setTurns((list) => (list.some((t) => t.kind === "reply") ? list : withAnswers(id, list)));
+  }, []);
+
   const locked = Boolean(outOfCredits);
   useEffect(() => {
     if (!locked) return;
@@ -256,6 +374,8 @@ export function ChatApp({
     return () => clearInterval(timer);
   }, [locked, check]);
 
+  /** Set by a hand-off whose customer already pressed send (lib/chat-handoff.ts). */
+  const autoSend = useRef(false);
   // A prompt + EraBot choices + files handed over from the homepage or Create page lands in the box.
   useEffect(() => {
     if (exportId || !enabled) return;
@@ -268,6 +388,7 @@ export function ChatApp({
     if (p.effort) setEffort(p.effort);
     if (typeof p.brollAllowed === "boolean") setBrollMode(p.brollAllowed ? "yes" : "no");
     if (p.sampleId !== undefined) setSampleId(p.sampleId);
+    if (p.epochStyle && epochEditing) setEpochEdit((s) => ({ ...s, style: p.epochStyle ?? null }));
     if (p.transitions?.length) setTransitions(p.transitions);
     if (p.sfxPack) setSfxPack(p.sfxPack);
     if (p.photos?.length) setPhotos(p.photos);
@@ -275,10 +396,14 @@ export function ChatApp({
     if (p.referenceAnalysis) setReferenceAnalysis(p.referenceAnalysis);
     if (p.uploadedMedia) {
       setFootage({ name: p.uploadedMedia.name, key: p.uploadedMedia.key, progress: 1 });
+      const more = (p.moreMedia ?? []).slice(0, MAX_CLIPS - 1);
+      if (more.length) setEpochEdit((s) => ({ ...s, takes: more.map((m, i) => ({ id: `handoff-${i}`, name: m.name, progress: 1, key: m.key })) }));
     } else if (p.mainVideoFile) {
       startUploadMainFootage(p.mainVideoFile);
     }
-  }, [exportId, enabled, startUploadMainFootage]);
+    if (p.autoSend && p.prompt) autoSend.current = true;
+  }, [exportId, enabled, startUploadMainFootage, epochEditing]);
+
 
   /** Reset state to start a fresh chat immediately (fixes New Chat button after history.replaceState). */
   function startNewChat() {
@@ -286,11 +411,13 @@ export function ChatApp({
     setExportId(null);
     setTitle(null);
     setTurns([]);
+    setSfxPack(packOf([]));
     setText("");
     setFootage(null);
     setPhotos([]);
     setExtraFootage([]);
     setReferenceAnalysis(null);
+    setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
     window.history.pushState(null, "", "/chat");
     router.push("/chat");
   }
@@ -308,7 +435,8 @@ export function ChatApp({
         if (thread.length) {
           setExportId(thread[0].id);
           setTitle(chatTitle || cleanPromptText(thread[0].prompt).slice(0, 70));
-          setTurns(turnsFrom(thread));
+          setTurns(withAnswers(thread[0].id, turnsFrom(thread)));
+          setSfxPack(packOf(thread));
           window.history.pushState(null, "", `/chat/${id}`);
           return;
         }
@@ -327,6 +455,7 @@ export function ChatApp({
     const nextPhotos: PhotoItem[] = [...photos];
     const nextExtra: ExtraFootageItem[] = [...extraFootage];
     let mainAssigned = Boolean(footage || exportId);
+    const takeFiles: File[] = [];
 
     for (const file of incoming) {
       if (resolvePhotoType(file.name, file.type)) {
@@ -351,18 +480,54 @@ export function ChatApp({
         if (!mainAssigned) {
           mainAssigned = true;
           startUploadMainFootage(file);
-        } else if (nextExtra.length < 6) {
-          nextExtra.push({
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            file,
-            name: file.name,
-          });
+        } else {
+          // Never silently: a second video may be more footage or the edit the customer wants to look like.
+          takeFiles.push(file);
         }
       }
     }
     setPhotos(nextPhotos);
     setExtraFootage(nextExtra);
+    if (takeFiles.length) setVideoChoice(takeFiles);
   }
+
+  /** The answer to "Edit this clip or use it as a style reference?" for the videos dropped after the main footage. */
+  async function chooseDroppedVideos(as: "edit" | "reference") {
+    const files = videoChoice ?? [];
+    setVideoChoice(null);
+    if (!files.length) return;
+    let rest = files;
+    if (as === "reference") {
+      const [first, ...others] = files;
+      rest = others;
+      try {
+        setReferenceAnalysis(await analyzeReferenceVideo(first));
+      } catch {
+        setTurns((list) => [...list, { id: uid(), kind: "reply", text: `“${first.name}” couldn't be read as a reference video. Try an MP4, MOV or WebM file.`, suggestions: [] }]);
+      }
+      if (!rest.length) return;
+    }
+    if (!exportId) {
+      addTakes(rest, epochEdit.takes.length, setEpochEdit); // more clips of the edit, up to MAX_CLIPS
+      return;
+    }
+    setExtraFootage((list) => [
+      ...list,
+      ...rest.slice(0, Math.max(0, MAX_BROLL - list.length)).map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, file, name: file.name })),
+    ]);
+  }
+
+  /** The clip tray: the main clips of a new edit, the first one first (it's `footage`), then the other takes. */
+  const clips = clipsOf(footage ? { ...footage, localUrl: source && source.name === footage.name ? source.url : undefined } : null, epochEdit.takes);
+  const clipsUploading = clips.some((c) => !c.key && !c.error);
+  function applyClips(list: ReturnType<typeof clipsOf>) {
+    const { main, takes } = splitClips(list);
+    setFootage(main ? { name: main.name, key: main.key, progress: main.progress, error: main.error } : null);
+    if (main?.localUrl && main.localUrl !== source?.url) setSource({ url: main.localUrl, name: main.name });
+    setEpochEdit((s) => ({ ...s, takes, ordered: takes.length ? s.ordered : false }));
+  }
+  const moveClip = (from: number, to: number) => applyClips(moveItem(clips, from, to));
+  const removeClip = (id: string) => applyClips(clips.filter((c) => c.id !== id));
 
   function onDrop(e: DragEvent) {
     e.preventDefault();
@@ -373,14 +538,14 @@ export function ChatApp({
     }
   }
 
-  async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean) {
+  async function submit(body: Record<string, unknown>, displayPrompt: string, isExport: boolean, echo = true): Promise<{ ok: true; jobId: string } | { ok: false; message: string }> {
     setSending(true);
-    setTurns((list) => [...list, { id: uid(), kind: "user", text: displayPrompt }]);
+    if (echo) setTurns((list) => [...list, { id: uid(), kind: "user", text: cleanPromptText(displayPrompt) }]);
     try {
       const res = await fetch("/api/claude/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify(isExport ? { ...body, uploadMs: takeUploadSpanMs() } : body),
       });
       const data = (await res.json()) as { job?: PublicClaudeJob; error?: string; code?: string };
       if (!res.ok || !data.job) {
@@ -388,11 +553,11 @@ export function ChatApp({
           const m = /needs ([\d.,]+) credits? and you have ([\d.,]+)/.exec(data.error ?? "");
           const num = (v: string) => Number(v.replace(/,/g, ""));
           setOutOfCredits({ need: m ? num(m[1]) : exportCost, have: m ? num(m[2]) : 0, prompt: displayPrompt });
-          setTurns((list) => list.slice(0, -1));
+          if (echo) setTurns((list) => list.slice(0, -1));
         } else {
-          setTurns((list) => [...list, { id: uid(), kind: "error", text: data.error ?? "Something went wrong.", code: data.code }]);
+          setTurns((list) => [...list, { id: uid(), kind: "error", text: humanError(data.error ?? "", "Something went wrong."), code: data.code }]);
         }
-        return;
+        return { ok: false, message: data.error ?? "Something went wrong." };
       }
       const job = data.job;
       setTurns((list) => [...list, { id: `j-${job.id}`, kind: "job", job }]);
@@ -403,152 +568,139 @@ export function ChatApp({
         window.history.replaceState(null, "", `/chat/${job.id}`);
       }
       void check();
+      return { ok: true, jobId: job.id };
     } catch {
       setTurns((list) => [...list, { id: uid(), kind: "error", text: "We couldn't reach the server. Check your connection and try again." }]);
+      return { ok: false, message: "We couldn't reach the server." };
     } finally {
       setSending(false);
     }
   }
 
-  async function sendZeroCost(overridePrompt?: string) {
-    const value = (overridePrompt ?? text).trim();
-    if (value.length < 3 || busy) return;
-    const directives = formatEraBotDirectives({
-      brollMode,
-      motionStyle,
-      captionTemplate,
-      transitions,
-      sfxPack,
-      customSfxName: customSfxFile?.name ?? null,
-      sampleId,
-      referenceSummary: referenceAnalysis?.summary ?? null,
-      photos,
-      extraFootage,
+  const patchStudio = (id: string, state: StudioRunState) =>
+    setTurns((list) => list.map((t) => (t.kind === "studio" && t.id === id ? { ...t, state } : t)));
+
+  /** Runs a confirmed studio plan: AI clips and voiceover first, then the edit with everything that was made. */
+  async function startStudio(id: string) {
+    const turn = turns.find((t): t is Extract<Turn, { kind: "studio" }> => t.kind === "studio" && t.id === id);
+    if (!turn || turn.state.status !== "confirm") return;
+    const { gated, body, display } = turn;
+    const deps = studioDeps(gated.clipTier ?? "premium", async (made) => {
+      const extra = clipAttachments(made.clips);
+      const attachments = [...((body.attachments as unknown[] | undefined) ?? []), ...extra];
+      return submit(
+        {
+          ...body,
+          ...(attachments.length ? { attachments } : {}),
+          ...(made.clips.length ? { brollAllowed: true } : {}),
+          ...(made.voiceover ? { voiceover: { key: made.voiceover.key, text: made.voiceover.text, voice: made.voiceover.voice } } : {}),
+        },
+        display,
+        true,
+        false,
+      );
     });
-    const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
-    setText("");
-    setOutOfCredits(null);
-    setSending(true);
-    setTurns((list) => [...list, { id: uid(), kind: "user", text: value }]);
-    try {
-      const res = await fetch("/api/zero-cost-plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: fullPrompt,
-          kind: style,
-          aspect,
-          brollAllowed: brollMode === "yes",
-        }),
-      });
-      const data = (await res.json()) as { ok?: boolean; plan?: Plan };
-      const resolvedPlan = data.plan ?? buildClientZeroCostPlan(fullPrompt);
-      const jobId = `free-${Date.now()}`;
-      const freeJob: PublicClaudeJob = {
-        id: jobId,
-        rootId: exportId ?? jobId,
-        previewTimes: [],
-        kind: style,
-        type: exportId ? "revision" : "export",
-        parentJobId: exportId,
-        status: "succeeded",
-        tier: "medium",
-        ownKey: false,
-        transcribing: false,
-        footage: null,
-        queued: null,
-        credits: "0",
-        refunded: false,
-        prompt: fullPrompt,
-        plan: resolvedPlan,
-        text: JSON.stringify(resolvedPlan),
-        error: null,
-        createdAt: new Date().toISOString(),
-        finishedAt: new Date().toISOString(),
-      };
-      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
-      if (!exportId) {
-        setExportId(jobId);
-        setTitle(value.slice(0, 70));
-      }
-    } catch {
-      const resolvedPlan = buildClientZeroCostPlan(fullPrompt);
-      const jobId = `free-${Date.now()}`;
-      const freeJob: PublicClaudeJob = {
-        id: jobId,
-        rootId: exportId ?? jobId,
-        previewTimes: [],
-        kind: style,
-        type: exportId ? "revision" : "export",
-        parentJobId: exportId,
-        status: "succeeded",
-        tier: "medium",
-        ownKey: false,
-        transcribing: false,
-        footage: null,
-        queued: null,
-        credits: "0",
-        refunded: false,
-        prompt: fullPrompt,
-        plan: resolvedPlan,
-        text: JSON.stringify(resolvedPlan),
-        error: null,
-        createdAt: new Date().toISOString(),
-        finishedAt: new Date().toISOString(),
-      };
-      setTurns((list) => [...list, { id: `j-${jobId}`, kind: "job", job: freeJob }]);
-    } finally {
-      setSending(false);
-    }
+    if (await engineBlocked()) return; // nothing made or charged; Start stays on the plan
+    const result = await runStudioPlan(gated.plan, deps, (progress) => patchStudio(id, { status: "running", progress }));
+    patchStudio(id, { status: "done", progress: result.progress, clips: result.clips, voiceover: result.voiceover, failures: result.failures });
+    window.dispatchEvent(new Event("era:credits"));
   }
 
-  /** Questions are answered for free; only edit requests go to the planner (and spend credits). */
-  async function send() {
-    const value = text.trim();
-    if (!value || busy) return;
-    if (!(footage && !exportId)) {
+  /**
+   * Every message goes to VIVI's assistant first: questions are answered for free (from this chat's own edit, Era's
+   * FAQ), and only a clear edit order goes to the planner (and may spend credits). `apply` is the "Apply this as a
+   * change" / "Make this edit" button under an answer: the customer chose to send that message as an edit.
+   */
+  async function send(apply?: string) {
+    const value = (apply ?? text).trim();
+    // "No more prompting": with a DNA on, footage and no words is a full edit in the DNA's style (the server writes the brief).
+    const dnaOnly = !value && Boolean(dna && footage && !exportId);
+    if ((!value && !dnaOnly) || busy) return;
+    let intent: string = apply || dnaOnly ? (exportId ? "revise" : "edit") : "answer";
+    if (!apply && !dnaOnly) {
       setSending(true);
-      let intent = "edit";
+      const ctrl = new AbortController();
+      stopRef.current = ctrl;
+      setStoppable(true);
+      const history = turns
+        .filter((t): t is Extract<Turn, { kind: "user" | "reply" }> => t.kind === "user" || t.kind === "reply")
+        .slice(-6)
+        .map((t) => ({ role: t.kind === "user" ? ("user" as const) : ("assistant" as const), text: t.text.slice(0, 4_000) }));
+      let reply: { intent: string; text: string; suggestions?: string[]; action?: { label: string; message: string } } | null = null;
       try {
         const res = await fetch("/api/assistant", {
           method: "POST",
+          signal: ctrl.signal,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: value, hasProject: Boolean(exportId) }),
+          body: JSON.stringify({
+            message: value,
+            jobId: exportId && !exportId.startsWith("free-") ? exportId : null,
+            page: "chat",
+            hasProject: Boolean(exportId),
+            hasFootage: Boolean(footage),
+            history,
+          }),
         });
-        if (res.ok) {
-          const r = (await res.json()) as { intent: string; text: string; suggestions: string[] };
-          intent = r.intent;
-          if (r.intent === "answer") {
-            setText("");
-            setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "reply", text: r.text, suggestions: r.suggestions ?? [] }]);
-            return;
-          }
-        }
+        if (res.ok) reply = await res.json();
       } catch {
-        // offline for a moment: treat it as an edit request below
+        // Stopped: the message is still in the box.
+        if (ctrl.signal.aborted) return;
       } finally {
         setSending(false);
+        setStoppable(false);
+        stopRef.current = null;
       }
-      if (intent === "revise" && exportId && !canRevise) {
+      // Offline for a moment: decide here, the same way, so a question still never becomes a paid edit.
+      intent = reply?.intent ?? classify(value, Boolean(exportId));
+      if (intent === "answer") {
         setText("");
+        const textOut = reply?.text ?? "I couldn't look that up just now — nothing was charged. Please ask again in a moment.";
+        if (exportId && reply) addNote(localStorage, exportId, { after: turns.filter((t) => t.kind === "job").length, ask: value, reply: textOut, suggestions: reply.suggestions ?? [], ...(reply.action ? { action: { label: reply.action.label, message: reply.action.message } } : {}) });
         setTurns((list) => [
           ...list,
           { id: uid(), kind: "user", text: value },
-          { id: uid(), kind: "reply", text: "Wait for the current plan to finish, then tell me what to change — or start a new chat for another video.", suggestions: [] },
+          { id: uid(), kind: "reply", text: textOut, suggestions: reply?.suggestions ?? [], ...(reply?.action ? { action: { label: reply.action.label, message: reply.action.message } } : {}) },
         ]);
         return;
       }
+    }
+    if (intent === "revise" && exportId && !canRevise) {
+      setText("");
+      setTurns((list) => [
+        ...list,
+        { id: uid(), kind: "user", text: value },
+        { id: uid(), kind: "reply", text: "Wait for the current plan to finish, then tell me what to change — or start a new chat for another video.", suggestions: [] },
+      ]);
+      return;
     }
     if (!enabled) {
       setText("");
       setTurns((list) => [
         ...list,
         { id: uid(), kind: "user", text: value },
-        { id: uid(), kind: "reply", text: "Editing with VIVI isn't switched on yet — ask me anything about Era, or press Free ($0) for a zero-cost plan.", suggestions: [] },
+        { id: uid(), kind: "reply", text: "Editing with VIVI isn't switched on for your account yet — you can still ask me anything about Era.", suggestions: [] },
       ]);
       return;
     }
-    if (outOfCredits || value.length < 3) return;
+    if (outOfCredits || (value.length < 3 && !dnaOnly)) return;
+    const shown = value || `Edit in my style (${dna?.name ?? "my DNA"})`;
+    if (referencePending(referenceAnalysis)) return; // the reference video is still uploading (its chip shows how far)
+    if (referenceAnalysis?.error) {
+      setTurns((list) => [...list, { id: uid(), kind: "reply", text: "Your reference video didn't upload — remove it (or add it again), then send.", suggestions: [] }]);
+      return;
+    }
+    const reference = referenceForJob(referenceAnalysis);
+    if (await engineBlocked()) return; // the message stays in the box; no job is created, nothing is charged
+    if (brollPending(extraFootage)) return; // b-roll still uploading (its chip shows how far)
+    if (brollFailed(extraFootage)) {
+      setTurns((list) => [...list, { id: uid(), kind: "reply", text: "One of your b-roll videos didn't upload — remove it (or add it again), then send.", suggestions: [] }]);
+      return;
+    }
+    // With footage (a new edit of uploaded footage, or any revision) the customer's own b-roll goes as `broll`;
+    // without footage it stays a named attachment, as before.
+    const withFootageEdit = exportId ? true : Boolean(footage?.key);
+    const broll = withFootageEdit ? brollForJob(extraFootage) : [];
+    const footageForPrompt = withFootageEdit ? notOwnBroll(extraFootage) : extraFootage;
 
     const directives = formatEraBotDirectives({
       brollMode,
@@ -558,40 +710,50 @@ export function ChatApp({
       sfxPack,
       customSfxName: customSfxFile?.name ?? null,
       sampleId,
-      referenceSummary: referenceAnalysis?.summary ?? null,
+      // The reference video goes as `reference` (Era's engine learns its style from the file), not as a sentence.
+      referenceSummary: null,
       photos,
-      extraFootage,
+      // The customer's own b-roll goes as `broll` (the planner is told about it there); AI clips stay attachments.
+      extraFootage: footageForPrompt,
     });
 
-    const combinedFrames = [
-      ...photos.map((p) => p.dataUrl),
-      ...(referenceAnalysis?.frames ?? []),
-    ].slice(0, 20);
+    // Photos only: the reference video's stills are never mixed in with them.
+    const combinedFrames = photos.map((p) => p.dataUrl).slice(0, 20);
 
     const attachments = buildAttachmentsList({
       photos,
-      extraFootage,
-      referenceAnalysis,
+      extraFootage: footageForPrompt,
       customSfxName: customSfxFile?.name ?? null,
     });
 
     if (!exportId) {
-      if (wallet && wallet.balance < exportCost) {
+      if (wallet && !wallet.unlimited && wallet.balance < exportCost) {
         return setOutOfCredits({ need: exportCost, have: wallet.balance, prompt: value });
       }
       if (footage && !footage.key) return; // still uploading
+      if (footage?.key && takesPending(epochEdit)) return; // clips still uploading (or failed: remove them)
       setText("");
       const mediaOrTranscript = footage?.key
         ? { media: { key: footage.key, name: footage.name } }
         : transcript.trim()
           ? { transcript: transcript.trim() }
           : {};
-      const fullPrompt = `${value}\n\n${directives}${dnaText}\n\nFormat: ${aspect}`;
+      // A launch style picked in the style library (no footage): the launch planner reads it from this line.
+      const launchStyle = !footage?.key ? LAUNCH_STYLES.find((s) => epochEdit.style?.id === `launch:${s.id}`) : undefined;
+      const launchLine = launchStyle ? `\n\nLaunch video style: ${launchStyle.label} (${launchStyle.id}).` : "";
+      // No words with a DNA on: only the shape goes, and the server makes the DNA the brief.
+      const fullPrompt = dnaOnly ? `Format: ${aspect}` : `${value}${launchLine}\n\n${directives}\n\nFormat: ${aspect}`;
+      const hadFootage = Boolean(footage?.key);
+      // Every main clip goes in `clips` (the first is the footage), edited into one video in the creator's order or
+      // the story order. Era's engine gets the same clips from the server, so its options go without takes.
+      const mainClips = footage?.key ? [{ key: footage.key, name: footage.name }, ...epochEdit.takes.flatMap((t) => (t.key ? [{ key: t.key, name: t.name.slice(0, 255) }] : []))] : [];
+      const clipOptions = mainClips.length > 1 ? { clips: mainClips.slice(0, MAX_CLIPS), clipOrder: epochEdit.ordered ? "mine" : "story" } : {};
+      const epochOptions = epochEditing && footage?.key ? epochOptionsFromState(epochEdit, false) : null;
+      if (epochEdit.takes.length) setEpochEdit((s) => ({ ...s, takes: [], ordered: false }));
       setFootage(null);
       setPhotos([]);
       setExtraFootage([]);
-      return void submit(
-        {
+      const body: Record<string, unknown> = {
           type: "export",
           kind: footage?.key ? style : "full_motion",
           effort,
@@ -603,20 +765,30 @@ export function ChatApp({
           ...(combinedFrames.length ? { frames: combinedFrames } : {}),
           prompt: fullPrompt,
           ...mediaOrTranscript,
-        },
-        value,
-        true,
-      );
+          ...clipOptions,
+          ...(broll.length ? { broll } : {}),
+          ...(epochOptions ? { epoch: epochOptions } : {}),
+          ...(reference ? { reference } : {}),
+        };
+      // One prompt, every step: Era works out whether it also needs AI clips or a voiceover. A plain edit runs
+      // straight away, as before; anything more is shown first (AI clips spend credits) and runs on Start.
+      if (reference) setReferenceAnalysis(null); // sent with this edit; the chat's changes keep it on the server
+      if (dnaOnly) return void submit(body, shown, true);
+      setSending(true);
+      const gated = await planStudio(value, { hasFootage: hadFootage, aspect, canEdit: enabled }).finally(() => setSending(false));
+      if (gated && !(isPlainEdit(gated.plan) && !gated.skipped.length)) {
+        setTurns((list) => [...list, { id: uid(), kind: "user", text: value }, { id: uid(), kind: "studio", gated, state: { status: "confirm" }, body, display: value }]);
+        return;
+      }
+      return void submit(body, value, true);
     }
 
     if (!canRevise) return;
     setText("");
-    const revisionPrompt =
-      (photos.length || extraFootage.length || referenceAnalysis
-        ? `${value}\n\n${directives}`
-        : value) + dnaText;
+    const revisionPrompt = photos.length || extraFootage.length ? `${value}\n\n${directives}` : value;
     setPhotos([]);
     setExtraFootage([]);
+    if (reference) setReferenceAnalysis(null);
     void submit(
       {
         type: "revision",
@@ -628,6 +800,8 @@ export function ChatApp({
         ...(sfxPack ? { sfxPack } : {}),
         ...(attachments.length ? { attachments } : {}),
         ...(combinedFrames.length ? { frames: combinedFrames } : {}),
+        ...(broll.length ? { broll } : {}),
+        ...(reference ? { reference } : {}),
         prompt: revisionPrompt,
       },
       value,
@@ -635,18 +809,52 @@ export function ChatApp({
     );
   }
 
+  /** Enter sends, Shift+Enter is a new line (as in any chat); Escape stops a request that can be stopped. */
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       void send();
+    } else if (e.key === "Escape" && stoppable) {
+      e.preventDefault();
+      stop();
     }
   }
+
+  function stop() {
+    stopRef.current?.abort();
+  }
+
+  // Escape stops a stoppable request from anywhere on the page (the box itself is disabled while it runs).
+  useEffect(() => {
+    if (!stoppable) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") stopRef.current?.abort();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stoppable]);
+
+  // A prompt sent from the homepage or Create page goes on by itself once its footage has finished uploading.
+  useEffect(() => {
+    if (!autoSend.current || !text.trim() || sending) return;
+    if (footage && !footage.key && !footage.error) return; // still uploading
+    if (footage?.error) {
+      autoSend.current = false; // let the customer see the failed upload first
+      return;
+    }
+    const timer = setTimeout(() => {
+      autoSend.current = false;
+      void send();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send() reads the latest state; this runs once per hand-off
+  }, [text, footage, sending]);
 
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [text]);
 
   /** The box stays open for questions; edits are gated in send(). */
@@ -661,7 +869,7 @@ export function ChatApp({
           ? canRevise
             ? "Ask for changes, or drop additional footage/photos to insert mid-chat…"
             : "Start a new chat for another edit"
-          : "Describe the edit you want — B-roll, motion graphics, captions, transitions, SFX…";
+          : "Describe your video — e.g. “cut this into a 30s TikTok with captions and a voiceover saying …”";
   const revisionsUsed = jobs.filter((j) => j.type === "revision" && j.status !== "failed" && j.status !== "cancelled").length;
   const empty = turns.length === 0;
   const selectedSample = samples.find((s) => s.id === sampleId) ?? null;
@@ -681,13 +889,11 @@ export function ChatApp({
   if (shownNewest !== newestPlanId) {
     setShownNewest(newestPlanId);
     setViewId(null);
-    setHandEdit(false);
   }
 
   /** "Play in editor" on a message: show that version (and the editor, on phones). */
   function playVersion(id: string) {
     setViewId(id === newestPlanId ? null : id);
-    setHandEdit(false);
     setPane("editor");
   }
 
@@ -701,11 +907,13 @@ export function ChatApp({
   return (
     <div
       onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return; // a clip being reordered in the tray
         e.preventDefault();
         e.stopPropagation();
         setDragging(true);
       }}
       onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
         e.stopPropagation();
         if (!dragging) setDragging(true);
@@ -719,7 +927,7 @@ export function ChatApp({
       {dragging && (
         <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-accent/15 font-medium text-ink backdrop-blur-xs">
           <div className="rounded-2xl border border-accent bg-raised px-6 py-4 shadow-2xl">
-            Drop main video, additional mid-chat footage, photos, or SFX audio to attach
+            {exportId ? "Drop footage, photos or SFX audio to add mid-chat" : `Drop up to ${MAX_CLIPS} clips (edited into one video), photos, a logo or SFX audio`}
           </div>
         </div>
       )}
@@ -727,8 +935,11 @@ export function ChatApp({
       {/* Left Sidebar: New Chat & Recents (100% clickable client handlers) */}
       <aside
         className={cn(
-          "w-72 shrink-0 flex-col border-r border-line bg-surface/40",
-          drawer ? "fixed inset-y-0 left-0 z-50 flex bg-bg pt-[68px] shadow-2xl" : "hidden 2xl:flex",
+          "w-64 shrink-0 flex-col border-r border-line",
+          // On phones and tablets the sidebar is a drawer: solid, above the page, clear of the notch and home bar.
+          drawer
+            ? "fixed inset-y-0 left-0 z-50 flex max-w-[85vw] bg-bg pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] pt-[68px] shadow-2xl"
+            : sidebarOpen ? "hidden bg-surface/40 xl:flex" : "hidden",
         )}
         aria-label="Your chats"
       >
@@ -740,6 +951,17 @@ export function ChatApp({
           >
             <Plus className="size-4" aria-hidden /> New chat
           </button>
+          {!drawer && (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Hide sidebar (Ctrl/Cmd+B)"
+              title="Hide sidebar (Ctrl/Cmd+B)"
+              className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink"
+            >
+              <PanelLeftClose className="size-4" aria-hidden />
+            </button>
+          )}
           {drawer && (
             <button
               type="button"
@@ -779,56 +1001,107 @@ export function ChatApp({
           All projects →
         </Link>
       </aside>
-      {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40 2xl:hidden" onClick={() => setDrawer(false)} />}
+      {drawer && <button type="button" aria-label="Close history" className="fixed inset-0 z-40 bg-black/40" onClick={() => setDrawer(false)} />}
+      {/* The collapsed sidebar: a slim rail to bring it back, start a chat or open recents. */}
+      {!sidebarOpen && (
+        <nav aria-label="Chats" className="hidden w-14 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface/40 py-3 xl:flex">
+          <button type="button" onClick={() => setSidebarOpen(true)} aria-label="Show sidebar (Ctrl/Cmd+B)" title="Show sidebar (Ctrl/Cmd+B)" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <PanelLeftOpen className="size-4" aria-hidden />
+          </button>
+          <button type="button" onClick={startNewChat} aria-label="New chat" title="New chat" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <Plus className="size-4" aria-hidden />
+          </button>
+          <button type="button" onClick={() => setDrawer(true)} aria-label={`Recent chats (${chats.length})`} title="Recent chats" className="flex size-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-ink">
+            <History className="size-4" aria-hidden />
+          </button>
+        </nav>
+      )}
 
       {/* Chat, on the left */}
       <section
         className={cn(
-          "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]",
-          pane === "chat" ? "flex flex-1 lg:flex-none" : "hidden",
+          "chat-wash relative min-h-0 min-w-0 flex-col border-line lg:flex",
+          editorOpen ? "lg:w-[28rem] lg:shrink-0 lg:border-r xl:w-[32rem]" : "lg:flex-1",
+          pane === "chat" ? cn("flex flex-1", editorOpen && "lg:flex-none") : "hidden",
         )}
         aria-label="Chat"
       >
         <PaneTabs pane={pane} onChange={setPane} />
-        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-4 py-2.5 2xl:hidden">
-          <button type="button" onClick={() => setDrawer(true)} className="flex h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-sm hover:bg-surface">
-            <History className="size-4" aria-hidden /> Recents ({chats.length})
+        <div className="flex items-center justify-between gap-2 border-b border-line/70 px-3 py-2">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label="Chats (Ctrl/Cmd+B)"
+            title="Chats (Ctrl/Cmd+B)"
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink xl:invisible"
+          >
+            <PanelLeft className="size-4" aria-hidden />
           </button>
-          <span className="truncate text-sm text-muted">{title ?? "New chat"}</span>
-          <button type="button" onClick={startNewChat} className="flex h-9 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium hover:bg-surface">
-            <Plus className="size-3.5" /> New
+          <span className="min-w-0 flex-1 truncate text-center text-sm text-muted">{title ?? "New chat"}</span>
+          <button
+            type="button"
+            onClick={() => setEditorOpen()}
+            aria-pressed={!editorOpen}
+            aria-label={editorOpen ? "Hide editor panel" : "Show editor panel"}
+            title={editorOpen ? "Hide editor panel" : "Show editor panel"}
+            className="hidden size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink lg:flex"
+          >
+            {editorOpen ? <PanelRightClose className="size-4" aria-hidden /> : <PanelRightOpen className="size-4" aria-hidden />}
+          </button>
+          <button type="button" onClick={startNewChat} aria-label="New chat" title="New chat" className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink">
+            <SquarePen className="size-4" aria-hidden />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl px-4 py-6">
             {empty && (
-              <div className="pt-[6vh] text-center">
+              <div className="pt-[5vh] text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-accent/15 text-accent-ink">
                   <Sparkles className="size-6" aria-hidden />
                 </span>
-                <h1 className="t-h2 mt-5">What should we edit?</h1>
+                <h1 className="t-h2 mt-5">What are we making?</h1>
                 <p className="mx-auto mt-3 max-w-md text-muted">
-                  Describe the edit, pick from our website samples, and choose Lite, Medium or High. Say what you want for B-roll, motion graphics, transitions and SFX right in your message.
+                  Say it in one message and attach your footage if you have some. Era works out the steps — AI clips, a voiceover, the edit — and shows you the plan before anything is charged.
                 </p>
+                {brandNudge && (
+                  <div className="mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-2xl border border-line bg-raised/80 p-4 text-start">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent-ink">
+                      <Paintbrush className="size-4" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-ink">Set up your brand in 1 minute</p>
+                      <p className="mt-0.5 text-sm text-muted">Paste your website or channel link and Era reads your logo, colours and fonts. Every edit uses them.</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Link href="/welcome" className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-medium text-on-accent">
+                          Set up my brand
+                        </Link>
+                        <button type="button" onClick={dismissBrandNudge} className="inline-flex h-9 items-center rounded-full px-3 text-sm text-muted hover:bg-surface hover:text-ink">
+                          Not now
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {enabled && (
-                  <ul className="mx-auto mt-8 grid max-w-xl gap-2 sm:grid-cols-2">
-                    {[
-                      "Simple motion graphics explaining compound interest — clean animated cards, no stock B-roll",
-                      "Fast word-by-word captions for my podcast clip, key words in yellow with film burn transitions",
-                      "A punchy 15-second ad for a software launch with bold kinetic type and glitch transitions",
-                      "Cut the dead air and add punch-in zooms and animated stat callouts on the key lines",
-                    ].map((ex) => (
-                      <li key={ex}>
+                  <ul aria-label="Start from an idea" className="mx-auto mt-8 flex max-w-xl flex-wrap justify-center gap-2">
+                    {PROMPT_CHIPS.map((c) => (
+                      <li key={c.label}>
                         <button
                           type="button"
+                          title={c.prompt}
                           onClick={() => {
-                            setText(ex);
-                            inputRef.current?.focus();
+                            setText(c.prompt);
+                            requestAnimationFrame(() => {
+                              const el = inputRef.current;
+                              if (!el) return;
+                              el.focus();
+                              el.setSelectionRange(el.value.length, el.value.length);
+                            });
                           }}
-                          className="h-full w-full rounded-xl border border-line px-4 py-3 text-left text-sm text-ink-2 hover:border-line-strong hover:text-ink"
+                          className="inline-flex min-h-9 items-center rounded-full border border-line bg-raised/60 px-3.5 py-1.5 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
                         >
-                          {ex}
+                          {c.label}
                         </button>
                       </li>
                     ))}
@@ -836,7 +1109,6 @@ export function ChatApp({
                 )}
               </div>
             )}
-
             <ol className="space-y-6">
               {turns.map((t) => (
                 <li key={t.id} className="chat-in">
@@ -846,9 +1118,24 @@ export function ChatApp({
                     </div>
                   )}
                   {t.kind === "job" && <JobMessage job={t.job} onPlay={playVersion} epochFeatures={epochFeatures} />}
+                  {t.kind === "studio" && (
+                    <Assistant>
+                      <StudioRun gated={t.gated} state={t.state} onStart={() => void startStudio(t.id)} onCancel={() => patchStudio(t.id, { status: "cancelled" })} />
+                    </Assistant>
+                  )}
                   {t.kind === "reply" && (
                     <Assistant>
                       <p dir="auto" className="whitespace-pre-wrap">{t.text}</p>
+                      {t.action && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void send(t.action!.message)}
+                          className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-full border border-accent/60 bg-accent/10 px-3.5 text-sm font-medium text-ink transition hover:bg-accent/20 disabled:opacity-50"
+                        >
+                          <Sparkles className="size-3.5" aria-hidden /> {t.action.label}
+                        </button>
+                      )}
                       {t.suggestions.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {t.suggestions.map((q) => (
@@ -894,11 +1181,22 @@ export function ChatApp({
 
         <div className="border-t border-line/70 bg-bg/80 px-3 pb-3 pt-2.5 backdrop-blur">
           <div className="mx-auto w-full max-w-3xl">
+            {engineOffline && (
+              <div role="alert" className="mb-3 flex items-start gap-2 rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm">
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                <p className="flex-1">
+                  {ENGINE_OFFLINE_MESSAGE}{" "}
+                  <a href="/status" className="underline underline-offset-2">See status</a>
+                </p>
+                <button type="button" onClick={() => setEngineOffline(false)} aria-label="Dismiss" className="text-muted hover:text-ink">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            )}
             {outOfCredits && enabled && (
               <OutOfCreditsPanel
                 state={outOfCredits}
                 onCheck={() => void check()}
-                onUseZeroCost={(p) => void sendZeroCost(p || text)}
               />
             )}
 
@@ -921,27 +1219,86 @@ export function ChatApp({
               </div>
             )}
 
-            <div className={cn("rounded-[22px] p-2.5", inputLocked ? "border border-line bg-raised" : "chat-ring")}>
-              <label htmlFor="chat-input" className="sr-only">
-                Message
-              </label>
-              <textarea
-                id="chat-input"
-                ref={inputRef}
-                rows={1}
-                value={text}
-                maxLength={MAX_MESSAGE}
-                disabled={inputLocked}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder={placeholder}
-                dir="auto"
-                className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[1rem] leading-relaxed outline-none placeholder:text-muted disabled:cursor-not-allowed"
-              />
-
-              {!exportId && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <Pick label="Style" value={style} onChange={(v) => setStyle(v as Kind)} options={STYLES} />
+            {/* The composer (shared with Create): attachments on top, an auto-growing box, settings behind "Options", then send. */}
+            <PromptComposer
+              id="chat-input"
+              ref={inputRef}
+              value={text}
+              onChange={setText}
+              onSubmit={() => void send()}
+              canSend={!inputLocked && (Boolean(text.trim()) || Boolean(dna && footage && !exportId)) && !(footage && !footage.key) && !clipsUploading && !brollPending(extraFootage) && !referencePending(referenceAnalysis)}
+              placeholder={placeholder}
+              disabled={inputLocked}
+              maxLength={MAX_MESSAGE}
+              running={stoppable}
+              onStop={stop}
+              busy={busy}
+              sendTitle={clipsUploading ? "Waiting for your clips to upload" : brollPending(extraFootage) ? "Waiting for your b-roll to upload" : "Send (Enter)"}
+              onKeyDown={onKeyDown}
+              describedBy="chat-keys"
+              onFiles={(files) => void handleDroppedFiles(files)}
+              accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
+              attachLabel={exportId ? "Add footage, photos or SFX" : `Add clips (up to ${MAX_CLIPS}), photos or SFX`}
+              attachDisabled={!exportId && clips.length >= MAX_CLIPS}
+              dropHint={exportId ? "Drop footage, photos or SFX audio to add mid-chat" : `Drop up to ${MAX_CLIPS} clips, photos, a logo or SFX audio`}
+              optionsKey="chat"
+              optionsActive={(aspect !== "9:16" ? 1 : 0) + (sampleId ? 1 : 0) + (showTranscript ? 1 : 0)}
+              renderAttach={(open) => (
+                  <PromptAssetsBar
+                    onUploadFiles={open}
+                    uploadLabel={exportId ? "Add footage, photos or SFX" : `Your clips (up to ${MAX_CLIPS}), photos or SFX`}
+                    effort={effort}
+                    onEffortChange={setEffort}
+                    hideEffort
+                    photos={photos}
+                    onPhotosChange={setPhotos}
+                    extraFootage={extraFootage}
+                    onExtraFootageChange={setExtraFootage}
+                    referenceAnalysis={referenceAnalysis}
+                    onReferenceAnalysisChange={setReferenceAnalysis}
+                    sfxPack={sfxPack}
+                    onSfxPackChange={setSfxPack}
+                    customSfxName={customSfxFile?.name ?? null}
+                    onCustomSfxChange={setCustomSfxFile}
+                    compact
+                  />
+              )}
+              attachments={
+                videoChoice || (!exportId && clips.length > 0) ? (
+                  <>
+                  {videoChoice && (
+                    <div role="group" aria-label="What is this video for?" className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
+                      <span className="font-medium text-ink">
+                        {videoChoice.length === 1 ? `“${videoChoice[0].name}”` : `${videoChoice.length} more videos`}: edit {videoChoice.length === 1 ? "this clip" : "these clips"} or use {videoChoice.length === 1 ? "it" : "the first"} as a style reference?
+                      </span>
+                      <button type="button" onClick={() => void chooseDroppedVideos("edit")} className="h-7 rounded-full border border-line px-3 font-medium hover:border-line-strong">
+                        {exportId ? "Use as b-roll" : "Edit this clip"}
+                      </button>
+                      <button type="button" onClick={() => void chooseDroppedVideos("reference")} className="h-7 rounded-full bg-accent px-3 font-medium text-white">
+                        Use as style reference
+                      </button>
+                      <button type="button" onClick={() => setVideoChoice(null)} aria-label="Don't add" className="ml-auto opacity-60 hover:opacity-100"><X className="size-3.5" /></button>
+                    </div>
+                  )}
+                  {!exportId && clips.length > 0 && (
+                  <ClipTray
+                    clips={clips}
+                    max={MAX_CLIPS}
+                    limitNote={`${MAX_FOOTAGE_SECONDS / 60} min in total`}
+                    ordered={epochEdit.ordered}
+                    onOrderedChange={(ordered) => setEpochEdit((st) => ({ ...st, ordered }))}
+                    onMove={moveClip}
+                    onRemove={removeClip}
+                    disabled={inputLocked || clipsUploading}
+                  />
+                  )}
+                  </>
+                ) : undefined
+              }
+              options={
+                !exportId ? (
+                  <>
+                  <EffortSelect value={effort} onChange={setEffort} />
                   <Pick
                     label="Shape"
                     value={aspect}
@@ -1004,113 +1361,63 @@ export function ChatApp({
                     )}
                   </div>
 
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept={`${ACCEPT_ATTRIBUTE},${REFERENCE_ACCEPT},${SFX_ACCEPT}`}
-                    className="sr-only"
-                    tabIndex={-1}
-                    aria-hidden
-                    onChange={(e) => {
-                      if (e.target.files?.length) void handleDroppedFiles(e.target.files);
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    disabled={inputLocked}
-                    className="inline-flex h-8 max-w-[14rem] items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
-                  >
-                    <Film className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">
-                      {!footage
-                        ? "Main footage"
-                        : footage.error
-                          ? `Upload failed — ${footage.error}`
-                          : footage.key
-                            ? footage.name
-                            : `Uploading ${Math.round(footage.progress * 100)}%`}
-                    </span>
-                  </button>
-                  {footage && (
-                    <button
-                      type="button"
-                      onClick={() => setFootage(null)}
-                      aria-label="Remove footage"
-                      className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface"
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </button>
-                  )}
+                  {epochEditing && <EpochEditControls state={epochEdit} setState={setEpochEdit} disabled={inputLocked} />}
                   {!footage && (
                     <button
                       type="button"
-                      onClick={() => setShowTranscript((s) => !s)}
+                      onClick={() => setShowTranscript((v) => !v)}
                       aria-pressed={showTranscript}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line px-3 text-xs text-ink-2 hover:border-line-strong aria-pressed:border-accent"
                     >
                       <FileText className="size-3.5" aria-hidden /> Transcript
                     </button>
                   )}
-                </div>
-            )}
-              <div className="mt-2 flex items-center gap-2 border-t border-line pt-2">
-                {dnaLib.entries.length > 0 && (
-                  <label className="relative inline-flex shrink-0" title="Your DNA: VIVI edits in your style while it's selected">
-                    <span className="sr-only">Your DNA</span>
+                  </>
+                ) : undefined
+              }
+              leading={
+                <>
+                {dna ? (
+                  // Persistent: Era uses this style for every edit until it's changed or turned off.
+                  <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-accent bg-accent/15 pl-3 pr-2 text-xs" title="Era uses this style for every edit until you change or turn it off">
+                    <span className="max-w-32 truncate font-medium text-ink">Your style: {dna.name}</span>
+                    <span aria-hidden className="opacity-50">·</span>
+                    <label className="relative inline-flex cursor-pointer items-center text-ink-2 underline-offset-2 hover:underline">
+                      change
+                      <select
+                        aria-label="Change your style"
+                        value={dna.id}
+                        onChange={(e) => (e.target.value === "__new" ? router.push("/style-lab") : dnaLib.setActive(e.target.value || null))}
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                      >
+                        {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>{e.dna.name}</option>)}
+                        <option value="__new">New style (Style Test)…</option>
+                      </select>
+                    </label>
+                    <span aria-hidden className="opacity-50">·</span>
+                    <button type="button" onClick={() => dnaLib.setActive(null)} className="text-ink-2 underline-offset-2 hover:underline">off</button>
+                  </span>
+                ) : dnaLib.entries.length > 0 ? (
+                  <label className="relative inline-flex shrink-0" title="Pick a style: Era uses it for every edit until you change or turn it off">
+                    <span className="sr-only">Your style</span>
                     <select
-                      value={dna?.id ?? ""}
+                      value=""
                       onChange={(e) => dnaLib.setActive(e.target.value || null)}
-                      className={cn("h-9 max-w-36 appearance-none truncate rounded-full border pl-3 pr-7 text-xs font-medium", dna ? "border-accent bg-accent/15 text-ink" : "border-line text-muted")}
+                      className="h-9 max-w-36 appearance-none truncate rounded-full border border-line pl-3 pr-7 text-xs font-medium text-muted"
                     >
-                      <option value="">No DNA</option>
-                      {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>DNA · {e.dna.name}</option>)}
+                      <option value="">No style</option>
+                      {dnaLib.entries.map((e) => <option key={e.dna.id} value={e.dna.id}>Style · {e.dna.name}</option>)}
                     </select>
                     <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 opacity-60" aria-hidden />
                   </label>
-                )}
-                <div className="min-w-0 flex-1">
-                  <PromptAssetsBar
-                    effort={effort}
-                    onEffortChange={setEffort}
-                    photos={photos}
-                    onPhotosChange={setPhotos}
-                    extraFootage={extraFootage}
-                    onExtraFootageChange={setExtraFootage}
-                    referenceAnalysis={referenceAnalysis}
-                    onReferenceAnalysisChange={setReferenceAnalysis}
-                    sfxPack={sfxPack}
-                    onSfxPackChange={setSfxPack}
-                    customSfxName={customSfxFile?.name ?? null}
-                    onCustomSfxChange={setCustomSfxFile}
-                    compact
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void sendZeroCost()}
-                  disabled={busy || text.trim().length < 3}
-                  aria-label="Free ($0): plan, preview and export in your browser at no cost"
-                  title="Generate edit plan, 60fps preview, AI voiceover & browser video export at $0.00 cost (0 credits)"
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-500 transition-opacity hover:bg-emerald-500/25 disabled:opacity-35",
-                  )}
-                >
-                  <Sparkles className="size-3.5" aria-hidden />
-                  <span>$0</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void send()}
-                  disabled={inputLocked || !text.trim() || Boolean(footage && !footage.key)}
-                  aria-label="Send"
-                  className="chat-user flex size-10 shrink-0 items-center justify-center rounded-full shadow-[0_8px_24px_-10px_var(--accent)] transition-transform duration-[var(--dur-fast)] active:scale-90 disabled:opacity-40"
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
-                </button>
-              </div>
-            </div>
+                ) : null}
+                </>
+              }
+            />
+            <p id="chat-keys" className="sr-only">
+              Enter to send, Shift and Enter for a new line{stoppable ? ", Escape to stop" : ""}.
+            </p>
+            {/* One quiet line under the box: what this costs and what's left. */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-muted">
               {exportId && canRevise && (
                 <span className="inline-flex items-center gap-1.5">
@@ -1124,9 +1431,9 @@ export function ChatApp({
                 </button>
               )}
               {wallet && (
-                <span className="text-muted">
-                  {!exportId && <strong className="me-1.5 text-ink">{exportCost} cr ·</strong>}
-                  {wallet.balance.toLocaleString("en-US")} credits · {wallet.exportsToday}/{wallet.exportLimit} exports today
+                <span>
+                  {!exportId && <>{effort === "high" ? "High" : effort === "lite" ? "Lite" : "Medium"} effort · {exportCost} cr · </>}
+                  {wallet.unlimited ? "Unlimited credits" : `${wallet.balance.toLocaleString("en-US")} credits left · ${wallet.exportsToday}/${wallet.exportLimit} exports today`}
                 </span>
               )}
             </div>
@@ -1136,35 +1443,21 @@ export function ChatApp({
 
       {/* Editor, on the right */}
       <section
-        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:block lg:p-4", pane === "editor" ? "block" : "hidden")}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-stage p-3 text-white lg:p-4", editorOpen ? "lg:block" : "lg:hidden", pane === "editor" ? "block" : "hidden")}
         aria-label="Editor"
       >
         <PaneTabs pane={pane} onChange={setPane} dark />
         <input ref={footageRef} type="file" accept={ACCEPT_ATTRIBUTE} className="sr-only" tabIndex={-1} aria-hidden
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) openLocal(f); }} />
-        {source && handEdit ? (
-          <TimelineEditor
-            key={`${source.url}-${planJob?.id ?? "none"}`}
-            src={source.url}
-            fileName={source.name}
-            storageKey={`era-chat-edit-${planJob?.id ?? exportId ?? "new"}-${source.name}`}
-            initial={(d) => editFromPlan(planJob?.plan as Plan | null, d)}
-            onSendToChat={fromEditor}
-            onClose={() => setHandEdit(false)}
-            className="mt-0"
-          />
-        ) : (
-          <StudioEditor
-            versions={versions}
-            selectedId={viewId}
-            onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
-            localFootage={source?.url ?? null}
-            onOpenFootage={() => footageRef.current?.click()}
-            onAsk={fromEditor}
-            onHandEdit={source && planJob ? () => setHandEdit(true) : planJob ? () => footageRef.current?.click() : undefined}
-            renderSlot={(id) => <RenderPanel jobId={id} />}
-          />
-        )}
+        <StudioEditor
+          versions={versions}
+          selectedId={viewId}
+          onSelect={(id) => setViewId(id === newestPlanId ? null : id)}
+          localFootage={manyClips ? null : source?.url ?? null}
+          onOpenFootage={() => footageRef.current?.click()}
+          onAsk={fromEditor}
+          renderSlot={(id) => <RenderPanel compact jobId={id} autoStart={id === newestPlanId && finishedHere.includes(id)} />}
+        />
       </section>
     </div>
   );
@@ -1211,117 +1504,69 @@ function isPlan(plan: unknown): boolean {
   return Boolean(p && typeof p === "object" && !p.error && !(p as { reply?: string }).reply && Array.isArray(p.clips));
 }
 
-function buildClientZeroCostPlan(rawPrompt: string): Plan {
-  const clean = rawPrompt
-    .replace(/\n\nB-roll:[\s\S]*$/i, "")
-    .replace(/\n\n--- Era Bot Director Instructions ---[\s\S]*$/i, "")
-    .replace(/\n\nFormat:\s*\S+$/i, "")
-    .trim();
-  const topic = clean.slice(0, 64) || "Era AI Studio Production";
-  const words = topic
-    .replace(/[^a-zA-Z0-9$%+ ]/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const hookWord = (words.slice(0, 3).join(" ") || "ERA AI STUDIO").toUpperCase();
-  const midWord = (words.slice(3, 6).join(" ") || "10X VELOCITY").toUpperCase();
-  return {
-    title: `${topic.slice(0, 48)} — AI Studio Plan`,
-    duration: 9,
-    clips: [{ in: 0, out: 9 }],
-    captions: [
-      { start: 0, end: 3.0, text: `${hookWord}: Built for high retention`, template: "Vu Blue" },
-      { start: 3.0, end: 6.0, text: "Automated studio motion graphics & 3D rigs", template: "Clean Pop" },
-      { start: 6.0, end: 9.0, text: "Zero-cost studio grade production", template: "Vu Yellow" },
-    ],
-    overlays: [
-      {
-        start: 0,
-        end: 3.0,
-        type: "graphic",
-        primitive: "terminal",
-        cameraMove: "crash_zoom",
-        vfx: "chromatic",
-        transition: "glitch",
-        sfx: "whoosh_hit",
-        detail: `[primitive:terminal] [camera:crash_zoom] [vfx:chromatic] [transition:glitch] '${hookWord}' 'VIVI AGENT' '$0.00 COST'`,
-      },
-      {
-        start: 3.0,
-        end: 6.0,
-        type: "graphic",
-        primitive: "chart",
-        cameraMove: "parallax_3d",
-        vfx: "anamorphic",
-        transition: "zoom_punch",
-        sfx: "ui_pops",
-        detail: `[primitive:chart] [camera:parallax_3d] [vfx:anamorphic] [transition:zoom_punch] '${midWord}' 'ERA MOTION ENGINE' '+340% ROI'`,
-      },
-      {
-        start: 6.0,
-        end: 9.0,
-        type: "graphic",
-        primitive: "ui_card",
-        cameraMove: "dolly_in",
-        vfx: "halation",
-        transition: "film_burn",
-        sfx: "cinematic_risers",
-        detail: `[primitive:ui_card] [camera:dolly_in] [vfx:halation] [transition:film_burn] 'READY TO EXPORT' '${hookWord}' '1080P 60FPS'`,
-      },
-    ],
-    voiceover: {
-      text: `${topic}. Automated studio motion graphics and 3D camera rigs. Zero cost studio grade production.`,
-      voice: "adam",
-    },
-    music: "upbeat electronic",
-    notes: "Compiled at $0.00 with Era vector motion primitives, 3D cinema camera rigs, optical VFX, and Neural Voiceover.",
-  };
+/** Minutes and seconds since `from` (an ISO time), ticking once a second while shown. */
+function useElapsed(from: string | null | undefined, live: boolean): string | null {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [live]);
+  const start = from ? Date.parse(from) : NaN;
+  if (!Number.isFinite(start)) return null;
+  const s = Math.max(0, Math.floor((now - start) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+type StageState = "done" | "active" | "waiting" | "skipped";
+
+/**
+ * The job's real stages, read from its status fields: upload (finished before the job exists) → transcribe (only
+ * with footage: `transcript`) → plan (running once the transcript is in) → render (starts in the editor once the
+ * plan is done). Nothing here is invented: a stage is "active" only when the server says it is.
+ */
+function jobStages(job: PublicClaudeJob): { label: string; state: StageState }[] {
+  const hasFootage = Boolean(job.footage);
+  const t = job.transcript;
+  const queued = job.status === "queued";
+  const transcribing = job.transcribing || (job.status === "running" && t === "pending");
+  return [
+    { label: hasFootage ? (job.clips && job.clips > 1 ? `Upload ${job.clips} clips` : "Upload footage") : "Upload footage", state: hasFootage ? "done" : "skipped" },
+    { label: "Transcribe", state: !hasFootage ? "skipped" : queued ? "waiting" : transcribing ? "active" : t === "done" || t === "failed" ? "done" : "waiting" },
+    { label: "Plan the edit", state: queued || transcribing ? "waiting" : job.status === "running" ? "active" : "waiting" },
+    { label: "Render", state: "waiting" },
+  ];
 }
 
 function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPlay: (id: string) => void; epochFeatures?: readonly string[] }) {
-  if (job.transcribing) {
+  const inFlight = job.status === "queued" || job.status === "running" || job.transcribing;
+  const elapsed = useElapsed(job.startedAt ?? job.createdAt, inFlight);
+  if (inFlight) {
+    const stages = jobStages(job);
+    const current = stages.find((st) => st.state === "active");
     return (
       <Assistant>
         <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
           <p className="flex items-center gap-2 font-medium">
-            <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> Transcribing & detecting scenes (PySceneDetect)…
+            {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : current?.label === "Transcribe" ? <AudioLines className="size-4 animate-pulse text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
+            {job.status === "queued" ? "In the queue" : current?.label === "Transcribe" ? "Transcribing your footage…" : "Planning your edit…"}
+            {elapsed && <span className="ms-auto text-xs font-normal tabular-nums text-muted">{elapsed}</span>}
           </p>
-          <p className="mt-1 text-sm text-muted">
-            {job.footage ? `“${job.footage}” is` : "Your video is"} being transcribed word by word and analyzed for visual scene cuts in a private sandbox, then VIVI plans the edit.
-          </p>
-        </div>
-      </Assistant>
-    );
-  }
-  if (job.status === "queued" || job.status === "running") {
-    return (
-      <Assistant>
-        <div role="status" aria-live="polite" className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-          <p className="flex items-center gap-2 font-medium">
-            {job.status === "queued" ? <Clock className="size-4 text-accent-ink" aria-hidden /> : <Loader2 className="size-4 animate-spin text-accent-ink" aria-hidden />}
-            {job.status === "queued" ? "In the queue" : "VIVI Autonomous Agent · Orchestrating your edit…"}
-          </p>
-          <p className="mt-1 text-sm text-muted">{job.status === "queued" ? job.queued ?? "It will start automatically." : "Compiling motion primitives, cinema camera rigs, and timed captions."}</p>
-          {job.status === "running" && (
-            <div className="mt-3 space-y-1.5 rounded-xl bg-bg p-3 font-mono text-xs text-muted">
-              <div className="flex items-center gap-2 text-emerald-500">
-                <span>✓</span>
-                <span>[1/4] Parsed your brief &amp; prompt assets ($0)</span>
-              </div>
-              <div className="flex items-center gap-2 text-accent-ink">
-                <Loader2 className="size-3 animate-spin" />
-                <span>[2/4] Synthesizing vector motion primitives (charts / timelines / 3D cards)…</span>
-              </div>
-              <div className="flex items-center gap-2 opacity-70">
-                <span>○</span>
-                <span>[3/4] Rigging 3D cinema camera moves &amp; optical film grade…</span>
-              </div>
-              <div className="flex items-center gap-2 opacity-70">
-                <span>○</span>
-                <span>[4/4] Syncing captions &amp; neural audio cues (-14 LUFS)…</span>
-              </div>
-            </div>
-          )}
+          {job.status === "queued" && <p className="mt-1 text-sm text-muted">{job.queued ?? "It will start automatically."}</p>}
+          <ol className="mt-3 space-y-1.5 text-sm">
+            {stages.map((st) => (
+              <li key={st.label} className={`flex items-center gap-2 ${st.state === "active" ? "text-ink" : st.state === "done" ? "text-ink-2" : "text-muted opacity-70"}`}>
+                <span aria-hidden className="inline-flex w-4 justify-center">
+                  {st.state === "done" ? "✓" : st.state === "active" ? <Loader2 className="size-3.5 animate-spin" /> : st.state === "skipped" ? "–" : "○"}
+                </span>
+                <span>
+                  {st.label}
+                  {st.state === "skipped" ? " (not needed)" : st.label === "Render" ? " (starts when the plan is ready)" : ""}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-muted">If this doesn’t finish in about ten minutes it’s stopped automatically and your credits are refunded.</p>
         </div>
       </Assistant>
     );
@@ -1334,7 +1579,7 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
             <AlertCircle className="size-4 text-danger" aria-hidden /> {job.status === "cancelled" ? "Cancelled" : "VIVI couldn’t plan this edit"}
           </p>
           <p className="mt-1 text-sm text-muted">
-            {job.error ?? "Please try again."}
+            {humanError(job.error ?? "", "Something went wrong. Please try again.")}
             {job.refunded ? " Your credits were returned." : ""}
           </p>
         </div>
@@ -1342,15 +1587,24 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
     );
   }
   const rawPlan = (job.plan ?? null) as Plan | null;
-  const isRefusal =
-    Boolean(rawPlan?.error) ||
-    !rawPlan ||
-    (typeof job.text === "string" && /can'?t generate|no footage source|pure motion graphics/i.test(job.text));
-  const plan = isRefusal ? buildClientZeroCostPlan(job.prompt) : rawPlan;
+  const plannerReply = rawPlan && typeof (rawPlan as { reply?: unknown }).reply === "string" ? (rawPlan as { reply: string }).reply : null;
+  if (plannerReply) {
+    // The planner answered a question instead of planning: show it as VIVI's message, not as an edit.
+    return (
+      <Assistant>
+        <p dir="auto" className="whitespace-pre-wrap">{plannerReply}</p>
+        <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}${job.refunded ? " (refunded)" : ""}`}</p>
+      </Assistant>
+    );
+  }
+  // Not a plan (VIVI asked a question back, or couldn't plan it): shown as it is, never dressed up as a plan.
+  const isRefusal = Boolean(rawPlan?.error) || !rawPlan || !isPlan(rawPlan);
+  const plan = isRefusal ? null : rawPlan;
+  const replyText = typeof rawPlan?.error === "string" ? rawPlan.error : job.text ?? "VIVI couldn’t plan this edit.";
   const captions = plan?.captions ?? [];
   return (
     <Assistant>
-      <p>{job.type === "revision" ? "Done — the change is in the editor." : "Your edit is ready — it’s playing in the editor."}</p>
+      <p>{isRefusal ? "VIVI didn’t make a plan from this message:" : job.type === "revision" ? "Done — the change is in the editor." : "Your edit is ready — it’s playing in the editor."}</p>
       <div className="mt-3 rounded-2xl border border-line bg-surface px-4 py-3.5">
         {plan ? (
           <>
@@ -1365,10 +1619,16 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            {plan.notes && <p className="mt-2 line-clamp-3 text-sm text-ink-2">{plan.notes}</p>}
+            {typeof plan.brief?.rewritten === "string" && (
+              <details className="mt-2 text-sm text-ink-2">
+                <summary className="cursor-pointer text-xs font-medium text-accent-ink">How Era read your request</summary>
+                <p dir="auto" className="mt-1 whitespace-pre-wrap">{plan.brief.rewritten}</p>
+              </details>
+            )}
+            {plan.notes && <PlanNotes notes={plan.notes} />}
           </>
         ) : (
-          <p dir="auto" className="whitespace-pre-wrap text-sm">{job.text}</p>
+          <p dir="auto" className="whitespace-pre-wrap text-sm">{replyText}</p>
         )}
       </div>
       {plan && !isRefusal && (
@@ -1376,38 +1636,39 @@ function JobMessage({ job, onPlay, epochFeatures }: { job: PublicClaudeJob; onPl
           <Play className="size-3.5" fill="currentColor" aria-hidden /> Play in editor
         </button>
       )}
-      {epochFeatures?.length && rawPlan && !rawPlan.error && !isRefusal && !job.id.startsWith("free-") ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
-      <p className="mt-2 text-xs text-muted">{job.credits === "0" ? "Free ($0)" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
+      {epochFeatures?.some((f) => f === "dub" || f === "export") && rawPlan && !rawPlan.error && !isRefusal ? <EpochTools jobId={job.id} features={epochFeatures} /> : null}
+      <p className="mt-2 text-xs text-muted">{job.refunded ? "Refunded" : `${job.credits} credit${job.credits === "1" ? "" : "s"}`}</p>
     </Assistant>
   );
 }
 
+/** A plan's notes, in full: long notes start collapsed and open with "Show more". */
+function PlanNotes({ notes }: { notes: string }) {
+  const [open, setOpen] = useState(false);
+  const long = notes.length > 220;
+  return (
+    <div className="mt-2 text-sm text-ink-2">
+      <p dir="auto" className={cn("whitespace-pre-wrap", long && !open && "line-clamp-3")}>{notes}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="mt-1 text-xs font-medium text-accent-ink underline-offset-4 hover:underline">
+          {open ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Shown above the locked input: the chat has stopped because the customer is out of credits. */
-function OutOfCreditsPanel({
-  state,
-  onCheck,
-  onUseZeroCost,
-}: {
-  state: OutOfCredits;
-  onCheck: () => void;
-  onUseZeroCost: (prompt: string) => void;
-}) {
+function OutOfCreditsPanel({ state, onCheck }: { state: OutOfCredits; onCheck: () => void }) {
   return (
     <div role="alert" className="mb-3 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3.5 text-sm">
       <p className="flex items-center gap-2 font-medium">
-        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits — or continue Free ($0)
+        <Wallet className="size-4 text-accent-ink" aria-hidden /> You’re out of credits
       </p>
       <p className="mt-1 text-ink-2">
-        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}. You can generate and export immediately using the Zero-Cost Studio Engine ($0.00, 0 credits), or add credits.
+        This needs {state.need} credit{state.need === 1 ? "" : "s"} and you have {state.have}. Add credits to keep editing — nothing was charged.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => onUseZeroCost(state.prompt ?? "")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-500 px-4 font-semibold text-black hover:bg-emerald-400"
-        >
-          <Sparkles className="size-4" aria-hidden /> Generate Free ($0 · 0 credits)
-        </button>
         <Link href="/pricing" className="inline-flex h-9 items-center rounded-full bg-accent px-4 font-medium text-on-accent">
           See plans
         </Link>

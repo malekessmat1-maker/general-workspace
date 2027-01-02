@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { dnaSchema, type Dna } from "@/lib/dna";
+import { ACTIVE_DNA_RECORD } from "@/lib/dna-active-core";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { listRecords, readRecord, recordsAvailable, removeRecords, saveRecord } from "@/lib/storage/records";
 import { currentUser } from "@/lib/supabase/server";
@@ -62,5 +63,8 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!/^dna_[a-z0-9]{6,24}$/.test(id)) return jsonError(400, "Unknown profile.");
   await removeRecords(g.user.id, "dna", [id]);
+  // Deleting the profile Era uses for every edit turns it off too.
+  const active = await readRecord<{ id?: string }>(g.user.id, "prefs", ACTIVE_DNA_RECORD);
+  if (active?.id === id) await removeRecords(g.user.id, "prefs", [ACTIVE_DNA_RECORD]);
   return NextResponse.json({ ok: true });
 }

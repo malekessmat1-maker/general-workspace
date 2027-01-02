@@ -1,0 +1,69 @@
+import { AbsoluteFill, View, Text, useStage, Words, Ring, Rays, fitSize, pop, ease, drift, shake } from 'rushes';
+
+// A ring that empties with each number, then the reveal bursts out of it.
+const BEAT = 22;
+const countOf = (p: any) => Math.max(2, Math.min(5, Math.round(Number(p.from) || 3)));
+
+export const meta = (p: typeof props) => {
+  const n = countOf(p);
+  return {
+    title: 'Countdown Reveal', width: 1080, height: 1920, fps: 30, durationInFrames: n * BEAT + 96, poster: n * BEAT + 70,
+    sound: [...Array.from({ length: n }, (_, i) => [i * BEAT, 'tick|clock|beep', 5]), [n * BEAT, 'impact-deep|sting-reveal|boom', 8], [n * BEAT + 40, 'pop|pop-in', 4]],
+  };
+};
+
+export const props = {
+  kicker: 'The one setting that changed everything',
+  from: 3,
+  reveal: 'Turn captions on',
+  sub: 'Most people never touch it.',
+  background: '#0E1116',
+  ink: '#FFFFFF',
+  accent: '#FFB020',
+  track: '#262B35',
+};
+
+export const palettes = [
+  { background: '#0E1116', ink: '#FFFFFF', accent: '#FFB020', track: '#262B35' },
+  { background: '#F3F0E8', ink: '#16181D', accent: '#E4572E', track: '#DDD6C8' },
+  { background: '#071A17', ink: '#EFFFFA', accent: '#2EE6A8', track: '#163631' },
+  { background: '#160E2A', ink: '#FFFFFF', accent: '#FF6FD8', track: '#2C2147' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const n = countOf(p);
+  const end = n * BEAT;
+  const k = Math.min(n - 1, Math.floor(Math.max(0, f) / BEAT));
+  const ringSize = Math.min(box.w, box.h) * (portrait ? 0.78 : 0.62);
+  const cx = W / 2, cy = box.y + box.h * (portrait ? 0.5 : 0.52);
+  const style = S.vary('style', ['ring', 'ring', 'thin']);
+  if (f < end) {
+    const local = f - k * BEAT;
+    const s = pop(f, k * BEAT - 2, 'bouncy');
+    return (
+      <AbsoluteFill style={{ backgroundColor: p.background, alignItems: 'center' }}>
+        <Words text={p.kicker} size={portrait ? u * 5.2 : u * 4.6} font="Outfit" weight={600} color={p.ink} fx="fade" start={-10} align="center" maxWidth={box.w}
+          style={{ position: 'absolute', top: box.y, left: box.x, width: box.w, alignItems: 'center' }} />
+        <View style={{ position: 'absolute', left: cx - ringSize / 2, top: cy - ringSize / 2, width: ringSize, height: ringSize, alignItems: 'center', justifyContent: 'center' }}>
+          <Ring size={ringSize} thick={ringSize * (style === 'thin' ? 0.035 : 0.075)} progress={1 - local / BEAT} color={p.accent} track={p.track} style={{ position: 'absolute', left: 0, top: 0 }} />
+          <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: ringSize * 0.52, color: p.ink, lineHeight: 1, transform: [{ scale: 0.4 + 0.6 * s }], opacity: Math.min(1, s * 2) }}>{String(n - k)}</Text>
+        </View>
+      </AbsoluteFill>
+    );
+  }
+  const r = pop(f, end - 1, 'punch');
+  const j = shake(f, end, 10, u * 1.4, 'rv');
+  const size = fitSize(p.reveal, box.w, portrait ? u * 17 : u * 13, 3, { font: 'Outfit', weight: 800 });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, alignItems: 'center', justifyContent: 'center' }}>
+      <Rays size={Math.max(W, H) * 1.6} count={18} color={p.accent} opacity={0.16 * Math.min(1, r * 1.5)} spin={(f - end) * 0.6} style={{ position: 'absolute', left: W / 2 - Math.max(W, H) * 0.8, top: cy - Math.max(W, H) * 0.8 }} />
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', alignItems: 'center', gap: u * 4, transform: [{ translateX: j.x }, { translateY: j.y }, { scale: 1 + drift(f, 0.12, 0.012) }] }}>
+        <Words text={p.reveal} size={size} font="Outfit" weight={800} color={p.ink} accent={p.accent} fx="slam" start={end - 2} stagger={2} align="center" lh={1.04} />
+        <View style={{ height: u * 1, width: box.w * 0.3 * ease(f, end + 12, end + 30, 'expo'), backgroundColor: p.accent, borderRadius: u }} />
+        <Words text={p.sub} size={portrait ? u * 5 : u * 4.4} font="Outfit" weight={500} color={p.ink} fx="rise" start={end + 34} stagger={3} align="center" />
+      </View>
+    </AbsoluteFill>
+  );
+}

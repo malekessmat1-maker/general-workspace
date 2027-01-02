@@ -18,11 +18,26 @@ const copy: Record<Mode, { title: string; lead: string; cta: string }> = {
   reset: { title: "Choose a new password.", lead: "Use at least 8 characters.", cta: "Save password" },
 };
 
+/** While the editor opens by invitation only: what really happens after signing up. */
+const invited = {
+  en: "Era’s editor is open by invitation. Create your account with the email address you were invited with, enter the code we send to it, and the editor opens. With any other address you get an account, but the editor stays closed for now.",
+  ar: "المونتير مفتوح دلوقتي بالدعوة بس. اعمل حسابك بنفس الإيميل اللي جاتلك عليه الدعوة، واكتب الكود اللي هنبعتهولك، والمونتير هيفتح معاك. لو سجلت بإيميل تاني هيبقى عندك حساب، بس المونتير هيفضل مقفول لحد ما نفتحه للكل.",
+};
+
 function safeNext(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/create";
 }
 
-export function AuthForm({ mode }: { mode: Mode }) {
+/**
+ * Where a brand-new account goes first. Signing up happens once per person, so this is the one-time first run: the
+ * 1-minute brand setup at /welcome, unless the sign-up came from a page that asked to come back somewhere specific
+ * (checkout, a shared link), which keeps its place.
+ */
+export function afterSignup(next: string): string {
+  return ["/create", "/chat", "/"].includes(next.split("?")[0]) ? "/welcome" : next;
+}
+
+export function AuthForm({ mode, byInvitation = false }: { mode: Mode; byInvitation?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
@@ -64,13 +79,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
         return;
       }
       if (mode === "signup") {
-        const r = await auth.signUp(email, password, name, next);
+        const r = await auth.signUp(email, password, name, afterSignup(next));
         if (r === "exists") {
           setError("That email already has an account. Log in instead — or reset your password if you’ve forgotten it.");
           return;
         }
         if (r === "signedIn") {
-          router.replace(next);
+          router.replace(afterSignup(next));
           router.refresh();
         } else {
           setPendingPassword(password);
@@ -103,7 +118,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         onVerified={(passwordSet) => {
           // Supabase: the recovery code opens a session and the new password is chosen on /reset-password.
           // Convex: the new password went with the code, so this ends where /reset-password would.
-          router.replace(codeFor === "recovery" ? (passwordSet ? "/settings?tab=security&updated=1" : "/reset-password") : next);
+          router.replace(codeFor === "recovery" ? (passwordSet ? "/settings?tab=security&updated=1" : "/reset-password") : mode === "signup" ? afterSignup(next) : next);
           router.refresh();
         }}
         onBack={() => setSentTo(null)}
@@ -115,7 +130,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <>
       <h1 className="t-h2">{c.title}</h1>
-      <p className="t-lead mt-4">{c.lead}</p>
+      <p className="t-lead mt-4">{mode === "signup" && byInvitation ? invited.en : c.lead}</p>
+      {mode === "signup" && byInvitation ? <p className="mt-4 text-muted" dir="rtl" lang="ar">{invited.ar}</p> : null}
+      {mode === "login" && params.get("gone") === "1" ? (
+        <p role="status" className="mt-6 text-sm text-success">Your account has been deleted, with everything that was in it.</p>
+      ) : null}
       <form onSubmit={onSubmit} noValidate className="mt-10 grid gap-5">
         {mode === "signup" && (
           <Field id={ids.name} label="Name" optional>
@@ -182,7 +201,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   );
 }
 
-const inputCls = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-[0.9375rem] placeholder:text-muted";
+const inputCls = "w-full rounded-[var(--radius-sm)] border border-line-strong bg-raised px-3.5 py-3 text-base sm:text-[0.9375rem] placeholder:text-muted";
 
 function Field({ id, label, optional, aside, children }: { id: string; label: string; optional?: boolean; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -261,7 +280,7 @@ function VerifyCode({ auth, email, kind, password, onVerified, onBack }: { auth:
             inputMode="numeric"
             autoComplete="one-time-code"
             autoFocus
-            placeholder="123456"
+            placeholder="12345678"
             className={cn(inputCls, "text-center font-mono text-2xl tracking-[0.4em]")}
           />
         </div>

@@ -8,7 +8,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
  */
 export const LEGAL_REVIEWED = true;
 
-export const LEGAL_UPDATED = "19 October 2026";
+export const LEGAL_UPDATED = "21 November 2026";
 
 const legalNav = [
   { href: "/terms", label: "Terms of service" },

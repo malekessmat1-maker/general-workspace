@@ -8,6 +8,7 @@ import { createPayPalOrder } from "@/lib/paypal";
 import { createCheckoutSession } from "@/lib/stripe";
 import { site } from "@/content/site";
 import { currentUser } from "@/lib/supabase/server";
+import { requestOrigin } from "@/lib/site";
 
 const bodySchema = z.object({ product: z.string().max(32), autoRefill: z.boolean().optional() });
 
@@ -28,6 +29,11 @@ export async function POST(req: Request) {
   if (creditPacks.some((p) => p.id === parsed.data.product)) {
     return jsonError(410, "Credit packs are no longer sold. Choose a plan instead.", { code: "packs_retired" });
   }
+  // The one-time API access unlock is not for sale: API pricing is decided before the full launch. Past buyers keep
+  // their access; findProduct still knows the product so their receipts and in-flight payments settle.
+  if (parsed.data.product === "api_access") {
+    return jsonError(410, "API access isn't for sale yet. Its price will be announced before the full launch.", { code: "api_access_unpriced" });
+  }
   const item = checkoutItem(parsed.data.product);
   if (!item) return jsonError(400, "Unknown product.");
   const { product, pack, description } = item;
@@ -35,7 +41,7 @@ export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return jsonError(401, "Log in or create an account to buy credits.", { code: "auth_required" });
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const origin = requestOrigin(req);
 
   const provider = paymentProvider();
   if (!provider) {

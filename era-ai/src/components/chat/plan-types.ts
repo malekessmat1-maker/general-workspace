@@ -28,4 +28,6 @@ export type PreviewPlan = {
   music?: string;
   voiceover?: { text: string; voice?: string; url?: string };
   notes?: string;
+  /** What Era made of the customer's words before its engine got them. */
+  brief?: { original?: string; rewritten?: string };
 };

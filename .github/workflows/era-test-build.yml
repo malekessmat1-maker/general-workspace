@@ -1,0 +1,29 @@
+# Builds the website exactly as Cloudflare does, without putting it anywhere: proof that the production build passes, and
+# the files for a private test version. No secrets. Runs on the branches named here only.
+name: era test build
+on:
+  push:
+    branches: [rc/modal-site, rc/production]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: era-ai } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: era-ai/package-lock.json }
+      - run: npm ci
+      # as scripts/cf-build.mjs, but without the "ai" binding in this copy while the page cache is filled: wrangler would
+      # ask for a Cloudflare login for it, which a build that goes nowhere does not have
+      - run: |
+          cp wrangler.jsonc /tmp/wrangler.jsonc
+          sed -i '/^  "ai": { "binding": "AI" },$/d' wrangler.jsonc
+          npm run cf:build
+          cp /tmp/wrangler.jsonc wrangler.jsonc
+      - run: npx wrangler deploy --dry-run --outdir .open-next/dry-run
+      - run: tar czf /tmp/era.tgz .open-next wrangler.jsonc
+      - uses: actions/upload-artifact@v4
+        with: { name: era-test-build, path: /tmp/era.tgz, retention-days: 3 }

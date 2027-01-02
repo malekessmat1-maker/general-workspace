@@ -1,0 +1,57 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, Halftone, Grain, pop, ease, drift } from 'rushes';
+
+// A two-colour stencil print: the plates come in out of register and slide into place, the overprint
+// darkening where they cross, with halftone dots and paper grain.
+const REG = 44;
+
+export const meta = {
+  title: 'Duotone Print', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 120,
+  sound: [[4, 'slide-in|swish', 4], [REG, 'stomp|thump|knock', 5], [REG + 40, 'click|tick', 2]],
+};
+
+export const props = {
+  headline: 'Print is not dead',
+  sub: 'Neither is good taste',
+  issue: 'No. 07',
+  paper: '#F4EFE4',
+  plateOne: '#2340B8',
+  plateTwo: '#FF4FA3',
+};
+
+export const palettes = [
+  { paper: '#F4EFE4', plateOne: '#2340B8', plateTwo: '#FF4FA3' },
+  { paper: '#F6F2EA', plateOne: '#0B6B4F', plateTwo: '#FF7A1A' },
+  { paper: '#EFEAF6', plateOne: '#3B1E8F', plateTwo: '#F5C518' },
+  { paper: '#F2EEE6', plateOne: '#1A1A1A', plateTwo: '#E8341C' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait, wide } = S;
+  // How far out of register the plates are: a lot at first, a hair once they settle.
+  const reg = 1 - ease(f, 4, REG, 'expo');
+  const ang = S.vary('angle', [35, -40, 140])!;
+  const off = u * (0.6 + 7 * reg);
+  const ox = Math.cos((ang * Math.PI) / 180) * off, oy = Math.sin((ang * Math.PI) / 180) * off;
+  const hSize = fitSize(p.headline.toUpperCase(), box.w, portrait ? u * 22 : u * 15, wide ? 2 : 3, { font: 'Archivo', weight: 900, lh: 0.92 });
+  const land = pop(f, REG - 2, 'heavy');
+  const circle = portrait ? box.w * 0.9 : wide ? box.h * 0.8 : box.h * 0.62;
+  // The shapes keep to the upper right, behind the headline, clear of the small words.
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.paper }}>
+      <Grain amount={0.08} count={220} color={p.plateOne} salt={S.seed || 'riso'} still />
+      <View style={{ position: 'absolute', left: box.x + box.w - circle * 0.7 + ox * 2, top: box.y + box.h * 0.12 + oy * 2, width: circle, height: circle, borderRadius: circle / 2, backgroundColor: p.plateTwo, opacity: 0.85, mixBlendMode: 'multiply', transform: [{ scale: 0.6 + 0.4 * pop(f, -8, 'soft') }] }} />
+      <View style={{ position: 'absolute', left: box.x + box.w * 0.45 - ox, top: box.y - u * 4 - oy, mixBlendMode: 'multiply' }}>
+        <Halftone w={box.w * 0.6} h={box.h * 0.32} gap={u * 3.2} color={p.plateOne} from="tr" grow={ease(f, 0, 50)} opacity={0.9} />
+      </View>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 700, fontSize: portrait ? u * 4.4 : u * 3.6, color: p.plateOne, letterSpacing: u * 0.3 }}>{p.issue}</Text>
+        <View style={{ transform: [{ rotate: -2 + drift(f, 0.06, 0.3) }, { scale: 1 + 0.03 * (1 - land) }] }}>
+          {/* The second plate is the shadow of the first: printed slightly off, it multiplies where the two cross. */}
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 900, fontSize: hSize, lineHeight: 0.92, color: p.plateOne, textShadow: `${ox}px ${oy}px 0 ${p.plateTwo}` }}>{p.headline.toUpperCase()}</Text>
+        </View>
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 600, fontStyle: 'italic', fontSize: portrait ? u * 6.4 : u * 5, color: p.plateOne, opacity: ease(f, REG, REG + 14) }}>{p.sub}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

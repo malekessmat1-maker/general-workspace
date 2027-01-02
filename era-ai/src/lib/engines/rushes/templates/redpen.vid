@@ -1,0 +1,62 @@
+import { AbsoluteFill, View, Text, Svg, Rect, useStage, Words, Typed, Scribble, fitSize, measureText, ease, drift } from 'rushes';
+
+// A line typed on a notebook page, struck through in red, and the right answer written over it by hand.
+export const meta = (p: typeof props) => {
+  const typed = Math.ceil((String(p.wrong).length / 20) * 30);
+  const strike = 10 + typed;
+  return {
+    title: 'Red Pen Fix', width: 1080, height: 1920, fps: 30, durationInFrames: strike + 120, poster: strike + 70,
+    sound: [[4, 'typing|keys'], [strike, 'zip|swish'], [strike + 8, 'wrong'], [strike + 30, 'pop-soft|tap'], [strike + 64, 'right|ding-bright', 7]],
+  };
+};
+
+export const props = {
+  label: 'What everyone says',
+  wrong: 'Post every single day',
+  fix: 'Post when you have something worth saying',
+  note: 'Quality wins the long game',
+  paper: '#F6F1E6',
+  ink: '#1F1B16',
+  pen: '#D7263D',
+  rule: '#A9C3D9',
+};
+
+export const palettes = [
+  { paper: '#F6F1E6', ink: '#1F1B16', pen: '#D7263D', rule: '#A9C3D9' },
+  { paper: '#FFFDF5', ink: '#20263A', pen: '#1D4ED8', rule: '#E8C9A0' },
+  { paper: '#EFF4EA', ink: '#1E2A1E', pen: '#C2410C', rule: '#B9CDB0' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H } = S;
+  const typed = Math.ceil((String(p.wrong).length / 20) * 30);
+  const strike = 10 + typed;
+  const gap = u * 6.4;
+  const size = fitSize(p.wrong, box.w, S.portrait ? u * 9.5 : u * 8, 2, { font: 'Fraunces', weight: 600 });
+  const fixSize = fitSize(p.fix, box.w, S.portrait ? u * 9 : u * 7.5, 3, { font: 'Permanent Marker', weight: 400 });
+  const sp = ease(f, strike, strike + 12, 'inOut');
+  const lift = ease(f, strike + 16, strike + 30, 'out');
+  const tilt = S.vary('tilt', [-2.5, -1, -4]);
+  const tw = Math.min(box.w, measureText(String(p.wrong), { fontFamily: 'Fraunces', fontWeight: 600, fontSize: size, maxWidth: box.w }).width);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.paper }}>
+      <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+        {Array.from({ length: Math.ceil(H / gap) }, (_, i) => <Rect key={i} x={0} y={i * gap + gap * 0.6} width={W} height={Math.max(1.5, u * 0.18)} fill={p.rule} opacity={0.55} />)}
+        <Rect x={box.x - u * 3} y={0} width={Math.max(2, u * 0.3)} height={H} fill={p.pen} opacity={0.35} />
+      </Svg>
+      <AbsoluteFill style={{ paddingLeft: box.x, paddingRight: W - box.x - box.w, justifyContent: 'center', transform: [{ translateY: drift(f, 0.08, u * 0.6) }] }}>
+        <Words text={p.label} size={u * 3.8} font="DM Mono" weight={500} upper spacing={u * 0.25} color={p.ink} fx="fade" start={-10} style={{ opacity: 0.7, marginBottom: u * 3 }} />
+        <View style={{ alignSelf: 'flex-start', opacity: 1 - lift * 0.45 }}>
+          <Typed text={p.wrong} start={-4} cps={20} caret={f < strike} caretColor={p.pen} style={{ fontFamily: 'Fraunces', fontWeight: 600, fontSize: size, lineHeight: 1.15, color: p.ink }} />
+          {sp > 0 ? <Scribble kind="strike" w={tw + u * 2} h={size * 1.15} color={p.pen} weight={u * 1.1} progress={sp} salt="strike" style={{ position: 'absolute', left: -u, top: size * 0.05 }} /> : null}
+        </View>
+        <View style={{ marginTop: u * 6, transform: [{ rotate: tilt }] }}>
+          <Words text={p.fix} size={fixSize} font="Permanent Marker" weight={400} color={p.pen} fx="fade" start={strike + 28} stagger={4} lh={1.12} />
+          <Scribble kind="underline" w={box.w * 0.7} h={u * 4} color={p.pen} weight={u * 0.8} progress={ease(f, strike + 50, strike + 64, 'out')} salt="under" style={{ marginTop: u * 0.5 }} />
+        </View>
+        <Words text={p.note} size={u * 4.4} font="Fraunces" weight={500} italic color={p.ink} fx="fade" start={strike + 66} stagger={3} style={{ marginTop: u * 4 }} />
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+}

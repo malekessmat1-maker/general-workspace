@@ -31,7 +31,7 @@ Premium shots need the Convex backend (`ERA_BACKEND=convex`); on another backend
 
 ## How a shot runs
 
-1. `POST /api/premium/shots` — plan gate, prompt check (`moderation.ts`: sexual content, minors with sexual or
+1. `POST /api/premium/shots` — plan gate, camera move / template ids, start image checks, prompt check (`moderation.ts`: sexual content, minors with sexual or
    violent content, extreme gore, real named people; 1,500 characters), then `server_premium_start` (dedupe by
    `requestId`, payment block, max 3 in flight, spend caps, balance, charge + ledger in one transaction).
 2. After the response (`after()`), the shot is submitted to the provider's queue; the returned status and result URLs
@@ -42,13 +42,50 @@ Premium shots need the Convex backend (`ERA_BACKEND=convex`); on another backend
    without a result fails it and refunds it.
 4. `GET /api/premium/shots/<id>/file` streams the MP4 to its owner (Range supported).
 
-There is no cron yet: a shot nobody reads stays "running" until it's read again (then it finishes or times out).
-
-Start images: an image the customer already stored (`uploads/<uid>/…` or `results/<uid>/…`, JPG/PNG/WebP). The
-provider gets a one-hour presigned link, which only the S3 / R2 drivers can make; on Vercel Blob or local disk start
-images are refused with a 400.
+A shot nobody reads is finished (or timed out and refunded) by the background sweep (see below).
 
 Admin: `GET /api/admin/premium` — switch state, caps, estimated spend today / this month, shots in flight.
+
+## Start images (image-to-video)
+
+The panel lets the customer pick one of the photos already added in the assets bar, or choose a new JPG / PNG / WebP
+file (up to 8 MB, `MAX_START_IMAGE_BYTES` in `tiers.ts`). It is uploaded with Era's usual upload flow
+(`POST /api/uploads` with `purpose: "reference"`, then Vercel Blob client upload or the signed PUT, see
+`src/lib/upload-footage.ts` → `uploadReferenceImage`), so it lands at `uploads/<uid>/refs/<day>/…`, and the resulting
+key is sent as `imageKey`.
+
+The route checks the key is the customer's own (`uploads/<uid>/…` or `results/<uid>/…`, `.jpg/.jpeg/.png/.webp`, no
+`..`; Convex checks the owner prefix again), that it exists and is at most 8 MB, before anything is charged. When the
+shot is submitted, the provider gets the image (`src/lib/premium/image.ts`):
+
+- storage that signs links (S3 / R2, `readUrl`): a one-hour presigned link;
+- otherwise (Vercel Blob in production, local disk): the object is read from storage (the read is capped at 8 MB), its
+  first bytes must be a JPG, PNG or WebP signature, and it is sent inline as `data:<mime>;base64,…`.
+
+An image that can't be read, is too large or isn't one of those types fails the shot, which is refunded. Start images
+are offered whenever storage is configured (`startImage` in the availability answer); only with no storage at all is
+an `imageKey` refused with 400 `start_image_unsupported`. With an image, the image-to-video model of the tier is used:
+on Premium the shape comes from the image, on Ultra the aspect is `auto`.
+
+## Camera moves and templates
+
+Both lists live in `src/lib/premium/tiers.ts` (browser-safe) and are returned by `?availability=1`; each item has an
+id, a customer label and a one-line hint.
+
+- **Camera moves** (`preset`): Dolly in, Dolly out, Orbit, Crane up, Drone fly-over, Handheld, Slow motion, Static
+  tripod, Product turntable. Each carries an English camera direction; the model gets
+  `<customer prompt>\n\nCamera: <direction>` (`composeShotPrompt`). The whole must fit the 1,500-character limit, so
+  the customer's own text may be up to `1,500 − direction` characters (`maxPromptChars` per preset in the
+  availability answer). Moderation runs on the customer's own text.
+- **Templates** (`template`): Product ad, UGC style, Shorts hook, Cinematic b-roll, Real-estate walkthrough. A template
+  only sets the panel's defaults (shape, length, suggested quality, suggested camera move) and a prompt scaffold the
+  customer edits; nothing about it is applied on the server.
+
+`POST /api/premium/shots` accepts `preset` and `template` ids, refuses unknown ones (400 `invalid_preset` /
+`invalid_template`), and `server_premium_start` validates them again against the same lists and stores them on the
+row (`premium_shots.preset` / `.template`, optional fields; older rows have neither). The row keeps the customer's own
+prompt; the camera direction is added when the shot is sent to the provider. **Neither changes the price**: credits
+are always computed in Convex from the tier and the length.
 
 ## Background finishing
 

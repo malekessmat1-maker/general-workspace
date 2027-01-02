@@ -1,0 +1,66 @@
+import { AbsoluteFill, View, Text, useCurrentFrame, useVideoConfig, interpolate, spring, Easing, useStage } from 'rushes';
+
+export const meta = {
+  title: 'Quote', width: 1080, height: 1080, fps: 30, durationInFrames: 180, poster: 120,
+  sound: [[0, 'page-turn|swish', 3], [10, 'harp-up|shimmer-sweep', 3], [110, 'chime|music-box', 4]],
+};
+
+export const props = {
+  quote: 'We shipped the launch video before lunch, and nobody opened a timeline.',
+  author: 'Maya Chen',
+  role: 'Head of Growth, Fernway',
+  background: '#1D3B2F',
+  ink: '#F4F1E8',
+  accent: '#F2B84B',
+};
+
+export const palettes = [
+  { background: '#1D3B2F', ink: '#F4F1E8', accent: '#F2B84B' },
+  { background: '#F6F1EA', ink: '#231C15', accent: '#B4380F' },
+  { background: '#14213D', ink: '#F1F5FB', accent: '#FCA311' },
+  { background: '#2D1B33', ink: '#FBF1FF', accent: '#F0ABFC' },
+];
+
+export default function Video(p: typeof props) {
+  const frame = useCurrentFrame();
+  const { fps, width, height, durationInFrames } = useVideoConfig();
+  const u = Math.min(width, height) / 100;
+  const portrait = height > width * 1.2;
+  const words = p.quote.split(/\s+/);
+  const perWord = Math.min(4, 70 / Math.max(1, words.length));
+  const mark = spring({ frame, fps, config: { damping: 13, stiffness: 90 } });
+  const endOfQuote = 14 + words.length * perWord;
+  const who = spring({ frame, fps, delay: endOfQuote + 8, config: { damping: 18 } });
+  const progress = interpolate(frame, [0, durationInFrames - 1], [0, 1]);
+  const quoteSize = portrait ? u * 8.2 : u * 6.6;
+  // A take's seed picks whether the progress line runs along the bottom or the top.
+  const { vary } = useStage();
+  const edge = vary('edge', ['bottom', 'top', 'bottom'])!;
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background, justifyContent: 'center', paddingLeft: width * 0.09, paddingRight: portrait ? width * 0.14 : width * 0.09 }}>
+      <Text style={{ fontFamily: 'Playfair Display', fontWeight: 800, fontSize: u * 30, lineHeight: 0.7, height: u * 15, color: p.accent, opacity: 0.4 + 0.6 * mark, transform: [{ scale: 0.7 + 0.3 * mark }], transformOrigin: 'left bottom' }}>
+        {'“'}
+      </Text>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: quoteSize * 0.26, rowGap: quoteSize * 0.08 }}>
+        {words.map((w, i) => {
+          const t = interpolate(frame, [10 + i * perWord, 22 + i * perWord], [0, 1], { easing: Easing.out(Easing.cubic) });
+          return (
+            <Text key={i} style={{ fontFamily: 'Playfair Display', fontWeight: 500, fontSize: quoteSize, lineHeight: 1.22, color: p.ink, opacity: 0.12 + 0.88 * t, transform: [{ translateY: (1 - t) * u * 1.2 }] }}>{w}</Text>
+          );
+        })}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2.4, marginTop: u * 6, opacity: who, transform: [{ translateX: (1 - who) * -u * 3 }] }}>
+        <View style={{ width: u * 7, height: Math.max(3, u * 0.5), backgroundColor: p.accent }} />
+        <View style={{ gap: u * 0.4 }}>
+          <Text style={{ fontFamily: 'Archivo', fontWeight: 700, fontSize: u * 4, color: p.ink }}>{p.author}</Text>
+          <Text style={{ fontFamily: 'Archivo', fontSize: u * 3.3, color: p.ink, opacity: 0.78 }}>{p.role}</Text>
+        </View>
+      </View>
+
+      <View style={{ position: 'absolute', left: 0, [edge]: 0, height: Math.max(6, u * 0.9), width: width * progress, backgroundColor: p.accent }} />
+    </AbsoluteFill>
+  );
+}

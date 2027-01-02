@@ -22,7 +22,7 @@ export default async function AdminClaudePage() {
       <Eyebrow>Admin</Eyebrow>
       <h1 className="t-h1 mt-5">Claude</h1>
       <p className="t-lead mt-4">
-        Mode: {health.mode === "live" ? `live · ${health.baseURL}` : health.mode === "mock" ? "mock (MOCK_CLAUDE=true, nothing is sent or spent)" : `off (${health.reason})`}.{" "}
+        Mode: {health.mode === "mock" ? "mock (MOCK_CLAUDE=true, nothing is sent or spent)" : `off (${health.reason})`}.{" "}
         <Link href="/admin" className="underline">Back to the production queue</Link>
       </p>
       {overview ? (

@@ -33,7 +33,8 @@ export function generatedKey(userId: string, model: string, aspect: RenderAspect
   return `results/${userId}/generated/${id}.png`;
 }
 
-export const ZERO_COST_CREDIT = "AI-generated image (Zero-Cost Pollinations / Flux)";
+/** What a customer sees credited for a generated image: never a vendor or model name (EPOCH-9 P0-6). */
+export const ZERO_COST_CREDIT = "AI-generated image";
 
 const ASPECT_DIMENSIONS: Record<RenderAspect, { width: number; height: number }> = {
   "9:16": { width: 768, height: 1344 },
@@ -70,7 +71,7 @@ export function createZeroCostImageGenerator(opts?: {
       try {
         const key = generatedKey(opts.userId, "cf-flux-1-schnell", aspect, want.query);
         if (await opts.store.exists(key)) {
-          return { kind: "photo", url: "", key, credit: "AI-generated image (Cloudflare Workers AI Flux.1 Schnell)" };
+          return { kind: "photo", url: "", key, credit: ZERO_COST_CREDIT };
         }
         const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(opts.cfAccountId)}/ai/run/@cf/black-forest-labs/flux-1-schnell`;
         const res = await doFetch(cfUrl, {
@@ -86,7 +87,7 @@ export function createZeroCostImageGenerator(opts?: {
           const json = (await res.json()) as { result?: { image?: string } };
           if (json.result?.image) {
             await opts.store.save(key, Buffer.from(json.result.image, "base64"), "image/png");
-            return { kind: "photo", url: "", key, credit: "AI-generated image (Cloudflare Workers AI Flux.1 Schnell)" };
+            return { kind: "photo", url: "", key, credit: ZERO_COST_CREDIT };
           }
         }
       } catch {

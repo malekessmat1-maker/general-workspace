@@ -1,0 +1,200 @@
+<!-- Shipped with Rushes because 222 entries of corpus_330.json (source "epoch") were measured from edits of the videos credited below.
+     What Rushes keeps of them is timing as numbers: when cuts, zooms, B-roll and words on screen happen. No video, sound,
+     transcript, title or picture of any of them is included, and no entry says which video it was measured from.
+     The text below is the dataset's own ATTRIBUTION.md, unchanged. -->
+
+# Attribution
+
+Training rows in this dataset were made from these videos, each licensed under the Creative Commons
+Attribution licence on YouTube (Creative Commons Attribution 3.0 (CC BY 3.0); https://creativecommons.org/licenses/by/3.0/), checked
+per video with the YouTube Data API (status.license == creativeCommon) when the rows were built.
+No changes to the videos are published; the rows hold timings, transcripts and on-screen text derived
+from them.
+
+## Shorts (141)
+
+- 1% CLUB, "DOMINATE - Powerful Motivational Speech", https://youtu.be/itE2kI2UaAk
+- ACozyPlace, "alignment mini documentary", https://youtu.be/NOy38kqWsps
+- Adelaide Strikers, "Shakib Al Hasan interview and highlights - first BBL game", https://youtu.be/1cv2BO-dLNw
+- ADWEEK, "Facebook at SXSW, It’s All About Video Storytelling", https://youtu.be/eegE00682z4
+- AE Template & Premiere Pro Template, "Podcast Intro - Podcast Intro After Effects Template", https://youtu.be/TD3V1uMREG4
+- AI Podcast, "Google New Update 📅 | AI Podcast 🎙️ | #ai #google #podcast #aipodcast #videos #podcasting", https://youtu.be/4WC5zMsKFfQ
+- ALL THE SMOKE, "Danny DeVito Pulled Up To ALL THE SMOKE", https://youtu.be/M3oZ6diAgR4
+- Anton Voroniuk | GenAI Revolution Podcast, "5 ChatGPT Tips That Will Make You Instantly More Productive #ChatGPT #AITips #Productivity", https://youtu.be/MG4GqzlZbKo
+- Anya, "Allston Mini Documentary", https://youtu.be/-TlY8-NEZ_Q
+- Art of Charm, "The Low-Risk Method for Self-Improvement", https://youtu.be/hW_zGprevjM
+- Australian Academy of Science, "Explained by science: What is La Niña?", https://youtu.be/hcQcjJ_Mkd8
+- Ben Badenhorst Productions, "R4S Ep 10 Entrepreneur Interview", https://youtu.be/YHzo-CGOWtE
+- Beyond The If, "He spent his last coin to change his name! #animation  #storytime  #history  #shorts #funny", https://youtu.be/OOAAR399Lb4
+- Biness, "11 Productivity Tips: How To Be Efficient And Productive At Work", https://youtu.be/GuymEhE8dLM
+- Brad Mondo, "She trusted the rainbow plan. Then she saw the result.", https://youtu.be/3bAfPsIJvGQ
+- BrainSpark Science, "Climate Change Explained: The Science Behind Our Planet’s Crisis in 3 Minutes", https://youtu.be/8Ylooo5nw4Y
+- cam, "Intruding Upon Nature - Film Student Mini Documentary", https://youtu.be/1o9O26DAXKU
+- Cameron Sudderth, "Central Cinema Mini Documentary", https://youtu.be/dYUAXyjHY6w
+- Carson Complex, "My Grandma is an Elephant [Project] #Shorts #StoryTime", https://youtu.be/LwWFniJ2Tbo
+- CognitiveEssence, "Samsung Galaxy Fold, Mini-Tech Review, How to with M2", https://youtu.be/Ltxi_KG3Sn0
+- College of Naturopathic Medicine, "The Gut-Brain Connection, Mood & Anxiety | CNM Podcast EP5", https://youtu.be/PuHf8byodqM
+- Cyrus Says, "Greatest Battlefield Defeat | Amitav Ghosh ft Cyrus Says  #amitavghosh #podcast #britisharmy", https://youtu.be/FZzDgR_asRE
+- Danka Entertainer, "Journey of Discovery 1955 Expedition   2012 Mini Documentary  Land Rover USA", https://youtu.be/CLxSZsTe7zs
+- Declan Dunn - Remember, "What 74 Episodes Taught Me About AI's Future #aipodcast", https://youtu.be/N_HciQx3MSs
+- Dental Exam Mastery, "Why You Don't Remember Surgery: Anesthesia Science Explained", https://youtu.be/-l1zE8wBDcU
+- Dept of Development, "Founder Story: Azoti", https://youtu.be/CCSwNV73UxU
+- Dept of Development, "Founder Story: Batterii", https://youtu.be/J7VJB5kjRD4
+- Dept of Development, "Founder Story: Beegit", https://youtu.be/R_zxDPk5XbY
+- Dept of Development, "Founder Story: Cleveland Whiskey", https://youtu.be/0SOHIMKiUNY
+- Dept of Development, "Founder Story: Jifiti", https://youtu.be/CdljDLTL0nk
+- Dept of Development, "Founder Story: MentorcliQ", https://youtu.be/PaD7xSvUYA0
+- Dept of Development, "Founder Story: The Many Hats of Lindsay Karas Stencel", https://youtu.be/OAHiH1DJRjE
+- Dept of Development, "Founder Story: VECTRE", https://youtu.be/6ZnfPw8XZWI
+- DiscoveryPlanet, "Dinosaurs: The Golden Era of the Dinosaurs | Mini-Documentary 🦖"", https://youtu.be/cg89Wz4qDx0
+- Divyanshu Atram, "Tech review", https://youtu.be/CnEJp2_b_14
+- DPS Health And Wellness, "Mastering Productivity with the Pomodoro Technique (Call 912 662-6501 for help)", https://youtu.be/Th2t7KX3BxA
+- Eldho Johnny English Speeches, "Life is never supposed to be easy !! -Powerful Motivational Speech", https://youtu.be/Uj3AKB9oHw0
+- Emily Binder, "Clip: Voice Marketing Panel, Citywire RIA: Flash Briefing + Podcast Marketing - Emily Binder", https://youtu.be/XKYIjpI8ZAY
+- Emily Binder, "Josh Brown's Podcast on Alexa Flash Briefing - Ritholtz Wealth Management (Client)", https://youtu.be/DJM_CbirpLA
+- EMSTEEL Group, "Al Ittihad Interview | Ahmed Alhosani Highlights AI Solutions at EMSTEEL Group", https://youtu.be/hwGq6UzVc3U
+- English Unpacked, "Investing Explained: Definition, Examples, and How It Works", https://youtu.be/dQERT7Xx4-M
+- ENKI , "The 15 jumps | ep 4 : candy world  #story #animation #storytime #inthistown", https://youtu.be/Q0uaA4C0KI4
+- Everyday Answers, "Why Do Onions Make You Cry? The Surprising Science Explained!", https://youtu.be/9Slq4NoNclQ
+- Financial Potion Video Marketing for Businesses, "Why Podcast Shorts Are Essential for Growing Your Audience | Shorts Drive Discovery", https://youtu.be/QpHIovLM_-w
+- Florida SEO Hub, "How Can I Build My Business Reputation and Still Make Google Happy", https://youtu.be/BYR2bAHfjBQ
+- Food and Agriculture Organization of the United Nations, "Water Productivity Enhancement: Minya Farmer Field School", https://youtu.be/c6a-pG1frDk
+- From Dr. Jon's Desk, "What If the Sun Suddenly Disappeared? #WhatIf #ScienceExplained #SpaceMysteries #SunDisappearance", https://youtu.be/kBik-CALBus
+- FunKe Science, "🥚 Egg in a Bottle Experiment | Air Pressure Explained | FunKe Science", https://youtu.be/14WTou_yO6o
+- G2 Esports, "shox's motivational speech", https://youtu.be/SaYB-qyN1ys
+- Gear-Report.com, "Otis Technology Ear Shield Hearing Protection Review - Gear-Report.com", https://youtu.be/cfNu0bc8UCI
+- Generations Unveiled, "AI Kinda Sucks #ai #podcast #shorts", https://youtu.be/DXzC9Fx_m6c
+- gingjill24, "Digital Storytelling Volcano Video", https://youtu.be/fyhjxzYRPf0
+- Hacks & Tips, "Boost Your Productivity with These Surprising Hacks", https://youtu.be/E7P6HsNYgZ4
+- Hoonuit, "Atomic Learning Spotlight: Video Storytelling in the Classroom", https://youtu.be/WUZpDaqiX00
+- Incito Wealth, "Investing For Lawyers 103 - Wrap Funds & Master Trusts Explained | Incito Wealth", https://youtu.be/a_S5FWb7Z3Y
+- InspireCreateCollectables, "Build a Business In 2025", https://youtu.be/J-TqVXZJWWM
+- INSTANT HIGHLIGHTS, "Jaylon Smith After Game Winner Interview", https://youtu.be/P7frQ7QX-B4
+- Isolate Media, "HIGHROLLER MINI Documentary  - Isolate Media", https://youtu.be/BHpN5onndKs
+- ITU, "ITU Network of Women Interviews | Megan Smith, Entrepreneur and Engineer", https://youtu.be/AubnJTn4QRc
+- Javelin Content, "Content Classroom Newsletter - Podcast Editing | #VideoMarketing #VideoContent", https://youtu.be/LTtMowgjNc0
+- Jefferson maizi, "Zerotech Dobby ~ Tri-blade experiment ~ Tech Podcast ~ Engineering chat", https://youtu.be/SFu6O7JbkG4
+- John Crestani, "How to make money online I Built My Internet Business", https://youtu.be/UKfH9n6iK4Y
+- John Doyle, "The One Exception To The Abortion Argument", https://youtu.be/bu4AvN1_3gA
+- John Doyle, "Why Gen Z Is Turning to Socialism", https://youtu.be/1NLDfKe17Vk
+- Jordan Dalgardno, "CSU Police Department Mini Documentary", https://youtu.be/SFypDKTu_l0
+- Julie Weishaar, "Visual Storytelling: Revolutionizing Marketing with AI", https://youtu.be/XVNybeZZnY8
+- Julie Weishaar, "What is Visual Storytelling?", https://youtu.be/e-kYYJ5caiE
+- Kamran Sharif Life Coach, "Khud Ko Badalny Ki Zumedari Khud Lo By Kamran Sharif | Motivational Speech", https://youtu.be/6AeNT4Df7r0
+- KC Sounds, "10X YOUR PRODUCTIVITY: 3 Tips To Be More Productive", https://youtu.be/9xIeOu3-Q6w
+- Kenzen Karate, "The Martial Athlete: a sport karate short documentary", https://youtu.be/GCZSZN4Yv9Y
+- Libby’s tech talk , "Xbox vs. PS5: A tech review showdown! #contentcreator #shorts #techshorts #techreview #xbox #ps5", https://youtu.be/_ZHq2rqlp0A
+- Light Watkins, "The Secret to Reclaiming Your Presence | High Energy Keynote Speaker | Light Watkins Speaking Sample", https://youtu.be/3o54ntzeJyU
+- Lucy's Old Channel, ""It Costs Nothing To Be Nice" - Mini Documentary", https://youtu.be/ehTWjEBkpWM
+- Mandatory Mo, "Somehow they always find out😭💔 #animation #storytime #funny #relatable", https://youtu.be/hrLM-72DB4A
+- Manuel Sanchez, "Boost Your Productivity | Tips For Working From Home In The Coronavirus Pandemic", https://youtu.be/TFUrpFdznpo
+- Mathias Muther, "The story of TRIWING YACHTING | Mathias Muther (Founder & CEO)", https://youtu.be/g4N4R4l6ujQ
+- MikeTheGolfHack, "Scottie Scheffler Breaks Silence On Bryson", https://youtu.be/VKWgZ1Syb7g
+- MikeTheGolfHack, "Scottie Scheffler’s Hilarious Ryan Fox Callout", https://youtu.be/GmREgtL9fuM
+- MrLegend, "Jalen Ramsey's ICONIC Postgame Interview "You Tell Me?"", https://youtu.be/39rgrAV1cwo
+- nabil07, "WTF DO I DO!!!?! A Second Chance. (Mini Documentary)", https://youtu.be/S2cJ4A4NDWI
+- Neal Brennan, "Matthew McConaughey on Fatherhood & Balancing Work-Life | Blocks Podcast w/ Neal Brennan", https://youtu.be/LGJosxKroME
+- Networking Cincinnati, "Motion Capture Studio: Tech for Cincinnati Visionaries | JYS on MAPS Podcast", https://youtu.be/_lyjKxvKfIA
+- NextLevelMusic , "ZEALOT 120W Bluetooth Speaker  Bluetooth 5.3 Technology REVIEW RECOMMENDATION #portablespeaker", https://youtu.be/8ECgoNqtp2M
+- Norika Satoru (CH), "In This World, Cats Can Talk... But Don't Ask Why 💀 #foryou #fyp", https://youtu.be/2F8wGAfZYms
+- NumisCollect, "Alexander Fleming Niue 2 Dollars Science Explained 1oz pure coin series", https://youtu.be/SijI_Oh6kgg
+- Obi, "The Boy Who Wasn't Allowed to Borrow Books", https://youtu.be/HjfC6X-3EZ8
+- Obi, "The Lake Nobody Fell Through for 30 Years", https://youtu.be/SSmTMcp8YSg
+- Obi, "The Thief Nobody Called the Police On", https://youtu.be/GVVA0J_KaRA
+- One Leg Up with Pauline Victoria, "How to Turn Manifestation Into Reality", https://youtu.be/gRafnM0WNYs
+- Own Your Mastery by Dr. Andre Pinesett, "MCAT Prep Tips & Pre-Med Productivity Secrets from Dr. Andre Pinesett", https://youtu.be/fPEDrMOn2jA
+- Patrick Tomasso, "The Oldest Rookie | Short documentary shot with the Lumix GH5", https://youtu.be/JYGvjb_IGx0
+- Physify , "Physics Girl Roasts Gravity | Funniest Science Explained", https://youtu.be/fESDmPOq-DE
+- Plaquemine High, "PHS Track Mini-documentary", https://youtu.be/NkFv6MiQN9c
+- Povestirium, "Sunt nesimțită dacă nu vreau să ne recăsătorim? #storytime  #reddit #storytime", https://youtu.be/1h2GsRg8Zug
+- Prime Pitch Podcast Network - Host by Eric Rush  , "Family Dysfunction to Fitness_ Discovering Miracles & Resilience! | Pam Barragan", https://youtu.be/c28AyUXsHZ4
+- Private Property, "Daily Highlights |  EPISODE 345: TOP 10 QUESTIONS TO ASK YOUR REAL ESTATE AGENT", https://youtu.be/I9aB038Sxsg
+- Private Property, "PREVIEW | Property Technology Tips | Private Property Podcast", https://youtu.be/k1ZvUqJaRhE
+- Private Property, "The Private Property Podcast's Weekly Highlights | 24 July", https://youtu.be/izh-_pAfl5Y
+- Private Property, "The Private Property Podcast's Weekly Highlights | 28 August", https://youtu.be/9let7HDGZpI
+- Private Property, "Weekly Highlights Private Property Podcast | 19 September", https://youtu.be/ErFZV6O1QwE
+- Punch Kick Choke Chat, "Understanding Tantrums vs. Meltdowns: Brain Science Explained | Melody Johnson", https://youtu.be/YQISqdqdpKc
+- Purdue University, "Discover a day in the life at Purdue", https://youtu.be/6Zy1dB9xgNU
+- Purpose Brand, "IntraLink Global Event Marketing: SXSW 2013 Mini Documentary", https://youtu.be/Bv-YM5OA6Gg
+- Review with Metul, "AI PodVids Honest Review – Best AI Tool to Turn Podcasts Into Shorts?", https://youtu.be/SRM8DxREFgQ
+- Rinqu Review | My Honest Reviews, "AI Podcast Empire Review - Start a Profitable Podcast Agency with AI in Minutes! 2025", https://youtu.be/QOQ5hS1ks7o
+- SafeWork NSW, "A Day in the Life of a Health and Safety Representative", https://youtu.be/a2tgvsCtKuA
+- San Joaquin Delta College Digital Media, "RTV 23: Mini Documentary Zavien Bailey", https://youtu.be/5jGHBzbb_FY
+- Science Explained, "Genes, DNA and Chromosomes explained", https://youtu.be/hywRdDVR76A
+- SellerApp, "Amazon DSP’s BIG Black Friday Opportunity? Podcast Ads Just Got Interesting!", https://youtu.be/V_tVj8XKSAU
+- Simplify and Succeed, "Hawthorne Effect Explained: The Psychology Experiment That Changes Behavior", https://youtu.be/RQI7kY2NGVs
+- Simplify and Succeed, "What is a SCARCITY MINDSET? | Signs of Scarcity Mindset Explained", https://youtu.be/HpAlTceNXTE
+- Sports Chasers , "⭐ 8 Years Later, Our Sports Podcast Hit #1 and This Is Who Got Us There", https://youtu.be/kPeB3t8peIs
+- Stefan Hyttfors, "Virtual Keynote Speaker Stefan Hyttfors Promo", https://youtu.be/-7wkWmo0YR4
+- Sustainable Human, "Video Storytelling Makes Your Idea Come Alive", https://youtu.be/SonmMJBUwG4
+- T1GlistenerElf, "Every Video Essay on YouTube Ever", https://youtu.be/L3LzUUDBT4E
+- TECH BLOG INFO, "Tech Reviews By Channel Review", https://youtu.be/TM-4zde70tA
+- Tech Review, "Apple iPhone XI (11), Price, Full Specifications and Features Tech Review", https://youtu.be/f4usM_c-2bc
+- Techquilla, "Tech Review | Apple iPad mini", https://youtu.be/JEoJ064VEMo
+- Techquilla, "Tech Review | Samsung Galaxy S10+", https://youtu.be/7qw_QjjGeuM
+- Telugu Tech AI, "How to Create a Talking AI Podcast Girl for Free | Step-by-Step Tutorial", https://youtu.be/7IlJMjwmaZo
+- Tennessee Titans, "Do What We Do as an Offense | Anthony Firkser Player Interview", https://youtu.be/IzlRr4H-hXc
+- The Australia Institute, "Josh Bornstein talks corporate power on Prosperity Shared podcast", https://youtu.be/Hi0R0YwBcSY
+- The Bahnsen Group, "David L. Bahnsen on CNBC Power Lunch - Overlooked Opportunities Beyond Tech and AI", https://youtu.be/PgH-MTXflsg
+- The Center for Election Science, "Aaron Hamlin on The Engineer of Finance Podcast", https://youtu.be/-bDfOxkA_cY
+- The Virtual Linguistics and Literature Campus, "MOR121 - Unit Advice (Productivity and the Lexicon)", https://youtu.be/8LA_7uxiPQg
+- THHeadline, "[HIGHLIGHT] THHeadline X  NOUR The Series | Exclusive Interview", https://youtu.be/X2YkgTXNIwg
+- TNM Product Reviews, "Tech Review | Anker SD/Micro SD Card Reader USB 3.0", https://youtu.be/NQ24bbvJAR8
+- Toby Salgado, "Real Estate Coaching---Podcast", https://youtu.be/RmGABVaKsPo
+- Treat Your Geek, "AI Bites Back! - The TYG Podcast #18 Highlight", https://youtu.be/_oLMwTsuCnA
+- Trey Evans, "BET ON ME! - (Motivational Speech) The Best Bet You Can Ever Make  - Featuring  TREY EVANS", https://youtu.be/_28NyOTT744
+- UC Berkeley, "Psychedelic Science explained by Berkeley neuroscientist | 101 in 101", https://youtu.be/bnq0Tvx4f1k
+- UnoDeuce Multimedia, "UnoDeuce VIDEO: UnoDeuce 2021 Storytelling Reel", https://youtu.be/S5sCWl8mgMk
+- Venveo, "Subscribe to the Smarter Building Materials Marketing Podcast", https://youtu.be/C2YtYfYBubU
+- VMA Media, "Video is a Powerful Storytelling Medium - Kayla O'Leary, Mindshare", https://youtu.be/Hb_KLkum-MI
+- Whylo Stick, "Why Can't You Tickle Yourself? The Science Explained", https://youtu.be/RlXMaorrT-0
+- World Economic Forum, "Alibaba Founder Jack Ma: 'Harvard Rejected Me 10 Times'", https://youtu.be/6SuFGpYQt0E
+- World Scouting, "A message from our founder, Robert Baden-Powell to the young people | Scouting Heritage", https://youtu.be/CeW4dkgEcOc
+- World Scouting, "Meet Baden-Powell, Chief Scout of the world", https://youtu.be/FW4OymlM8sM
+- YesICan, "Motivational Speech by Denzel Washington. Must watch in 2018.", https://youtu.be/GgtlhZdc8mw
+- YoLo Science, "What Happens When You Drink Too Much Water [Science Explained]", https://youtu.be/k9JpJuracwo
+- 𝐏𝐑𝐈𝐌𝐄ᴛʜɪᴄ, "Money Explained Simply  Welcome to Primethic", https://youtu.be/RQhIsqTXJAg
+
+## Longs (41)
+
+- A Taste of Sculpterra, "Wine Chemistry Explained: The Science Behind Great Wine | Taste of Sculpterra Ep. 22", https://youtu.be/Akjw6Ubh6I4
+- All tiktoksy , "The Dark Side of Au Pair Life Nobody Talks About:Storytime ", https://youtu.be/wUne4cvU7t0
+- Andy Elliott, "Andy Elliott's Speech That Left 5000 People Stunned", https://youtu.be/oJ4hSJ7q_No
+- Anhanguera, "Podcast Fala Tech, Tecnologia", https://youtu.be/AJeBNHr5rS8
+- Anything Goes With James English, "The Corrupt Cop Working With Gangster BF Gets 4 Years in Prison. Choni Kenny Tells Her Story", https://youtu.be/7cyxO37X6wo
+- AutoCAD, "WEBINAR: 30 Productivity Tips and Tricks | AutoCAD", https://youtu.be/Y7reYjDqYMQ
+- BizTalk360, "Keynote Speech", https://youtu.be/PnROdxJwkK0
+- Charles Duffy, "Faces and Heels: A Real Look at Independent Wrestling (2004) FULL DOCUMENTARY", https://youtu.be/dNIyT4R7hcU
+- ChrisMonroeSTL, "WOKE Real Estate Podcast - She made $5,200 bucks by closing her first wholesale deal!", https://youtu.be/7UjqnM4uPQs
+- Christian Buckley, "What is Workplace Productivity? (#CollabTalk Podcast Ep.149)", https://youtu.be/0M3gJ6ECzv4
+- Coptic Orthodox Answers, "She Went Through Hell. Yet She Still Calls God good!", https://youtu.be/KQvLlsUSrHs
+- CultRepo , "KDE: The Documentary — The Story of Free Software Underdogs", https://youtu.be/1Vyzla9mx4g
+- Daniel Roytas, "The Humanley Podcast Episode 11 - Interview with Jason Christoff", https://youtu.be/BHeamt5V0Tw
+- Daniel Roytas, "The Humanley Podcast Episode 13 - Interview with Dr. Christiane Northrup", https://youtu.be/B6hgZySL5AE
+- Edraak Media, "بودكاست بس مباشر | أسرار صالات الجيم وكمال الأجسام مع جانتي", https://youtu.be/ANKanzmlQqQ
+- Engineer Your Life, "How I Became Successful Without Ever Going To School - Sfiso Ndlovu", https://youtu.be/KxIpodtghuU
+- Engineer Your Life, "I've Compromised A Lot For Love - Esethu Seku", https://youtu.be/2kuBIUS_H6g
+- EvoGK, "The Standards That Built Manchester United Winners | #Goalkeeping #Mindset #ElitePerformance", https://youtu.be/O6oKT10ZPu8
+- Funds and Founders, "The Brutal Reality of Being a Solo Woman Founder ft. Daniella Rosa | Funds and Founders", https://youtu.be/WTW9wIPBmtY
+- Gab Art and Film, "The Evolution Of Harley Quinn (And Why I’ll Always Love Her)", https://youtu.be/Cdr_vFz1f-o
+- Gerd Leonhard, "Keynote at Masterclass: digital challenges for creators and culture, Futurist Keynote Speaker Gerd", https://youtu.be/GT3HavhDNpU
+- Jade Godbolt, "Pain is Grace | #TheGodboltLife Podcast S1 EP 4", https://youtu.be/IyrOw4WnzAM
+- Janell Nicole’s Life, "STORYTIME: meeting a “celebrity” gone wrong! What did I walk into?! 😒", https://youtu.be/OxaxJpjn0Bw
+- LeDuc Leadership & Media Group, "Startup Struggles to Global Growth – Mehmet Gonullu on The Leader’s Mindset Podcast", https://youtu.be/0Z__ETO3cXo
+- LetsUpp Marathi, "Manoj Jarange Full Interview | शिंदे, बावनकुळे अन् फडणवीसांना ओपन चॅलेंज, धडाकेबाज मनोज जरांगे...", https://youtu.be/NceazFdXjbg
+- MenuAM_USA, "No Risk, No Champagne - Menu AM Podcast Ep #1 ft. Le Chansona", https://youtu.be/owc_ynm4tz8
+- Mike Herrera, "#366 William Ryan Key on the Mike Herrera Podcast - Full Episode", https://youtu.be/KV2R09aIL1A
+- MILLION DOLLAZ WORTH OF GAME, "MIKE EPPS: MILLION DOLLAZ WORTH OF GAME EPISODE 352", https://youtu.be/7--fUjzAAuo
+- MILLION DOLLAZ WORTH OF GAME, "RIO DA YUNG OG: MILLION DOLLAZ WORTH OF GAME EPISODE 307", https://youtu.be/TEGsNKAxgKc
+- Mind Pump Show, "Full Body vs Split, Low Reps vs High Reps and Every Other Fitness Debate Settled | Mind Pump 2973", https://youtu.be/CxzYyzEk5ck
+- One More Time, "From 0 to Millions: Nic D’s Blueprint for Indie Artists #241", https://youtu.be/JxPd_18qSSk
+- Ratat, "A Horror Game About VTubers", https://youtu.be/6gexiZpdf2s
+- San Francisco Public Library, "How I Built My Refillery Business with Karen Chaw from The Daisy Refillery", https://youtu.be/TO7faCy9dnA
+- School of Calisthenics, "Podcast 201 // Your body can heal itself with Osteopath Cole Clayton [School of Calisthenics]", https://youtu.be/Fl1_rBLe_2o
+- School of Future Media, "Day 1 Opening Keynote Speech: "Law Reform Now: Free Speech, Reputation and Media Intrusion"", https://youtu.be/hsx7-UjRXqU
+- Sonia Shenoy, "What They Don’t Tell You About Stock Market Volatility | Vishal Khandelwal on Sonia Shenoy Podcast", https://youtu.be/5TMSr1hferY
+- Sonia Shenoy, "Worst Is Over For India? | Samir Arora, Founder Of Helios Capital On Sonia Shenoy Podcast", https://youtu.be/W0z8Y0-Ivgg
+- Synergetics, "Maximize Efficiency with Microsoft Copilot Chat | Productivity Tips & Tricks", https://youtu.be/ktQG-rc3G5s
+- The Lavendaire Lifestyle, "Optimizing Your Productivity: The Power of $10K Work with Khe Hy | The Lavendaire Lifestyle", https://youtu.be/Dh4RnBbZzVM
+- The Mindset Mentor Podcast, "Gregg Braden - The SECRET To Achieving ANYTHING YOU WANT In Life! | Rob Dial", https://youtu.be/G9-wKQ_TF9Q
+- When Shift Happens, "I Built a Network That Paid Out $500 Million | Stacks Co-Founder | Drops E49", https://youtu.be/DoYPyaJO5iw

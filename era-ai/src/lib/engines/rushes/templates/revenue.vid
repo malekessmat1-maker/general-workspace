@@ -1,0 +1,111 @@
+import { AbsoluteFill, View, Text, Svg, Line, useStage, Words, fitSize, items, nums, Spark, countAt, formatNum, pop, ease, drift } from 'rushes';
+
+// Growth told by its milestones: the total climbs while the line draws, and a flag goes up at each
+// milestone the line passes.
+const RUN0 = 10;
+const RUN = 84;
+
+export const meta = (p: typeof props) => {
+  const m = items(p.milestones).slice(0, 3).length;
+  return {
+    title: 'Revenue Growth', width: 1080, height: 1920, fps: 30, durationInFrames: RUN0 + RUN + 60, poster: RUN0 + RUN + 30,
+    sound: [[6, 'whoosh|swish', 3], ...Array.from({ length: m }, (_, i) => [Math.round(RUN0 + (RUN * (i + 1)) / (m + 1)), 'pop-in|blip|notify', 4]), [RUN0 + RUN + 2, 'cash|ka-ching|coin', 7]],
+  };
+};
+
+export const props = {
+  label: 'Revenue this year',
+  prefix: '$',
+  value: 1240000,
+  short: true,
+  points: [2, 3, 3.5, 5, 7, 8, 11, 14, 19, 24],
+  milestones: ['First paying customer', 'Break-even', 'First hire'],
+  background: '#F5F7F2',
+  ink: '#13201A',
+  accent: '#1E7F4F',
+  area: '#D3EADC',
+  flag: '#13201A',
+  flagInk: '#F5F7F2',
+};
+
+export const palettes = [
+  { background: '#F5F7F2', ink: '#13201A', accent: '#1E7F4F', area: '#D3EADC', flag: '#13201A', flagInk: '#F5F7F2' },
+  { background: '#0C0F1A', ink: '#EEF1FF', accent: '#7C9CFF', area: '#1A2142', flag: '#EEF1FF', flagInk: '#0C0F1A' },
+  { background: '#FFF8EC', ink: '#2A1A05', accent: '#C2410C', area: '#F8DFC2', flag: '#2A1A05', flagInk: '#FFF8EC' },
+  { background: '#F2F0FA', ink: '#1C1533', accent: '#6D28D9', area: '#E0D8F7', flag: '#6D28D9', flagInk: '#FFFFFF' },
+];
+
+// 1240000 -> "1.24M"
+function shortNum(v: number) {
+  const a = Math.abs(v);
+  const [d, s] = a >= 1e9 ? [1e9, 'B'] : a >= 1e6 ? [1e6, 'M'] : a >= 1e4 ? [1e3, 'k'] : [1, ''];
+  if (d === 1) return formatNum(v, 0);
+  const x = v / d;
+  return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(/\.?0+$/, '') + s;
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const pts = nums(p.points);
+  const flags = items(p.milestones).slice(0, 3);
+  const value = Number(p.value) || 0;
+  const v = countAt(f, value, { from: 0, start: RUN0, dur: RUN, easing: 'quart' });
+  const shown = p.prefix + (p.short ? shortNum(v) : formatNum(v, 0));
+  const prog = ease(f, RUN0, RUN0 + RUN, 'linear');
+  const land = pop(f, RUN0 + RUN, 'punch');
+  const lift = S.vary('lift', [0.18, 0.26, 0.12])!;
+  const numW = wide ? box.w * 0.4 : box.w;
+  const numFs = fitSize(p.prefix + (p.short ? shortNum(value) : formatNum(value, 0)), numW, portrait ? u * 22 : wide ? u * 17 : u * 15, 1, { font: 'Outfit', weight: 800 });
+  const cw = wide ? box.w * 0.56 : box.w;
+  const ch = portrait ? box.h * 0.44 : wide ? box.h * 0.78 : box.h * 0.48;
+  // Where the line is at a share of the way across, so a flag can stand on it.
+  const lo = Math.min(...pts), hi = Math.max(...pts);
+  const yAt = (x: number) => {
+    const k = x * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(k));
+    const val = pts[i] + (pts[i + 1] - pts[i]) * (k - i);
+    return (1 - (val - lo) / Math.max(1e-6, hi - lo)) * (ch - u * 4) + u * 2;
+  };
+  const tagFs = fitSize(flags.slice().sort((a, b) => b.length - a.length)[0] || '', cw * 0.3, portrait ? u * 3.6 : u * 3.2, 2, { font: 'DM Sans', weight: 700 });
+  const number = (
+    <View style={{ gap: u, alignItems: wide ? 'flex-start' : 'center' }}>
+      <Words text={p.label} size={portrait ? u * 5.4 : u * 4.4} font="DM Sans" weight={700} color={p.ink} fx="fade" start={-10} stagger={2} align={wide ? 'left' : 'center'} />
+      <Text style={{ fontFamily: 'Outfit', fontWeight: 800, fontSize: numFs, lineHeight: 1.05, color: p.accent, transform: [{ scale: 1 + 0.06 * land * (1 - ease(f, RUN0 + RUN + 8, RUN0 + RUN + 20)) }] }}>{shown}</Text>
+    </View>
+  );
+  const chart = (
+    <View style={{ width: cw, height: ch }}>
+      <Spark values={pts} w={cw} h={ch} color={p.accent} width={u * 1.1} progress={prog} area={p.area} dots={p.accent} />
+      {flags.map((t, i) => {
+        const x = (i + 1) / (flags.length + 1);
+        const at = RUN0 + RUN * x;
+        const s = pop(f, at, 'bouncy');
+        const y = yAt(x);
+        const pole = ch * lift + (i % 2) * u * 9;
+        const left = x * cw;
+        const tagW = cw * 0.32;
+        const tagLeft = Math.max(0, Math.min(cw - tagW, left - tagW / 2));
+        return (
+          <View key={i} style={{ position: 'absolute', left: 0, top: 0, width: cw, height: ch, opacity: f < at ? 0 : Math.min(1, s * 1.6) }}>
+            <Svg width={cw} height={ch} viewBox={`0 0 ${cw} ${ch}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+              <Line x1={left} y1={y} x2={left} y2={y - pole * s} stroke={p.flag} strokeWidth={u * 0.4} />
+            </Svg>
+            <View style={{ position: 'absolute', left: tagLeft, width: tagW, bottom: ch - (y - pole * s - u * 1), alignItems: 'center', transform: [{ scale: 0.6 + 0.4 * s }] }}>
+              <View style={{ backgroundColor: p.flag, borderRadius: u * 1.2, paddingHorizontal: u * 1.6, paddingVertical: u * 0.9 }}>
+                <Text style={{ fontFamily: 'DM Sans', fontWeight: 700, fontSize: tagFs, color: p.flagInk, textAlign: 'center' }}>{t}</Text>
+              </View>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, flexDirection: wide ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between', transform: [{ translateY: drift(f, 0.08, u * 0.3) }] }}>
+        {number}
+        {chart}
+      </View>
+    </AbsoluteFill>
+  );
+}

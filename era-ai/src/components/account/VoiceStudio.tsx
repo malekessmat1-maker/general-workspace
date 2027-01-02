@@ -7,7 +7,7 @@ import { speechTenths } from "@/lib/epoch/pricing";
 import { creditsLabel } from "@/lib/claude/credits";
 
 type Voice = { id: number; voice_name: string; language: string; status: string; verified: boolean; reason?: string | null; created_at: string; revoked_at?: string | null };
-type Job = { id: string; kind: string; status: string; progress: number | null; error: string | null; hasResult: boolean; playable?: boolean; verified?: boolean; credits: number; refunded: boolean };
+type Job = { id: string; kind: string; status: string; progress: number | null; error: string | null; resumed?: boolean; hasResult: boolean; playable?: boolean; verified?: boolean; credits: number; refunded: boolean };
 type Language = { code: string; name: string; voice_clone?: boolean };
 type Script = { voiceName: string; language: string; script: string; challenge: string; tips: string | null };
 
@@ -368,7 +368,7 @@ export function JobLine({ job, label }: { job: Job; label: string }) {
   const pct = Math.round((job.progress ?? 0) * 100);
   return (
     <p role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted">
-      <Loader2 className="size-4 animate-spin" aria-hidden /> {job.status === "preparing" ? `Preparing ${label.toLowerCase()}…` : `${label} in progress${pct ? ` — ${pct}%` : "…"}`}
+      <Loader2 className="size-4 animate-spin" aria-hidden /> {job.status === "preparing" ? `Preparing ${label.toLowerCase()}…` : job.resumed ? "Resuming…" : `${label} in progress${pct ? ` — ${pct}%` : "…"}`}
     </p>
   );
 }

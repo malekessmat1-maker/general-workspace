@@ -1,0 +1,80 @@
+import { AbsoluteFill, View, Text, Svg, Rect, random, useStage, Words, Scanlines, fitSize, pop, ease, drift } from 'rushes';
+
+// A calm, ordinary opening breaks up in a burst of interference, and the real message cuts through.
+const BREAK = 36;
+export const meta = {
+  title: 'Glitch Interrupt', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 104,
+  sound: [[2, 'ui-on|blip', 3], [BREAK, 'glitch|glitch-zap|static', 7], [BREAK + 18, 'power-down|warp'], [BREAK + 40, 'data|beep', 4]],
+};
+
+export const props = {
+  calm: 'Here is a normal video about being productive',
+  interrupt: 'Stop. This is the part that matters.',
+  sub: 'Stay to the end',
+  background: '#0A0A0B',
+  calmPanel: '#1A1B1F',
+  ink: '#EDEDED',
+  hot: '#00F0FF',
+  hot2: '#FF0050',
+};
+
+export const palettes = [
+  { background: '#0A0A0B', calmPanel: '#1A1B1F', ink: '#EDEDED', hot: '#00F0FF', hot2: '#FF0050' },
+  { background: '#06110A', calmPanel: '#13221A', ink: '#E8FFE9', hot: '#39FF14', hot2: '#FF00E5' },
+  { background: '#0D0820', calmPanel: '#1D1638', ink: '#F2EEFF', hot: '#FFE600', hot2: '#00A3FF' },
+];
+
+// Blocks of colour and a sideways jump for a few frames at a time.
+function Burst({ at, len, p }: { at: number; len: number; p: typeof props }) {
+  const { f, W, H } = useStage();
+  const t = f - at;
+  if (t < 0 || t >= len) return null;
+  const k = Math.floor(t / 2);
+  return (
+    <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+      {Array.from({ length: 9 }, (_, i) => {
+        const r = (s: string) => random(`gb${at}${k}${i}${s}`);
+        return <Rect key={i} x={r('x') * W * 0.8} y={r('y') * H} width={W * (0.15 + r('w') * 0.6)} height={H * (0.008 + r('h') * 0.03)} fill={i % 3 === 0 ? p.hot : i % 3 === 1 ? p.hot2 : p.ink} opacity={0.55} />;
+      })}
+    </Svg>
+  );
+}
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, H, portrait } = S;
+  const broken = f >= BREAK + 8;
+  const jit = (f >= BREAK && f < BREAK + 14) || (f >= BREAK + 62 && f < BREAK + 68) ? (random('jx' + Math.floor(f / 2)) - 0.5) * u * 6 : 0;
+  const csize = fitSize(p.calm, box.w - u * 10, portrait ? u * 7 : u * 5.6, 4, { font: 'DM Sans', weight: 500 });
+  const isize = fitSize(p.interrupt, box.w, portrait ? u * 12 : u * 9, 4, { font: 'JetBrains Mono', weight: 800, upper: true });
+  const ghost = broken ? Math.max(0, 1 - (f - BREAK - 8) / 50) : 0;
+  const style = S.vary('look', ['split', 'split', 'mono'])!;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {broken ? <Scanlines opacity={0.22} gap={H / 240} roll /> : null}
+      <Burst at={BREAK} len={14} p={p} />
+      {!broken ? (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', transform: [{ translateX: jit }] }}>
+          <View style={{ backgroundColor: p.calmPanel, borderRadius: u * 3, padding: u * 5, opacity: Math.min(1, pop(f, -10, 'soft') * 1.5), transform: [{ scale: 1 + drift(f, 0.1, 0.01) }] }}>
+            <Words text={p.calm} size={csize} font="DM Sans" weight={500} color={p.ink} fx="fade" start={-8} stagger={2} lh={1.25} />
+            <View style={{ marginTop: u * 4, height: u * 0.8, borderRadius: u, backgroundColor: p.ink, opacity: 0.15 }}>
+              <View style={{ width: `${Math.min(100, (f / BREAK) * 40)}%`, height: u * 0.8, borderRadius: u, backgroundColor: p.ink, opacity: 0.8 }} />
+            </View>
+          </View>
+        </View>
+      ) : (
+        <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, justifyContent: 'center', gap: u * 4, transform: [{ translateX: jit }] }}>
+          <View>
+            {style === 'split' ? <Text style={{ position: 'absolute', left: u * 1.2 * ghost + u * 0.4, top: 0, fontFamily: 'JetBrains Mono', fontWeight: 800, fontSize: isize, lineHeight: 1.1, color: p.hot2, textTransform: 'uppercase', opacity: 0.3 }}>{p.interrupt}</Text> : null}
+            {style === 'split' ? <Text style={{ position: 'absolute', left: -u * 1.2 * ghost - u * 0.4, top: 0, fontFamily: 'JetBrains Mono', fontWeight: 800, fontSize: isize, lineHeight: 1.1, color: p.hot, textTransform: 'uppercase', opacity: 0.3 }}>{p.interrupt}</Text> : null}
+            <Text style={{ fontFamily: 'JetBrains Mono', fontWeight: 800, fontSize: isize, lineHeight: 1.1, color: p.ink, textTransform: 'uppercase' }}>{p.interrupt}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 2 }}>
+            <View style={{ width: u * 3, height: u * 3, backgroundColor: p.hot2, opacity: Math.floor(f / 12) % 2 ? 1 : 0.4 }} />
+            <Words text={p.sub} size={u * 4.6} font="JetBrains Mono" weight={600} upper color={p.hot} fx="type" start={BREAK + 40} stagger={3} />
+          </View>
+        </View>
+      )}
+    </AbsoluteFill>
+  );
+}

@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "ink" | "outline" | "ghost";
+type Variant = "primary" | "ink" | "outline" | "ghost" | "danger";
 type Size = "md" | "lg";
 
 /** Sizes meet the 44px touch target; focus uses the global ring; feedback is 150–220ms (see DESIGN_SYSTEM.md). */
@@ -15,6 +15,7 @@ const variants: Record<Variant, string> = {
   ink: "bg-ink text-bg hover:bg-ink-2",
   outline: "border border-line-strong text-ink hover:border-ink hover:bg-surface",
   ghost: "text-ink hover:bg-surface",
+  danger: "border border-danger text-danger hover:bg-surface", // cannot be taken back
 };
 
 const sizes: Record<Size, string> = {

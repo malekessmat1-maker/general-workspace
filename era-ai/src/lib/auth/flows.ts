@@ -103,7 +103,12 @@ export type ConvexCaller = {
   action(ref: any, args: any): Promise<unknown>;
 };
 
-export function convexAuthFlows(actions: ConvexAuthActions | undefined, client: ConvexCaller | undefined): AuthClient {
+export function convexAuthFlows(
+  actions: ConvexAuthActions | undefined,
+  client: ConvexCaller | undefined,
+  /** Throws for a password that may not be used (a known breach); sign-up and reset are checked on the /api/auth proxy. */
+  checkNewPassword?: (password: string) => Promise<void>,
+): AuthClient {
   const need = () => {
     if (!actions || !client) throw new Error("Accounts aren't connected in this environment yet.");
     return { actions, client };
@@ -145,7 +150,9 @@ export function convexAuthFlows(actions: ConvexAuthActions | undefined, client: 
       if (!r.signingIn) throw new Error("InvalidCode");
     },
     async updatePassword(password) {
-      await need().client.action(ACCOUNT_FUNCTIONS.changePassword, { password });
+      const { client } = need();
+      await checkNewPassword?.(password);
+      await client.action(ACCOUNT_FUNCTIONS.changePassword, { password });
     },
     async signOutEverywhere() {
       const { actions, client } = need();
@@ -171,6 +178,7 @@ export function friendlyAuthError(message: string): string {
   if (/rate limit|TooManyAttempts|TooManyFailedAttempts/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
   if (/InvalidCode/.test(message)) return "That code is wrong or has expired. Check the latest email, or send a new code.";
   if (/WeakPassword/.test(message)) return "Use at least 8 characters for your password.";
+  if (/PwnedPassword/.test(message)) return "That password has shown up in a data breach, so it isn’t safe. Please choose a different one.";
   if (/NotSignedIn/.test(message)) return "Log in again to change this.";
   // Convex wraps unexpected failures ("[CONVEX A(auth:signIn)] [Request ID: …] Server Error"): don't show that.
   if (/\[CONVEX |\[Request ID:|Server Error/.test(message)) return "Something went wrong. Please try again.";

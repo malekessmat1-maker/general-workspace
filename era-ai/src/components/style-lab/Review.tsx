@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import Link from "next/link";
 import { Pencil, RotateCcw } from "lucide-react";
 import { ButtonLink, Button } from "@/components/ui/Button";
 import { captionAnimations, captionPositions, captionSizes, captionStyles, formatCaptionSpeed, wordsPerLine } from "@/content/captions";
@@ -10,6 +11,11 @@ import { getMotionCategory, getMotionStyle } from "@/content/motionLibrary";
 import { type Brief, motionSelection, videoCredits } from "@/lib/brief";
 import { CREDIT_TENTHS, FREE_REVISIONS_PER_EXPORT, displayCredits } from "@/lib/claude/credits";
 import { saveBrief } from "@/hooks/useStoredBrief";
+import { useDnaLibrary } from "@/components/creators/useDnaLibrary";
+import { briefToDna } from "@/lib/brief-dna";
+
+/** The DNA this browser's Style Test result was saved as, so saving again updates the same profile. */
+const STYLE_TEST_DNA_KEY = "era.styletest.dna";
 
 const nameOf = <T extends { id: string; name: string }>(list: readonly T[], id: string) => list.find((x) => x.id === id)?.name ?? id;
 
@@ -19,6 +25,28 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
   const motionGroups = motionSelection(brief);
   const perVideo = videoCredits(brief);
   const motionStyle = getMotionStyle(brief.motion.styleId);
+  const dnaLib = useDnaLibrary();
+  const [dnaState, setDnaState] = useState<{ status: "idle" | "saving" | "done" | "error"; message?: string; where?: "account" | "device" }>({ status: "idle" });
+
+  /** The Style Test result becomes the account's DNA and the style Era uses for every edit. */
+  async function applyToEveryEdit() {
+    setDnaState({ status: "saving" });
+    try {
+      let id: string | undefined;
+      try {
+        id = localStorage.getItem(STYLE_TEST_DNA_KEY) ?? undefined;
+      } catch {}
+      const existing = id ? dnaLib.entries.find((e) => e.dna.id === id)?.dna : undefined;
+      const dna = briefToDna(brief, { id: existing ? id : undefined, name: existing?.name ?? "My Style Test" });
+      const saved = await dnaLib.save(dna); // also makes it the active DNA (on the account when signed in)
+      try {
+        localStorage.setItem(STYLE_TEST_DNA_KEY, dna.id);
+      } catch {}
+      setDnaState({ status: "done", where: saved.where });
+    } catch (err) {
+      setDnaState({ status: "error", message: (err as Error).message || "Your style couldn’t be saved." });
+    }
+  }
 
   // Reaching the review saves the brief so the uploader can attach it.
   useEffect(() => {
@@ -57,6 +85,13 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
       step: 3,
     },
     { label: "Look", value: getLook(brief.lookId)?.name ?? "Era’s choice", step: 4 },
+    {
+      label: "Logo & fonts",
+      value: brief.brand?.logoKey || brief.brand?.fontFamily || brief.brand?.bodyFont
+        ? [brief.brand?.logoKey ? "Your logo" : null, brief.brand?.fontFamily ? `${brief.brand.fontFamily} headings` : null, brief.brand?.bodyFont ? `${brief.brand.bodyFont} body` : null].filter(Boolean).join(" · ")
+        : "Era’s choice",
+      step: 6,
+    },
     {
       label: "Palette",
       value: (
@@ -121,8 +156,27 @@ export function Review({ brief, set, onEdit, onReset }: { brief: Brief; set: (b:
         <p className="mt-4 text-xs text-muted">Hybrid and full motion longer than 30 seconds cost {displayCredits(CREDIT_TENTHS.opusExport)}; everything else {displayCredits(CREDIT_TENTHS.export)}. The first {FREE_REVISIONS_PER_EXPORT} changes to a video are free, then {displayCredits(CREDIT_TENTHS.revision)} each.</p>
       </section>
 
+      <section aria-labelledby="dna-title" className="frame mt-8 border-accent/40 bg-accent/5 p-5 sm:p-6">
+        <h3 id="dna-title" className="t-label text-muted">Your DNA</h3>
+        <p className="mt-2 max-w-xl text-ink-2">
+          Save this as your DNA and Era uses this style for every edit until you change or delete it. With your DNA ready, just upload your footage: no prompt needed.
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button size="lg" onClick={() => void applyToEveryEdit()} disabled={dnaState.status === "saving"}>
+            {dnaState.status === "saving" ? "Saving…" : dnaState.status === "done" ? "Saved: update my DNA" : "Use this style for every edit"}
+          </Button>
+          {dnaState.status === "done" && (
+            <span role="status" className="text-sm text-ink-2">
+              {dnaState.where === "account" ? "Saved to your account. Era uses it for every edit until you change or delete it." : "Saved on this device. Log in to use it on every edit."}{" "}
+              <Link href="/chat" className="underline underline-offset-4">Upload footage</Link>
+            </span>
+          )}
+          {dnaState.status === "error" && <span role="alert" className="text-sm text-red-500">{dnaState.message}</span>}
+        </div>
+      </section>
+
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <ButtonLink href="/upload" size="lg" arrow>
+        <ButtonLink href="/chat" size="lg" arrow>
           Upload footage with this style
         </ButtonLink>
         <ButtonLink href="/pricing" size="lg" variant="outline">

@@ -1,0 +1,61 @@
+import { AbsoluteFill, View, Text, useStage, fitSize, plain, pop, ease } from 'rushes';
+
+// A seamless loop: a ring of letters turns once around the message in exactly the length of the video,
+// so the end runs straight back into the start.
+export const meta = {
+  title: 'Seamless Loop', width: 1080, height: 1920, fps: 30, durationInFrames: 180, poster: 90,
+  sound: [[0, 'pop-in|blip', 3], [90, 'tick|blip', 2], [168, 'whoosh|swish', 3]],
+};
+
+export const props = {
+  ring: 'watch it again',
+  center: 'Loop it.',
+  sub: 'The end is the start',
+  background: '#111827',
+  ink: '#F9FAFB',
+  ringInk: '#FCD34D',
+  dot: '#F472B6',
+};
+
+export const palettes = [
+  { background: '#111827', ink: '#F9FAFB', ringInk: '#FCD34D', dot: '#F472B6' },
+  { background: '#FAF7F0', ink: '#1C1917', ringInk: '#B45309', dot: '#0F766E' },
+  { background: '#0C1F17', ink: '#ECFDF5', ringInk: '#6EE7B7', dot: '#FBBF24' },
+  { background: '#2A0E3A', ink: '#FDF4FF', ringInk: '#F0ABFC', dot: '#67E8F9' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const dir = S.vary('dir', [1, -1])!;
+  // One full turn over the whole video: frame N lands exactly where frame 0 began.
+  const turn = (f / S.N) * 360 * dir;
+  const R = Math.min(box.w, box.h) * 0.42;
+  const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const unit = plain(p.ring).trim().toUpperCase();
+  const fs = portrait ? u * 5.4 : u * 4.6;
+  // Repeat the phrase so it wraps the circle, a dot between each time.
+  const per = (unit.length + 3) * fs * 0.62;
+  const reps = Math.max(1, Math.round((2 * Math.PI * R) / Math.max(1, per)));
+  const chars = Array.from({ length: reps }, () => unit + ' • ').join('').split('');
+  const cSize = fitSize(p.center, R * 1.3, portrait ? u * 14 : u * 11, 2, { font: 'Fraunces', weight: 800 });
+  const breathe = S.sway ? 1 + 0.03 * Math.sin((f / S.N) * Math.PI * 4) : 1;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      {chars.map((c, i) => {
+        const a = (i / chars.length) * 360 + turn;
+        const rad = (a * Math.PI) / 180;
+        const dotChar = c === '•';
+        return (
+          <View key={i} style={{ position: 'absolute', left: cx + Math.sin(rad) * R - fs * 0.5, top: cy - Math.cos(rad) * R - fs * 0.6, width: fs, height: fs * 1.2, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: a }] }}>
+            <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 700, fontSize: fs, color: dotChar ? p.dot : p.ringInk }}>{c}</Text>
+          </View>
+        );
+      })}
+      <View style={{ position: 'absolute', left: cx - R * 0.72, top: cy - R * 0.6, width: R * 1.44, height: R * 1.2, alignItems: 'center', justifyContent: 'center', gap: u * 2, transform: [{ scale: breathe }] }}>
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 800, fontSize: cSize, lineHeight: 1.02, color: p.ink, textAlign: 'center' }}>{p.center}</Text>
+        <Text style={{ fontFamily: 'Space Grotesk', fontWeight: 500, fontSize: portrait ? u * 4 : u * 3.4, color: p.ink, textAlign: 'center' }}>{p.sub}</Text>
+      </View>
+    </AbsoluteFill>
+  );
+}

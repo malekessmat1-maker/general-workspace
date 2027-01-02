@@ -15,6 +15,8 @@ Footage attached to a VIVI export is transcribed inside the job's own sandbox. N
 4. Era stores the transcript JSON on the job (`claude_jobs.transcript`). Its text form (`transcriptText()`: one line per segment, `word@start` for every word) goes into the job's input and the cached transcript block of the Claude edit prompt. Then Era makes the Claude call and stops the sandbox.
 5. Revisions reuse the stored transcript; nothing is transcribed twice.
 
+**Several main clips** (up to 20, 30 minutes in total): the script downloads each one (`media?clip=<n>`), joins their audio end to end and transcribes once; the result has each clip's span (`clips`). See [README.md](README.md#several-main-clips).
+
 **Failures** (no audio track, longer than 30 minutes, download error, sandbox can't start) fail the job with the reason and refund it. Claude is never called, so nothing is booked. A sandbox that dies without reporting leaves the job running; /admin/claude flags it as stuck after 50 minutes, and closing it there refunds it.
 
 ## Speed (measured)

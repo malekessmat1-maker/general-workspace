@@ -1,0 +1,71 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// Cards that turn over in 3D one after another: the question on the front, the answer on the back.
+const FLIP0 = 26;
+const GAP = 26;
+const TURN = 14;
+
+export const meta = (p: typeof props) => {
+  const n = items(p.fronts).slice(0, 3).length;
+  const end = FLIP0 + (n - 1) * GAP + TURN;
+  return {
+    title: '3D Card Flip', width: 1080, height: 1920, fps: 30, durationInFrames: end + 70, poster: end + 34,
+    sound: [...Array.from({ length: n }, (_, i) => [FLIP0 + i * GAP, 'flutter|swish|page-turn', 4]), [end + 6, 'sting-reveal|ding', 5]],
+  };
+};
+
+export const props = {
+  title: 'Guess before they flip',
+  fronts: ['Best length?', 'Best hook?', 'Best time to post?'],
+  backs: ['Under 30 seconds', 'A question', 'When your people are free'],
+  background: '#101828',
+  front: '#1F2A44',
+  frontInk: '#E7ECF5',
+  back: '#F7B32B',
+  backInk: '#101828',
+  ink: '#F7F8FA',
+};
+
+export const palettes = [
+  { background: '#101828', front: '#1F2A44', frontInk: '#E7ECF5', back: '#F7B32B', backInk: '#101828', ink: '#F7F8FA' },
+  { background: '#F5F0E8', front: '#E3D9C9', frontInk: '#2A2118', back: '#2A2118', backInk: '#F5F0E8', ink: '#2A2118' },
+  { background: '#1A0B1F', front: '#33163D', frontInk: '#F6E9FA', back: '#22D3EE', backInk: '#1A0B1F', ink: '#F6E9FA' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const round = S.vary('round', [3, 1.2, 5])!;
+  const { f, u, box, portrait, wide } = S;
+  const fronts = items(p.fronts).slice(0, 3), backs = items(p.backs);
+  const n = fronts.length;
+  const axis = S.vary('axis', ['y', 'x', 'y'])!;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6.2, 2, { font: 'Outfit', weight: 800 });
+  const top = box.y + titleSize * 2.6;
+  const areaH = box.y + box.h - top;
+  const g = u * 3;
+  const cw = wide ? (box.w - g * (n - 1)) / n : box.w;
+  const ch = wide ? Math.min(areaH, cw * 1.1) : (areaH - g * (n - 1)) / n;
+  const fs = (t: string) => fitSize(t, cw - u * 8, portrait ? u * 7 : u * 5.6, 3, { font: 'Outfit', weight: 700 });
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align="center" />
+      </View>
+      {fronts.map((q, i) => {
+        const at = FLIP0 + i * GAP;
+        const enter = pop(f, -8 + i * 4, 'snappy');
+        const turn = ease(f, at, at + TURN, 'inOut') * 180;
+        const showBack = turn > 90;
+        const ang = showBack ? turn - 180 : turn;
+        const x = wide ? box.x + i * (cw + g) : box.x, y = wide ? top + (areaH - ch) / 2 : top + i * (ch + g);
+        const txt = showBack ? backs[i] || '' : q;
+        return (
+          <View key={i} style={{ position: 'absolute', left: x, top: y, width: cw, height: ch, borderRadius: u * round, backgroundColor: showBack ? p.back : p.front, alignItems: 'center', justifyContent: 'center', padding: u * 4,
+            opacity: Math.min(1, enter * 1.5), tilt: axis === 'y' ? [0, ang] : [ang, 0], tiltDepth: 2.4, transform: [{ scale: (0.9 + 0.1 * enter) * (1 + 0.04 * Math.sin((turn / 180) * Math.PI)) }] }}>
+            <Text style={{ fontFamily: 'Outfit', fontWeight: 700, fontSize: fs(txt), lineHeight: 1.1, color: showBack ? p.backInk : p.frontInk, textAlign: 'center' }}>{txt}</Text>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

@@ -1,0 +1,77 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Icon, countAt, pop, ease, drift } from 'rushes';
+
+// A list whose blank lines count: the second unit may be nothing, and the third must still go with the third number.
+const slots = (v) => (Array.isArray(v) ? v : String(v == null ? '' : v).split('\n')).map((x) => String(x == null ? '' : x).trim());
+
+// Frosted glass: soft colour blobs drift behind frosted panels that float up one by one, each with a
+// number that counts up.
+export const meta = {
+  title: 'Frosted Glass', width: 1080, height: 1920, fps: 30, durationInFrames: 165, poster: 120,
+  sound: [[4, 'swell|air-rise', 3], [26, 'bubble|pop-soft', 3], [42, 'bubble|pop-soft', 3], [58, 'bubble|pop-soft', 3], [96, 'chime|shimmer-sweep', 4]],
+};
+
+export const props = {
+  title: 'Clear numbers, calm design',
+  labels: ['Time saved', 'Videos made', 'Happier clients'],
+  values: [72, 340, 98],
+  units: ['%', '', '%'],
+  icons: ['clock', 'video', 'heart'],
+  base: '#EEF0FB',
+  blobOne: '#8EA7FF',
+  blobTwo: '#FF9EC7',
+  blobThree: '#8FF0D8',
+  glass: '#FFFFFF',
+  ink: '#151A33',
+  muted: '#4A5175',
+};
+
+export const palettes = [
+  { base: '#EEF0FB', blobOne: '#8EA7FF', blobTwo: '#FF9EC7', blobThree: '#8FF0D8', glass: '#FFFFFF', ink: '#151A33', muted: '#4A5175' },
+  { base: '#0C0F1D', blobOne: '#4F46E5', blobTwo: '#DB2777', blobThree: '#0D9488', glass: '#1B2036', ink: '#F2F4FF', muted: '#B3B8D6' },
+  { base: '#FFF5EC', blobOne: '#FFB38A', blobTwo: '#FFE08A', blobThree: '#B8E0D2', glass: '#FFFFFF', ink: '#2A1A0E', muted: '#6B5747' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const spots = S.vary('blobs', [[0.2, 0.8, 0.5], [0.75, 0.25, 0.6], [0.5, 0.15, 0.85]])!;
+  const { f, fps, u, box, W, H, portrait, wide } = S;
+  const labels = items(p.labels).slice(0, 3), values = items(p.values).map(Number), units = slots(p.units), icons = items(p.icons);
+  const t = f / fps;
+  const blobs = [p.blobOne, p.blobTwo, p.blobThree];
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8 : u * 6.2, 2, { font: 'Outfit', weight: 700 });
+  const top = box.y + titleSize * 2.6;
+  const areaH = box.y + box.h - top;
+  const g = u * 3;
+  const cw = wide ? (box.w - g * 2) / 3 : box.w;
+  const ch = wide ? Math.min(areaH * 0.8, cw * 0.9) : (areaH - g * 2) / 3;
+  const numFs = portrait ? u * 12 : u * 9;
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.base }}>
+      {blobs.map((c, i) => {
+        const R = Math.max(W, H) * 0.42;
+        const x = W * spots[i] + Math.cos(t * 0.5 + i * 2) * W * 0.12 - R / 2;
+        const y = H * [0.3, 0.55, 0.85][i] + Math.sin(t * 0.4 + i) * H * 0.06 - R / 2;
+        return <View key={i} style={{ position: 'absolute', left: x, top: y, width: R, height: R, borderRadius: R / 2, backgroundColor: c, filter: `blur(${u * 8}px)`, opacity: 0.85 }} />;
+      })}
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: wide ? 'flex-start' : 'center' }}>
+        <Words text={p.title} size={titleSize} font="Outfit" weight={700} color={p.ink} fx="blur" start={-10} stagger={3} align={wide ? 'left' : 'center'} />
+      </View>
+      {labels.map((l, i) => {
+        const at = 22 + i * 16;
+        const s = pop(f, at, 'soft');
+        const v = countAt(f, values[i] || 0, { start: at, dur: 36, easing: 'expo' });
+        const x = wide ? box.x + i * (cw + g) : box.x, y = wide ? top + (areaH - ch) / 2 : top + i * (ch + g);
+        return (
+          <View key={i} style={{ position: 'absolute', left: x, top: y, width: cw, height: ch, borderRadius: u * 4, backgroundColor: p.glass + 'D9', borderWidth: u * 0.3, borderColor: p.glass, padding: u * 4, justifyContent: 'space-between',
+            opacity: f < at ? 0 : Math.min(1, s * 1.4), transform: [{ translateY: (1 - s) * u * 14 + drift(f, 0.15, u * 0.5, i) }], boxShadow: `0 ${u}px ${u * 5}px rgba(0,0,0,0.1)` }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: u * 1.6 }}>
+              <Icon name={icons[i] || 'sparkle'} size={u * 5.4} color={p.ink} weight={2.4} progress={ease(f, at + 2, at + 16)} />
+              <Text style={{ fontFamily: 'DM Sans', fontWeight: 600, fontSize: portrait ? u * 4.4 : u * 3.6, color: p.muted }}>{l}</Text>
+            </View>
+            <Text style={{ fontFamily: 'Outfit', fontWeight: 700, fontSize: numFs, lineHeight: 1, color: p.ink }}>{Math.round(v) + (units[i] || '')}</Text>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}

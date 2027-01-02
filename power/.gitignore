@@ -1,0 +1,13 @@
+node_modules
+.next
+.data
+.env
+.env.local
+next-env.d.ts
+tsconfig.tsbuildinfo
+test-results
+playwright-report
+screenshots
+.open-next
+.wrangler
+.dev.vars

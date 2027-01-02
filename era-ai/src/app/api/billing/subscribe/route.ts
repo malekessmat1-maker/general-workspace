@@ -3,6 +3,7 @@ import { z } from "zod";
 import { startPlanCheckout } from "@/lib/billing/server";
 import { jsonError, limit, readJson, sameOrigin } from "@/lib/http";
 import { currentUser } from "@/lib/supabase/server";
+import { requestOrigin } from "@/lib/site";
 
 const bodySchema = z.object({ plan: z.string().max(32) });
 
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     return jsonError(400, "Invalid request body.");
   }
   if (!body.success) return jsonError(400, "Invalid request.");
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
+  const origin = requestOrigin(req);
   const r = await startPlanCheckout({ id: user.id, email: user.email ?? null }, body.data.plan, origin);
   if (!r.ok) return jsonError(r.status, r.message, { code: r.code });
   return NextResponse.json({ url: r.url });

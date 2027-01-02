@@ -55,9 +55,25 @@ test("an Epoch timeline becomes an Era plan in source seconds", () => {
     { start: 0, end: 0.799, text: "So here's", template: "Karaoke" },
     { start: 5, end: 6.999, text: "money matters", template: "Karaoke" },
   ]);
-  assert.deepEqual(plan.overlays, [{ start: 5.2, end: 6.199, type: "graphic", detail: "'Don’t do this'" }]);
+  assert.deepEqual(plan.overlays, [{ start: 5.2, end: 6.199, type: "text", detail: "'Don’t do this'" }]);
   assert.match(plan.notes!, /Epoch's editor/);
   assert.ok(parsePlan(JSON.stringify(plan)).ok, "Era's renderer reads it");
+});
+
+test("a number's call-out and its counter are drawn once, and different texts still take turns", () => {
+  const tl = (graphics: unknown[]) => ({
+    id: "tl_1", title: "t", metadata: { created_by: "heuristic" },
+    tracks: [
+      { kind: "video", items: [{ type: "clip", timeline_start: r(0), source_in: r(0), source_out: r(10) }] },
+      { kind: "motion_graphics", items: graphics },
+    ],
+  }) as unknown as EtsTimeline;
+  const callout = (text: string, at: number, d: number) => ({ type: "motion_graphic", kind: "callout", timeline_start: r(at), duration: r(d), params: { text } });
+  const shown = (g: unknown[]) => planFromTimeline(tl(g)).overlays.map((o) => [o.detail, o.start, o.end]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("3", 2, 1.7)]), [["[primitive:stat_pop] '3'", 2, 3.999]]);
+  assert.deepEqual(shown([callout("3", 2, 1), callout("3", 2.1, 2)]), [["[primitive:stat_pop] '3'", 2, 4.099]]);
+  assert.deepEqual(shown([callout("3", 2, 2), callout("5", 3, 2)]), [["[primitive:stat_pop] '3'", 2, 3], ["[primitive:stat_pop] '5'", 3, 4.999]]);
+  assert.deepEqual(shown([callout("3", 1, 1), callout("3", 5, 1)]), [["[primitive:stat_pop] '3'", 1, 1.999], ["[primitive:stat_pop] '3'", 5, 5.999]]);
 });
 
 test("platform and mode parsing", () => {
@@ -152,7 +168,7 @@ test("on: Epoch plans with no Claude cost; when Epoch can't, Claude does", async
   const svc = createClaudeService({ store: s, client: createMockClaude(), epoch: h });
   const a = await svc.submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
   assert.ok(a.ok);
-  assert.equal(a.job.output, EPOCH_PLAN);
+  assert.deepEqual(JSON.parse(a.job.output!), { ...JSON.parse(EPOCH_PLAN), planner: "epoch" });
   assert.equal(s.finishes[0].costUsd, 0);
   assert.equal(s.finishes[0].usage.input_tokens, 0);
   assert.equal(seen.planned, 1);
@@ -162,6 +178,15 @@ test("on: Epoch plans with no Claude cost; when Epoch can't, Claude does", async
   const b = await createClaudeService({ store: s2, client: createMockClaude(), epoch: fallback.h }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
   assert.ok(b.ok && b.job.output !== EPOCH_PLAN && JSON.parse(b.job.output!).captions, "Claude's plan");
   assert.ok(s2.finishes[0].costUsd > 0);
+  // The downgrade is recorded on the plan, not hidden.
+  assert.equal(JSON.parse(b.job.output!).planner, "vivi");
+  assert.equal(JSON.parse(b.job.output!).plannerFallbackReason, "Era's editing engine returned no plan");
+
+  const s3 = store();
+  const broken: EpochHook = { ...fallback.h, plan: async () => { throw new Error("tunnel down"); } };
+  const c = await createClaudeService({ store: s3, client: createMockClaude(), epoch: broken }).submit({ userId: "u1", kind: "caption_only", type: "export", prompt: "captions", transcript: TEXT });
+  assert.ok(c.ok);
+  assert.match(JSON.parse(c.job.output!).plannerFallbackReason, /tunnel down/);
 });
 
 test("shadow: the customer gets Claude's plan and Epoch is asked afterwards; off and own-key jobs never reach Epoch", async () => {
@@ -269,4 +294,17 @@ test("planner: failures fall back to Claude and are recorded; shadow makes a rev
   await planner(exp.client, used).exported(job().id, "u1", mark);
   await planner(exp.client, used).exported(job().id, "someone-else", async () => true);
   assert.deepEqual(exp.calls, ["final"]);
+});
+
+test("planner: an Epoch plan Era's renderer can't read is never stored: the other planner takes the edit", async () => {
+  const runs = new Map<string, EpochRun>();
+  const far: EtsTimeline = { id: "tl_far", tracks: [{ kind: "video", items: [{ type: "clip", timeline_start: r(0), source_in: r(0), source_out: r(10_000_000) }] }] };
+  const bad = fakeEpoch({ edit: async () => ({ id: "tl_far", timeline: far, critique: { score: 50 }, valid: true }) });
+  assert.equal(await planner(bad.client, runs).plan(job()), null);
+  assert.equal(runs.get(job().id)!.status, "failed");
+  assert.match(runs.get(job().id)!.error!, /renderer can read/);
+  // a long title is trimmed rather than failing the plan
+  const long = fakeEpoch({ edit: async () => ({ id: "tl_9", timeline: { ...TIMELINE, title: "x".repeat(500) }, critique: { score: 80 }, valid: true }) });
+  const out = await planner(long.client).plan(job());
+  assert.equal(JSON.parse(out!).title.length, 300);
 });

@@ -1,0 +1,78 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, Icon, pop, ease, drift } from 'rushes';
+
+// A bento grid of features: the tiles spring in from different sides, then a highlight tours them one by one.
+const TOUR = 40;
+const STOP = 20;
+
+export const meta = {
+  title: 'Bento Features', width: 1080, height: 1920, fps: 30, durationInFrames: TOUR + STOP * 5 + 50, poster: TOUR + STOP * 5 + 14,
+  sound: [[2, 'pop-in|bubble-pop|pop', 4], ...[0, 1, 2, 3, 4].map((i) => [TOUR + i * STOP, 'ui-select|blip|ui-hover', 3]), [TOUR + STOP * 5 + 6, 'sparkle|shimmer-sweep|magic', 6]],
+};
+
+export const props = {
+  title: 'Everything in one place',
+  features: ['Captions that keep up', 'Cuts on the beat', 'Your brand kit', 'Music that fits', 'Export in one tap'],
+  icons: ['chat', 'music', 'pen', 'play', 'download'],
+  background: '#EDEAF6',
+  tile: '#FFFFFF',
+  hero: '#2E1F7A',
+  ink: '#1B1530',
+  heroInk: '#FFFFFF',
+  accent: '#E8553E',
+};
+
+export const palettes = [
+  { background: '#EDEAF6', tile: '#FFFFFF', hero: '#2E1F7A', ink: '#1B1530', heroInk: '#FFFFFF', accent: '#E8553E' },
+  { background: '#0E1116', tile: '#1A1F29', hero: '#F4C95D', ink: '#EEF1F6', heroInk: '#1A1404', accent: '#F4C95D' },
+  { background: '#E6F4EE', tile: '#FFFFFF', hero: '#0F5132', ink: '#10261C', heroInk: '#F0FFF7', accent: '#D9480F' },
+  { background: '#FFF0E8', tile: '#FFFFFF', hero: '#C2410C', ink: '#2B1407', heroInk: '#FFFFFF', accent: '#1D4ED8' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, portrait, wide } = S;
+  const feats = items(p.features).slice(0, 5);
+  while (feats.length < 5) feats.push('');
+  const icons = items(p.icons);
+  const order = S.vary('order', [[0, 1, 2, 3, 4], [0, 2, 1, 4, 3], [0, 3, 4, 1, 2]])!;
+  const lines = wide ? 1 : 2;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 8.6 : u * 6.4, lines, { font: 'Outfit', weight: 800 });
+  const gx = box.x, gy = box.y + titleSize * (lines === 1 ? 1.5 : 2.5), gw = box.w, gh = box.y + box.h - gy;
+  const g = u * 2;
+  // The tiles: the first is the big one.
+  const rects = portrait
+    ? [{ x: 0, y: 0, w: gw, h: gh * 0.36 }, ...[0, 1, 2, 3].map((i) => ({ x: (i % 2) * (gw + g) / 2, y: gh * 0.36 + g + Math.floor(i / 2) * ((gh * 0.64 - g) / 2 + g / 2), w: (gw - g) / 2, h: (gh * 0.64 - g * 2) / 2 }))]
+    : [{ x: 0, y: 0, w: gw * 0.42, h: gh }, ...[0, 1, 2, 3].map((i) => ({ x: gw * 0.42 + g + (i % 2) * ((gw * 0.58 - g) / 2 + g / 2), y: Math.floor(i / 2) * (gh / 2 + g / 2), w: (gw * 0.58 - g * 2) / 2, h: (gh - g) / 2 }))];
+  const dirs = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1]];
+  const tile = (i: number) => {
+    const r = rects[i];
+    const big = i === 0;
+    const s = pop(f, -6 + i * 4, big ? 'heavy' : 'bouncy');
+    const k = order.indexOf(i);
+    const at = TOUR + k * STOP;
+    const lit = f >= at && f < at + STOP ? Math.min(1, ease(f, at, at + 5)) * (1 - ease(f, at + STOP - 5, at + STOP)) : 0;
+    const iconSize = big ? Math.min(r.w, r.h) * 0.3 : Math.min(r.w, r.h) * 0.3;
+    const textW = r.w - u * 7;
+    const fs = fitSize(feats[i], textW, big ? (portrait ? u * 8 : u * 6.4) : portrait ? u * 4.6 : u * 3.8, big ? 3 : 3, { font: big ? 'Outfit' : 'DM Sans', weight: big ? 800 : 700 });
+    const d = dirs[i];
+    return (
+      <View key={i} style={{ position: 'absolute', left: gx + r.x, top: gy + r.y, width: r.w, height: r.h, borderRadius: u * 3, backgroundColor: big ? p.hero : p.tile, padding: u * 3.4,
+        justifyContent: 'space-between', borderWidth: u * 0.6, borderColor: lit > 0.05 ? p.accent : 'transparent',
+        opacity: Math.min(1, s * 1.5), transform: [{ translateX: (1 - s) * d[0] * u * 24 }, { translateY: (1 - s) * d[1] * u * 24 }, { scale: 1 + 0.03 * lit }],
+        boxShadow: `0 ${u * (0.6 + lit)}px ${u * (2.4 + lit * 3)}px rgba(0,0,0,${0.1 + 0.12 * lit})` }}>
+        <View style={{ transform: [{ scale: 1 + 0.15 * lit }, { rotate: lit * -8 }], alignSelf: 'flex-start' }}>
+          <Icon name={icons[i] || 'sparkle'} size={iconSize} color={big ? p.heroInk : p.accent} weight={2.6} progress={ease(f, -4 + i * 4, 14 + i * 4)} />
+        </View>
+        <Text style={{ fontFamily: big ? 'Outfit' : 'DM Sans', fontWeight: big ? 800 : 700, fontSize: fs, lineHeight: 1.1, color: big ? p.heroInk : p.ink }}>{feats[i]}</Text>
+      </View>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: portrait ? 'center' : 'flex-start', transform: [{ translateY: drift(f, 0.1, u * 0.3) }] }}>
+        <Words text={p.title} size={titleSize} font="Outfit" weight={800} color={p.ink} fx="rise" start={-10} stagger={3} align={portrait ? 'center' : 'left'} />
+      </View>
+      {[0, 1, 2, 3, 4].map(tile)}
+    </AbsoluteFill>
+  );
+}

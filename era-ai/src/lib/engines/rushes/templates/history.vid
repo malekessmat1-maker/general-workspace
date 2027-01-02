@@ -1,0 +1,87 @@
+import { AbsoluteFill, View, Text, useStage, Words, fitSize, items, pop, ease, drift } from 'rushes';
+
+// A timeline the camera travels along: the year rolls over as it moves, each stop lights up in turn and
+// the others wait in the dark.
+const START = 18;
+const HOLD = 44;
+const MOVE = 14;
+const listOf = (p: any) => {
+  const years = items(p.years), events = items(p.events);
+  const n = Math.max(2, Math.min(6, Math.max(years.length, events.length)));
+  return Array.from({ length: n }, (_, i) => ({ year: years[i] || '', event: events[i] || '' }));
+};
+
+export const meta = (p: typeof props) => {
+  const n = listOf(p).length;
+  const end = START + (n - 1) * HOLD + MOVE;
+  return {
+    title: 'History Timeline', width: 1080, height: 1920, fps: 30, durationInFrames: end + HOLD + 26, poster: end + 24,
+    sound: [...Array.from({ length: n - 1 }, (_, i) => [START + i * HOLD + HOLD - MOVE, 'tick|clock|tap', 4]), [end + 2, 'chime|sting-reveal|harp-up', 6]],
+  };
+};
+
+export const props = {
+  title: 'How short video took over',
+  years: ['2013', '2016', '2018', '2020', '2026'],
+  events: ['Six-second loops arrive', 'Lip-sync apps go global', 'Vertical becomes the default', 'Everyone starts posting', 'You make yours in minutes'],
+  background: '#F6F1E7',
+  ink: '#1F1A14',
+  accent: '#B4442E',
+  line: '#CDBFA6',
+};
+
+export const palettes = [
+  { background: '#F6F1E7', ink: '#1F1A14', accent: '#B4442E', line: '#CDBFA6' },
+  { background: '#0E1320', ink: '#EEF2FA', accent: '#FFB347', line: '#2F3A55' },
+  { background: '#EAF4F4', ink: '#0F2C2C', accent: '#0F766E', line: '#B5D3D1' },
+  { background: '#1A1220', ink: '#F7EEFA', accent: '#E879F9', line: '#41304D' },
+];
+
+export default function Video(p: typeof props) {
+  const S = useStage();
+  const { f, u, box, W, portrait, wide } = S;
+  const list = listOf(p);
+  const n = list.length;
+  const italic = S.vary('italic', [true, false, true])!;
+  // How far along the camera is: 0 at the first stop, n - 1 at the last.
+  let at = 0;
+  for (let i = 0; i < n - 1; i++) at += ease(f, START + i * HOLD + HOLD - MOVE, START + i * HOLD + HOLD, 'inOut');
+  const lo = Math.floor(at), hi = Math.min(n - 1, lo + 1), frac = at - lo;
+  const ya = Number(list[lo].year), yb = Number(list[hi].year);
+  const numeric = /^\d{1,5}$/.test(list[lo].year) && /^\d{1,5}$/.test(list[hi].year);
+  const shown = numeric ? String(Math.round(ya + (yb - ya) * frac)) : list[Math.round(at)].year;
+  const sp = portrait ? box.w * 0.92 : wide ? box.w * 0.42 : box.w * 0.62;
+  const evW = portrait ? box.w * 0.84 : sp * 0.88;
+  const axisY = box.y + box.h * (portrait ? 0.56 : 0.56);
+  const cx = W / 2;
+  const titleSize = fitSize(p.title, box.w, portrait ? u * 6.6 : u * 5, 2, { font: 'Inter', weight: 700 });
+  const yearFs = fitSize('0000', box.w, portrait ? u * 30 : wide ? u * 26 : u * 24, 1, { font: 'Fraunces', weight: 800 });
+  const longest = list.map((x) => x.event).sort((a, b) => b.length - a.length)[0] || '';
+  const evFs = fitSize(longest, evW, portrait ? u * 6.4 : u * 4.6, 3, { font: 'Inter', weight: 600 });
+  const done = ease(f, START + (n - 1) * HOLD + MOVE, START + (n - 1) * HOLD + MOVE + 10);
+  return (
+    <AbsoluteFill style={{ backgroundColor: p.background }}>
+      <View style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, alignItems: 'center' }}>
+        <Words text={p.title} size={titleSize} font="Inter" weight={700} color={p.ink} fx="fade" start={-10} stagger={2} align="center" />
+      </View>
+      <View style={{ position: 'absolute', left: box.x, width: box.w, top: axisY - yearFs * 1.25 - u * 6, alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Fraunces', fontWeight: 800, fontStyle: italic ? 'italic' : 'normal', fontSize: yearFs, lineHeight: 1.1, color: p.accent, transform: [{ scale: 1 + 0.04 * Math.sin(frac * Math.PI) + 0.05 * done * (1 - ease(f, START + (n - 1) * HOLD + MOVE + 10, START + (n - 1) * HOLD + MOVE + 22)) }] }}>{shown}</Text>
+      </View>
+      <View style={{ position: 'absolute', left: 0, width: W, top: axisY - u * 0.3, height: u * 0.6, backgroundColor: p.line }} />
+      {list.map((it, i) => {
+        const d = i - at;
+        const x = cx + d * sp;
+        const near = Math.max(0, 1 - Math.abs(d) * 2.4);
+        const op = 0.2 + 0.8 * near;
+        const dot = u * (2.4 + 1.6 * near);
+        return (
+          <View key={i} style={{ position: 'absolute', left: x - evW / 2, width: evW, top: axisY - dot / 2, alignItems: 'center' }}>
+            <View style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: near > 0.5 ? p.accent : p.background, borderWidth: u * 0.6, borderColor: near > 0.5 ? p.accent : p.line }} />
+            <Text style={{ marginTop: u * 1.6, fontFamily: 'Inter', fontWeight: 700, fontSize: u * 3.6, color: p.ink, opacity: op, letterSpacing: u * 0.15 }}>{it.year}</Text>
+            <Text style={{ marginTop: u * 2.4, fontFamily: 'Inter', fontWeight: 600, fontSize: evFs, lineHeight: 1.18, color: p.ink, textAlign: 'center', opacity: op, transform: [{ translateY: (1 - near) * u * 3 }] }}>{it.event}</Text>
+          </View>
+        );
+      })}
+    </AbsoluteFill>
+  );
+}
