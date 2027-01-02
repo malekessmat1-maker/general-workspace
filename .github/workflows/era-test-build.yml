@@ -1,0 +1,23 @@
+# Builds the website exactly as Cloudflare does, without putting it anywhere: proof that the production build passes, and
+# the files for a private test version. No secrets. Runs on the branches named here only.
+name: era test build
+on:
+  push:
+    branches: [rc/modal-site]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults: { run: { working-directory: era-ai } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: era-ai/package-lock.json }
+      - run: npm ci
+      - run: npm run cf:build
+      - run: npx wrangler deploy --dry-run --outdir .open-next/dry-run
+      - run: tar czf /tmp/era.tgz .open-next wrangler.jsonc
+      - uses: actions/upload-artifact@v4
+        with: { name: era-test-build, path: /tmp/era.tgz, retention-days: 3 }
