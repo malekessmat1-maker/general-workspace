@@ -77,6 +77,11 @@ const savePreview: PreviewSaver = async (job, index, jpeg) => {
 
 let cached: { key: string; service: ClaudeService } | null = null;
 
+/** "shadow" compared the engine's plan with Claude's. Claude is not asked any more, so those customers get the engine's plan. */
+function withoutShadow(hook: ReturnType<typeof epochHook>): typeof hook {
+  return hook && { ...hook, modeFor: async (userId) => ((await hook.modeFor(userId)) === "off" ? "off" : "on") };
+}
+
 /** The service that runs edits: Era's engine plans, and nothing falls back to Claude. Null when there is no engine either (and no mock). */
 export function getClaudeService(): ClaudeService | null {
   const config = claudeConfig();
@@ -85,7 +90,7 @@ export function getClaudeService(): ClaudeService | null {
   if (cached?.key === key) return cached.service;
   const client = createClaudeClient(config) ?? (epoch && epoch.mode !== "off" ? closedClaude : null);
   if (!client) return null;
-  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: epochHook(), onStep }) };
+  cached = { key, service: createClaudeService({ store: withEditMetrics(createSupabaseClaudeStore(serverRpc)), client, byok: byokLookup, transcriber, savePreview, epoch: client === closedClaude ? withoutShadow(epochHook()) : epochHook(), onStep }) };
   return cached.service;
 }
 

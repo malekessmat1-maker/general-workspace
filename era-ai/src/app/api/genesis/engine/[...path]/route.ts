@@ -1,6 +1,7 @@
 import { getAccount } from "@/lib/account";
 import { jsonError, limit, sameOrigin } from "@/lib/http";
 import { genesisConfig } from "@/lib/genesis/config";
+import { chatCall, relay } from "@/lib/genesis/claude/relay";
 import { allow, forward } from "@/lib/genesis/gateway";
 import { genesisFor } from "@/lib/genesis/manage";
 
@@ -21,7 +22,7 @@ async function handle(req: Request, ctx: { params: Promise<{ path: string[] }> }
   if (!ok) return jsonError(404, "Not found.");
   const limited = limit(req, `genesis-${ok.rule.bucket}`, ok.rule.perMinute, 60_000, account.id);
   if (limited) return limited;
-  return forward(req, ok, cfg, account.id);
+  return chatCall(ok) ? relay(req, ok, cfg, account.id) : forward(req, ok, cfg, account.id);
 }
 
 export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };

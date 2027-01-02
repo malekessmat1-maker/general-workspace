@@ -87,9 +87,13 @@ test("no other file reads a Claude key or can build a client", () => {
   assert.ok(files.length > 300);
   const text = new Map(files.map((f) => [f, readFileSync(join(root, f), "utf8")]));
   const having = (re: RegExp) => [...text].filter(([, t]) => re.test(t)).map(([f]) => f).sort();
-  assert.deepEqual(having(/env(?:\.|\[["'])(?:ANTHROPIC|CLAUDE)_/), []);
-  assert.deepEqual(having(/^import (?!type).*["']@anthropic-ai\/sdk["']|(?:require|import)\(["']@anthropic-ai/m), ["src/lib/claude/client.ts"]);
-  assert.deepEqual(having(/https:\/\/api\.anthropic\.com/), ["src/lib/claude/client.ts"]);
+  // the restricted chat looks at two names, and only to stay closed when one of them is set
+  const chat = "src/lib/genesis/claude/ask.ts";
+  assert.deepEqual(having(/env(?:\.|\[["'])(?:ANTHROPIC|CLAUDE)_/), [chat]);
+  assert.deepEqual([...new Set(text.get(chat)!.match(/(?:ANTHROPIC|CLAUDE)_[A-Z_]+/g))].sort(), ["ANTHROPIC_BASE_URL", "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_API_KEY", "CLAUDE_CHAT"]);
+  assert.deepEqual(having(/GENESIS_CLAUDE_API_KEY/), [chat]);
+  assert.deepEqual(having(/^import (?!type).*["']@anthropic-ai\/sdk["']|(?:require|import)\(["']@anthropic-ai/m), ["src/lib/claude/client.ts", chat]);
+  assert.deepEqual(having(/https:\/\/api\.anthropic\.com/), ["src/lib/claude/client.ts", chat]);
   // a live client is built only with a key that a customer saved for themselves
   assert.deepEqual(having(/createLiveClaude\(/), ["src/app/api/claude/byok/route.ts", "src/lib/claude/client.ts", "src/lib/claude/server.ts"]);
   assert.deepEqual([...text.get("src/lib/claude/server.ts")!.matchAll(/createLiveClaude\(([^)]*)\)/g)].map((m) => m[1]), ["key, undefined"]);

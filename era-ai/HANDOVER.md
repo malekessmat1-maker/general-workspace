@@ -234,7 +234,7 @@ Full details are in [docs/billing/](docs/billing/README.md). In short:
 **Built and tested with the simulated Claude only.** The migration `20261019120000_claude_studio.sql` is **applied** (2026-10-19); no key is set yet, so nothing is sent to Claude.
 Full details: [docs/claude/README.md](docs/claude/README.md).
 
-- Env (Vercel): `ANTHROPIC_API_KEY` (Sensitive), optional `ANTHROPIC_BASE_URL` (passed to the client as `baseURL`), `MOCK_CLAUDE=true` for simulated calls.
+- Env: `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` are read by nothing since January 2027; `MOCK_CLAUDE=true` for simulated calls.
 - **Rendering** (added 2026-10-19, [docs](docs/claude/README.md#rendering)): the chat's Render video button turns a plan into an MP4 in a Vercel Sandbox (ffmpeg + Remotion), kept 24 h in Blob, no extra credits. Needs the migration `20261022120000_claude_renders.sql` (applied) and Blob; optional `RENDER_VCPUS` (default 4); /admin/claude → Prepare renderer for fast starts.
 - Router:
   - caption_only → Haiku 5.5

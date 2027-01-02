@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ClaudeClient } from "./client.ts";
+import { closedClaude } from "./client.ts";
 import { ClaudeCallError } from "./errors.ts";
 import { HAIKU, OPUS, SONNET, maxTokensFor, revisionTouchesMotion, routeModel, type ClaudeModel, type EffortTier, type JobFocus, type JobKind, type JobType } from "./models.ts";
 import { cacheHitRatio, usageCost, worstCaseCost, type TokenUsage } from "./pricing.ts";
@@ -342,7 +343,7 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
     }
     const epoch = deps.epoch && !job.byok && job.job_type !== "analysis" && deps.epoch.applies(job) ? deps.epoch : null;
     const mode = epoch ? await epoch.modeFor(job.user_id).catch(() => "off" as const) : "off";
-    // Why Claude planned instead of Era's engine, when the engine was meant to (recorded on the plan as
+    // Why Era's engine did not plan, when it was meant to (recorded on the plan as
     // `plannerFallbackReason`, so the chat can say so rather than hide the downgrade).
     let plannerFallbackReason: string | null = null;
     if (epoch && mode === "on") {
@@ -352,19 +353,19 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
         if (!planned) plannerFallbackReason = "Era's editing engine returned no plan";
       } catch (err) {
         plannerFallbackReason = `Era's editing engine failed: ${((err as Error)?.message ?? String(err)).slice(0, 200)}`;
-        console.error("[claude] Epoch's plan failed; Claude plans instead:", plannerFallbackReason);
+        console.error("[claude] Epoch's plan failed:", plannerFallbackReason);
       }
       // Epoch runs on Era's own GPUs: no Claude call, nothing billed to the Claude ledger.
       if (planned) {
         const output = withPlanner(annotate(job, withEveryClip(job, planned), "on"), "epoch", null);
         if (output.length > MAX_STORED_OUTPUT) {
           plannerFallbackReason = "Era's editing engine's plan was too large to store";
-          console.error(`[claude] Epoch's plan is too large to store (${output.length} chars); Claude plans instead`);
+          console.error(`[claude] Epoch's plan is too large to store (${output.length} chars)`);
         } else {
           try {
             return await store.finishJob({ jobId: job.id, ok: true, model: job.model, usage: NO_USAGE, costUsd: 0, costEstimated: false, output, error: null });
           } catch (err) {
-            // Nothing was written (the store call is one transaction): Claude plans instead of leaving the job hanging.
+            // Nothing was written (the store call is one transaction): the job goes on below instead of hanging.
             plannerFallbackReason = "Era's editing engine's plan couldn't be saved";
             console.error(`[claude] storing Epoch's plan failed (${output.length} chars):`, (err as Error)?.message ?? String(err));
           }
@@ -417,6 +418,8 @@ export function createClaudeService(deps: { store: ClaudeStore; client: ClaudeCl
       const own = deps.byok ? await deps.byok(req.userId) : null;
       if (own && "refuse" in own) return { ok: false, code: "byok_unavailable", reason: own.refuse };
       const client = own ?? deps.client;
+      // only Claude can do this one: without it the customer hears so before anything is started
+      if (client === closedClaude && req.type === "analysis") return { ok: false, code: "byok_unavailable", reason: "none is saved, and looking at a reference video needs one" };
       let kind = req.kind;
       const input: JobInput = { kind, type: req.type, prompt: req.prompt, transcript: req.transcript };
       if (req.durationSeconds && req.durationSeconds > 0) input.durationSeconds = Math.round(req.durationSeconds * 100) / 100;

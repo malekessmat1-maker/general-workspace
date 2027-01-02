@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Zap } from "lucide-react";
 import { ApiUnlock } from "@/components/account/ApiUnlock";
 import { ConnectAiApps } from "@/components/account/ConnectAiApps";
+import { ClaudeSwitch } from "@/components/genesis/studio/ClaudeSwitch";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
 import { EpochLearning } from "@/components/account/EpochLearning";
 import { BrandKitPanel } from "@/components/account/BrandKitPanel";
@@ -343,6 +344,11 @@ export default async function SettingsPage({
               >
                 <SignOutEverywhere />
               </Panel>
+              {genesisFor(account) ? (
+                <Panel title="Who reads your messages in the editor" lead="Whether an outside AI model may help the editor understand what you type in its chat.">
+                  <ClaudeSwitch />
+                </Panel>
+              ) : null}
               {genesisFor(account) ? (
                 <Panel title="Delete account">
                   <DeleteAccount />
