@@ -1,4 +1,3 @@
-import { epochToken } from "./token.ts";
 /**
  * How Era's server authenticates to Epoch. Every call Era makes to Epoch builds its headers here (EPOCH-9 P0-8).
  *
@@ -61,9 +60,13 @@ export function signedTokensEnabled(env: Env = process.env): boolean {
   return env.EPOCH_SIGNED_TOKENS === "1";
 }
 
-/** The key signed tokens use: EPOCH_SERVICE_SIGNING_KEY, else EPOCH_SERVICE_TOKEN. */
+/**
+ * The key signed tokens use: EPOCH_SERVICE_SIGNING_KEY, else EPOCH_SERVICE_TOKEN. Empty when the token is worked out from
+ * Era Box's secret (./token.ts): the caller's `token` is the key then. Not imported here, because this file is also part
+ * of the browser's code (types and helpers of ./client.ts) and node:crypto cannot be.
+ */
 export function signingKey(env: Env = process.env): string {
-  return env.EPOCH_SERVICE_SIGNING_KEY?.trim() || epochToken(env);
+  return env.EPOCH_SERVICE_SIGNING_KEY?.trim() || (env.EPOCH_TOKEN_FROM_BOX === "1" ? "" : env.EPOCH_SERVICE_TOKEN?.trim() || "");
 }
 
 export type EpochAuthOptions = {
