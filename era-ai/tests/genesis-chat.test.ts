@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import test from "node:test";
 import { askClaude, chatConfig, KEY_NAME, LONGEST, MOST_OUT, SWITCH_NAME, type Asked } from "../src/lib/genesis/claude/ask.ts";
 import { MARK, SCHEMA, SYSTEM } from "../src/lib/genesis/claude/contract.ts";
@@ -231,6 +233,53 @@ test("only its own switch and its own key open it", () => {
     { [SWITCH_NAME]: "on", ANTHROPIC_API_KEY: KEY }, { [SWITCH_NAME]: "on", CLAUDE_API_KEY: KEY }, { [SWITCH_NAME]: "on", ANTHROPIC_AUTH_TOKEN: KEY },
     { ...on, ANTHROPIC_BASE_URL: "https://elsewhere.example" }, { ...on, ANTHROPIC_CUSTOM_HEADERS: "x: y" },
   ]) assert.equal(chatConfig(env as Record<string, string>), null, JSON.stringify(env));
+});
+
+/** A real connection on this machine in place of Claude's address. */
+async function over(answer: (res: ServerResponse) => void, work: (to: typeof fetch) => Promise<void>) {
+  const server = createServer((_, res) => answer(res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+  try {
+    await work((_, init) => fetch(at, init));
+  } finally {
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+  }
+}
+
+test("an answer that begins and never ends is given up in time, and may have been paid", async () => {
+  let drip: ReturnType<typeof setInterval> | undefined;
+  await over((res) => {
+    res.writeHead(200, { "content-type": "application/json" });
+    drip = setInterval(() => res.write(" "), 20);
+  }, async (to) => {
+    const start = Date.now();
+    assert.deepEqual(await askClaude(SAY, "claude-opus-5-6", chat, to, 300), { outcome: "failed", why: "timeout", unpaid: false });
+    assert.ok(Date.now() - start < 3000);
+  });
+  clearInterval(drip);
+  const deaf = (() => new Promise(() => {})) as unknown as typeof fetch;
+  assert.deepEqual(await askClaude(SAY, "claude-opus-5-6", chat, deaf, 50), { outcome: "failed", why: "timeout", unpaid: false });
+});
+
+test("a redirect is not followed, so the key and the message reach nobody else", async () => {
+  let elsewhere = 0;
+  await over((res) => { elsewhere++; res.end("{}"); }, async (to) => {
+    const other = await new Promise<string>((r) => void to("", { method: "HEAD" }).then((x) => r(x.url)));
+    elsewhere = 0;
+    for (const status of [301, 302, 303, 307, 308]) await over((res) => res.writeHead(status, { location: other }).end(), async (first) => {
+      assert.deepEqual(await askClaude(SAY, "claude-opus-5-6", chat, first), { outcome: "failed", why: "redirected", unpaid: false });
+    });
+  });
+  assert.equal(elsewhere, 0);
+});
+
+test("only an answer that turns the request away counts as not paid", async () => {
+  for (const [status, unpaid] of [[400, true], [401, true], [403, true], [429, true], [408, false], [409, false], [499, false], [500, false], [529, false]] as const) {
+    const a = await askClaude(SAY, "claude-opus-5-6", chat, (async () => Response.json({}, { status })) as unknown as typeof fetch);
+    assert.equal(a.outcome === "failed" && a.unpaid, unpaid, String(status));
+  }
 });
 
 // ---------------------------------------------------------------------------------------- the page
