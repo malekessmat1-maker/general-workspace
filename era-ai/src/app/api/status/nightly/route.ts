@@ -1,3 +1,4 @@
+import { epochToken } from "@/lib/epoch/token";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { onConvex } from "@/lib/backend";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 const SERVICES: ServiceId[] = ["render", "voice", "planning", "uploads"];
 
 function authorized(req: Request): boolean {
-  const token = process.env.EPOCH_SERVICE_TOKEN?.trim();
+  const token = epochToken();
   if (!token) return false;
   const a = Buffer.from(req.headers.get("authorization") ?? ""), b = Buffer.from(`Bearer ${token}`);
   return a.length === b.length && timingSafeEqual(a, b);

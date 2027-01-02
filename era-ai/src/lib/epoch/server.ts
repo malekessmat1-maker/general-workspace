@@ -8,6 +8,7 @@ import { getAccount } from "@/lib/account";
 import { currentPlan } from "@/lib/plan-access";
 import { createSupabaseClaudeStore } from "@/lib/claude/supabase-store";
 import { createEpochClient } from "./client";
+import { epochToken } from "./token";
 import { featuresForAccount, parseFeatures, type EpochFeature } from "./features";
 import { createEpochGen } from "./jobs";
 import { EPOCH_PRICES_CONFIRMED } from "./pricing";
@@ -25,7 +26,7 @@ import { parseBrandKit, type BrandKit } from "./editing";
  */
 export function epochConfig(): { url: string; token: string; mode: EpochMode } | null {
   const url = process.env.EPOCH_API_URL?.trim();
-  const token = process.env.EPOCH_SERVICE_TOKEN?.trim();
+  const token = epochToken();
   if (!url || !token || !/^https?:\/\//.test(url)) return null;
   return { url, token, mode: parseMode(process.env.EPOCH_MODE) };
 }

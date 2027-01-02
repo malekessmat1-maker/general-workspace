@@ -1,3 +1,4 @@
+import { epochToken } from "./token.ts";
 /**
  * How Era's server authenticates to Epoch. Every call Era makes to Epoch builds its headers here (EPOCH-9 P0-8).
  *
@@ -62,7 +63,7 @@ export function signedTokensEnabled(env: Env = process.env): boolean {
 
 /** The key signed tokens use: EPOCH_SERVICE_SIGNING_KEY, else EPOCH_SERVICE_TOKEN. */
 export function signingKey(env: Env = process.env): string {
-  return env.EPOCH_SERVICE_SIGNING_KEY?.trim() || env.EPOCH_SERVICE_TOKEN?.trim() || "";
+  return env.EPOCH_SERVICE_SIGNING_KEY?.trim() || epochToken(env);
 }
 
 export type EpochAuthOptions = {

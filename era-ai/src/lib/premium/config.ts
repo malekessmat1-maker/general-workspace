@@ -1,3 +1,4 @@
+import { epochToken } from "../epoch/token.ts";
 import { EPOCH_MODELS } from "./epoch-video.ts";
 import type { ShotAspect, ShotTier } from "./tiers.ts";
 
@@ -73,7 +74,7 @@ const usd = (raw: string | undefined, fallback: number) => {
 export function parsePremiumEnv(env: Record<string, string | undefined>): PremiumEnv {
   const falKey = env.FAL_KEY?.trim() || null;
   const url = env.EPOCH_API_URL?.trim() ?? "";
-  const token = env.EPOCH_SERVICE_TOKEN?.trim() ?? "";
+  const token = epochToken(env);
   const epoch = /^https:\/\//.test(url) && token ? { url, token } : null;
   const asked = env.PREMIUM_PROVIDER?.trim().toLowerCase();
   const provider: ShotProvider = asked === "epoch" || asked === "fal" ? asked : !falKey && epoch ? "epoch" : "fal";
